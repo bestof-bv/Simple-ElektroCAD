@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Column
 import com.simpleelektrocad.core.model.Examples
@@ -78,6 +79,9 @@ fun App(vm: AppViewModel) {
     var showProject by remember { mutableStateOf(false) }
     var showExamples by remember { mutableStateOf(false) }
     var page by remember { mutableIntStateOf(0) }
+    val version = remember {
+        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
+    }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -116,6 +120,8 @@ fun App(vm: AppViewModel) {
                                 menu = false; importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                             })
                             DropdownMenuItem(text = { Text("Настройки ИИ") }, onClick = { menu = false; showSettings = true })
+                            HorizontalDivider()
+                            DropdownMenuItem(text = { Text("Версия $version", style = MaterialTheme.typography.bodySmall) }, onClick = { menu = false }, enabled = false)
                         }
                     }
                 },

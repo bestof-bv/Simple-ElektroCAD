@@ -44,7 +44,7 @@ jobs:
         run: ./gradlew :core:test --console=plain
 
       - name: Build APK
-        run: ./gradlew :app:assembleRelease --console=plain -PversionName=${{ steps.v.outputs.name }} -PversionCode=${{ github.run_number }}
+        run: ./gradlew :app:assembleRelease --console=plain -PversionName=${{ steps.v.outputs.name }} -PversionCode=$((100 + ${{ github.run_number }}))
 
       - name: Attach to release
         env:

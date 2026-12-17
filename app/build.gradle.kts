@@ -12,9 +12,9 @@ android {
         applicationId = "com.simpleelektrocad.app"
         minSdk = 26
         targetSdk = 35
-        // CI passes -PversionName=0.2.0 -PversionCode=<run number>
-        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 2
-        versionName = (findProperty("versionName") as String?) ?: "0.2.0"
+        // CI passes -PversionName=0.2.1 -PversionCode=<100 + run number>; each release must be higher than the last
+        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 100
+        versionName = (findProperty("versionName") as String?) ?: "0.2.1"
     }
 
     signingConfigs {

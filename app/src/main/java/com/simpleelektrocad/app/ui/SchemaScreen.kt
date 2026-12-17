@@ -143,14 +143,8 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
 
         // top toolbar: style + sheets
         Surface(Modifier.align(Alignment.TopCenter).padding(8.dp), shape = MaterialTheme.shapes.large, tonalElevation = 3.dp, shadowElevation = 2.dp) {
-            Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                FilterChip(selected = eplan, onClick = { vm.setEplan(true) }, label = { Text("EPLAN") })
-                FilterChip(selected = !eplan, onClick = { vm.setEplan(false) }, label = { Text("Обзор") })
-                if (drawings.size > 1) {
-                    IconButton(onClick = { onPage(pageIdx - 1) }, enabled = pageIdx > 0) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Назад") }
-                    Text("${pageIdx + 1}/${drawings.size}", style = MaterialTheme.typography.labelLarge)
-                    IconButton(onClick = { onPage(pageIdx + 1) }, enabled = pageIdx < drawings.lastIndex) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Вперёд") }
-                }
+            // scrolls sideways on narrow phones so no button is cut off
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box {
                     AssistChip(onClick = { boardsMenu = true }, label = { Text("Щиты") }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.ViewList, null) })
                     DropdownMenu(expanded = boardsMenu, onDismissRequest = { boardsMenu = false }) {
@@ -168,6 +162,13 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
                         DropdownMenuItem(text = { Text("Добавить щит…") }, leadingIcon = { Icon(Icons.Default.Add, null) },
                             onClick = { boardsMenu = false; addingBoard = true })
                     }
+                }
+                FilterChip(selected = eplan, onClick = { vm.setEplan(true) }, label = { Text("EPLAN") })
+                FilterChip(selected = !eplan, onClick = { vm.setEplan(false) }, label = { Text("Обзор") })
+                if (drawings.size > 1) {
+                    IconButton(onClick = { onPage(pageIdx - 1) }, enabled = pageIdx > 0) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Назад") }
+                    Text("${pageIdx + 1}/${drawings.size}", style = MaterialTheme.typography.labelLarge)
+                    IconButton(onClick = { onPage(pageIdx + 1) }, enabled = pageIdx < drawings.lastIndex) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Вперёд") }
                 }
                 IconButton(onClick = { fit() }) { Icon(Icons.Default.FitScreen, "Вписать") }
             }
