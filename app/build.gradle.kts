@@ -12,12 +12,28 @@ android {
         applicationId = "com.simpleelektrocad.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI passes -PversionName=0.2.0 -PversionCode=<run number>
+        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 2
+        versionName = (findProperty("versionName") as String?) ?: "0.2.0"
+    }
+
+    signingConfigs {
+        // Shared test key kept in the repository so that every build (local or CI) can update the
+        // installed app. Not meant for Google Play: use a private upload key there.
+        create("shared") {
+            storeFile = file("signing/test.keystore")
+            storePassword = "android"
+            keyAlias = "simpleelektrocad"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("shared")
+        }
         release {
+            signingConfig = signingConfigs.getByName("shared")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
