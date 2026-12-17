@@ -58,6 +58,11 @@ import com.simpleelektrocad.app.AppViewModel
 import com.simpleelektrocad.app.ShapeRenderer
 import com.simpleelektrocad.core.calc.Calculations
 import com.simpleelektrocad.core.model.Block
+import com.simpleelektrocad.core.model.Boards
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.Category
 import com.simpleelektrocad.core.model.Numbering
@@ -78,7 +83,7 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
     val errorIds = remember(findings) { findings.filter { it.severity == Severity.ERROR }.mapNotNull { it.blockId }.toSet() }
     val drawings = remember(project, errorIds, selected, eplan) {
         if (eplan) EplanLayout().layout(project, errorIds, selected)
-        else listOf(SchemaLayout().layout(project.root, project.name, errorIds, selected))
+        else project.roots.map { r -> SchemaLayout().layout(r, project.titleOf(r), errorIds, selected).copy(title = project.titleOf(r)) }
     }
     val pageIdx = page.coerceIn(0, drawings.lastIndex)
     val drawing = drawings[pageIdx]
@@ -88,6 +93,8 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
     var viewSize by remember { mutableStateOf(IntSize.Zero) }
     var editing by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
+    var boardsMenu by remember { mutableStateOf(false) }
+    var addingBoard by remember { mutableStateOf(false) }
 
     fun fit() {
         if (viewSize.width == 0) return
@@ -144,6 +151,24 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
                     Text("${pageIdx + 1}/${drawings.size}", style = MaterialTheme.typography.labelLarge)
                     IconButton(onClick = { onPage(pageIdx + 1) }, enabled = pageIdx < drawings.lastIndex) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Вперёд") }
                 }
+                Box {
+                    AssistChip(onClick = { boardsMenu = true }, label = { Text("Щиты") }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.ViewList, null) })
+                    DropdownMenu(expanded = boardsMenu, onDismissRequest = { boardsMenu = false }) {
+                        Boards.all(project).forEach { (r, b) ->
+                            DropdownMenuItem(
+                                text = { Text((if (b.id == r.id) "" else "   ↳ ") + Boards.title(project, r, b)) },
+                                onClick = {
+                                    boardsMenu = false
+                                    drawings.indexOfFirst { d -> d.hitBoxes.any { it.blockId == b.id } }
+                                        .takeIf { it >= 0 }?.let(onPage) ?: vm.select(b.id)
+                                },
+                            )
+                        }
+                        HorizontalDivider()
+                        DropdownMenuItem(text = { Text("Добавить щит…") }, leadingIcon = { Icon(Icons.Default.Add, null) },
+                            onClick = { boardsMenu = false; addingBoard = true })
+                    }
+                }
                 IconButton(onClick = { fit() }) { Icon(Icons.Default.FitScreen, "Вписать") }
             }
         }
@@ -151,10 +176,10 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
             Text(drawing.title, Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 64.dp), style = MaterialTheme.typography.labelMedium, color = Color.Gray)
         }
 
-        val block = selected?.let { project.root.find(it) }
+        val block = selected?.let { project.findBlock(it) }
         if (block != null) {
-            val names = remember(project) { Numbering.compute(project.root) }
-            val tags = remember(project) { Numbering.tags(project.root) }
+            val names = remember(project) { project.roots.fold(emptyMap<String, String>()) { m, r -> m + Numbering.compute(r) } }
+            val tags = remember(project) { project.roots.fold(emptyMap<String, String>()) { m, r -> m + Numbering.tags(r) } }
             Card(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -184,6 +209,7 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
             }
             if (editing) BlockEditDialog(block, onSave = vm::updateBlock) { editing = false }
         }
+        if (addingBoard) AddBoardDialog(project, onSub = vm::addSubBoard, onSupply = vm::addSupply) { addingBoard = false }
     }
 }
 

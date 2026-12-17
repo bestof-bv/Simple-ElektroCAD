@@ -34,6 +34,8 @@ data class Finding(
     val message: String,
     val blockId: String? = null,
     val fix: Fix? = null,
+    /** Supply tree the finding belongs to (set by check(project)). */
+    val rootId: String? = null,
 )
 
 /**
@@ -42,7 +44,12 @@ data class Finding(
  */
 object RuleEngine {
 
-    fun check(project: Project): List<Finding> = check(project.root, project.networkImpedanceOhm)
+    /** Checks every supply tree; with several supplies each message is prefixed with its board name. */
+    fun check(project: Project): List<Finding> = project.roots.flatMap { r ->
+        check(r, project.networkImpedanceOhm).map { f ->
+            f.copy(rootId = r.id, message = if (project.hasSeveralSupplies) "[${project.titleOf(r)}] ${f.message}" else f.message)
+        }
+    }
 
     fun check(root: Block, networkImpedanceOhm: Double = 0.3): List<Finding> {
         val ctx = Ctx(root, networkImpedanceOhm)
@@ -408,7 +415,7 @@ object RuleEngine {
             }
         }
         val a = c.root.ampere ?: return emptyList()
-        val capacity = if (c.root.poles == 4) a * 400 * 1.732 else a * 230.0
+        val capacity = when (c.root.poles) { 4 -> a * 400 * 1.732; 3 -> a * 230 * 1.732; else -> a * 230.0 }
         val pct = (demand / capacity * 100).toInt()
         val kw = { w: Double -> String.format(java.util.Locale.ROOT, "%.1f", w / 1000) }
         return if (demand > capacity) listOf(

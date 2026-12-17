@@ -137,3 +137,22 @@ class CalcAndImportTest {
         assertEquals(6.0, root.circuits().first().cableSection)
     }
 }
+
+class BoardsTest {
+    @kotlin.test.Test
+    fun severalBoardsInOneProject() {
+        var p = com.simpleelektrocad.core.model.Project(name = "ALGEMEEN BORD")
+        p = p.copy(root = com.simpleelektrocad.core.model.Boards.addSubBoard(p.root, p.root.id, "GARAGE", poles = 4, ampere = 25))
+        p = p.copy(extraBoards = listOf(com.simpleelektrocad.core.model.Boards.newSupply("APP 1", poles = 3)))
+        val boards = com.simpleelektrocad.core.model.Boards.all(p)
+        kotlin.test.assertEquals(3, boards.size)
+        val sheets = com.simpleelektrocad.core.render.EplanLayout().layout(p)
+        kotlin.test.assertEquals(listOf("ALGEMEEN BORD", "GARAGE", "APP 1"), sheets.map { it.title })
+        // findings carry the supply they belong to and are prefixed with its name
+        val f = com.simpleelektrocad.core.rules.RuleEngine.check(p)
+        kotlin.test.assertTrue(f.all { it.rootId != null })
+        kotlin.test.assertTrue(f.any { it.message.startsWith("[APP 1]") })
+        // 3P supply = 3x230 V: 4 cores
+        kotlin.test.assertEquals(4, p.extraBoards[0].root.effectiveCores)
+    }
+}

@@ -45,6 +45,7 @@ object Calculations {
         val ikRequiredA: Double?,
         val curve: String,
         val threePhase: Boolean,
+        val ul: Double = UL,
     ) {
         val dropOk: Boolean get() = cumulativeDropPct == null || cumulativeDropPct <= dropLimitPct
         val tripOk: Boolean get() = ikMinA == null || ikRequiredA == null || ikMinA >= ikRequiredA
@@ -59,10 +60,13 @@ object Calculations {
 
     private fun isThreePhase(b: Block) = b.poles >= 3
 
+    /** Line-to-line voltage: 3P = 3×230 V network (no neutral), 4P = 3N~400 V. */
+    fun lineVoltage(b: Block) = if (b.poles == 3) U0 else UL
+
     /** Design current of a circuit, including (with diversity 0.6) everything behind a sub-board it feeds. */
     fun designCurrent(k: Block): Double {
         val localW = k.consumers().sumOf { it.effectivePowerW }.toDouble()
-        val local = if (isThreePhase(k)) localW / (sqrt(3.0) * UL) else localW / U0
+        val local = if (isThreePhase(k)) localW / (sqrt(3.0) * lineVoltage(k)) else localW / U0
         val boards = k.localDescendants().filter { it.type == BlockType.VERDEELBORD }.toList()
         val sub = boards.sumOf { board -> Numbering.circuitsOf(board).sumOf { designCurrent(it) } }
         // a single-phase load on a three-phase feeder is spread over the phases
@@ -76,12 +80,16 @@ object Calculations {
     fun dropPercent(k: Block, ib: Double): Double? {
         val l = k.cableLengthM ?: return null
         val s = k.cableSection ?: return null
-        return if (isThreePhase(k)) sqrt(3.0) * RHO * l * ib / s / UL * 100
+        return if (isThreePhase(k)) sqrt(3.0) * RHO * l * ib / s / lineVoltage(k) * 100
         else 2 * RHO * l * ib / s / U0 * 100
     }
 
-    fun analyze(project: Project): List<CircuitCalc> {
-        val root = project.root
+    /** All circuits of all supply trees of the project. */
+    fun analyze(project: Project): List<CircuitCalc> = project.roots.flatMap { r ->
+        analyze(project, r).map { c -> if (project.hasSeveralSupplies) c.copy(name = "${project.titleOf(r)} · ${c.name}") else c }
+    }
+
+    fun analyze(project: Project, root: Block): List<CircuitCalc> {
         val names = Numbering.compute(root)
         val tags = Numbering.tags(root)
         val ibCache = HashMap<String, Double>()
@@ -117,6 +125,7 @@ object Calculations {
                 ikRequiredA = required,
                 curve = k.effectiveCurve,
                 threePhase = isThreePhase(k),
+                ul = lineVoltage(k),
             )
         }
     }
@@ -127,7 +136,7 @@ object Calculations {
         val budget = c.dropLimitPct - ((c.cumulativeDropPct ?: 0.0) - (c.dropPct ?: 0.0))
         if (budget <= 0) return null
         return Standards.maxAmpereForSection.keys.firstOrNull { s ->
-            val d = if (c.threePhase) sqrt(3.0) * RHO * l * c.ib / s / UL * 100 else 2 * RHO * l * c.ib / s / U0 * 100
+            val d = if (c.threePhase) sqrt(3.0) * RHO * l * c.ib / s / c.ul * 100 else 2 * RHO * l * c.ib / s / U0 * 100
             d <= budget
         }
     }
@@ -142,18 +151,20 @@ object Calculations {
     }
 
     private fun sectionOf(project: Project, c: CircuitCalc): Double? =
-        project.root.circuits().firstOrNull { it.id == c.circuitId }?.cableSection
+        project.roots.firstNotNullOfOrNull { r -> r.circuits().firstOrNull { it.id == c.circuitId } }?.cableSection
 
     /**
      * Phase balancing proposal for a three-phase connection: single-phase circuits are assigned
      * greedily (largest first) to the least loaded phase. Returns phase -> (current, circuit names).
      */
-    fun phaseBalance(project: Project): Map<String, Pair<Double, List<String>>>? {
-        if (project.root.poles < 3) return null
-        val calcs = analyze(project).filter { !it.threePhase }.sortedByDescending { it.ib }
+    fun phaseBalance(project: Project, root: Block = project.root): Map<String, Pair<Double, List<String>>>? {
+        if (root.poles < 3) return null
+        // only circuits of the board itself: sub-board circuits are already inside their feeder's Ib
+        val own = analyze(project, root).filter { c -> root.ancestorsOf(c.circuitId).none { it.type == BlockType.VERDEELBORD } }
+        val calcs = own.filter { !it.threePhase }.sortedByDescending { it.ib }
         val load = linkedMapOf("L1" to 0.0, "L2" to 0.0, "L3" to 0.0)
         val names = linkedMapOf<String, MutableList<String>>("L1" to mutableListOf(), "L2" to mutableListOf(), "L3" to mutableListOf())
-        val threePhaseShare = analyze(project).filter { it.threePhase }.sumOf { it.ib }
+        val threePhaseShare = own.filter { it.threePhase }.sumOf { it.ib }
         for (c in calcs) {
             val ph = load.minByOrNull { it.value }!!.key
             load[ph] = load[ph]!! + c.ib

@@ -16,6 +16,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -67,8 +68,9 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
     val calcs by vm.calcs.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     var hint by rememberSaveable { mutableStateOf("") }
+    var asNewBoard by rememberSaveable { mutableStateOf(false) }
     var pendingUri by remember { mutableStateOf<Uri?>(null) }
-    fun read(uri: Uri) { if (apiKey.isBlank()) onOpenSettings() else vm.readPhoto(uri, hint) }
+    fun read(uri: Uri) { if (apiKey.isBlank()) onOpenSettings() else vm.readPhoto(uri, hint, asNewBoard) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val u = pendingUri
         if (ok && u != null) read(u)
@@ -121,6 +123,10 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
                         style = MaterialTheme.typography.bodySmall,
                     )
                     OutlinedTextField(hint, { hint = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Подсказка (необязательно): «щит гаража, ввод 3x400V»") })
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(asNewBoard, { asNewBoard = it })
+                        Text("Добавить как ещё один щит проекта (иначе заменить основной)", style = MaterialTheme.typography.bodySmall)
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
                             val u = Photos.newCaptureUri(ctx); pendingUri = u; camera.launch(u)
@@ -198,12 +204,12 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
                             CalcLine(c)
                         }
                     }
-                    Calculations.phaseBalance(project)?.let { bal ->
-                        Text("Распределение по фазам (предложение)", style = MaterialTheme.typography.labelLarge)
+                    project.roots.forEach { r -> Calculations.phaseBalance(project, r)?.let { bal ->
+                        Text("Распределение по фазам — ${project.titleOf(r)} (предложение)", style = MaterialTheme.typography.labelLarge)
                         bal.forEach { (ph, v) ->
                             Text("$ph: ${String.format(Locale.ROOT, "%.1f", v.first)} A — ${v.second.joinToString(", ").ifBlank { "—" }}", style = MaterialTheme.typography.bodySmall)
                         }
-                    }
+                    } }
                 }
             }
         }

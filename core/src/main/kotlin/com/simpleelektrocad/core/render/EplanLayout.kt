@@ -4,6 +4,7 @@ import com.simpleelektrocad.core.model.Block
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.model.Project
+import com.simpleelektrocad.core.model.ancestorsOf
 import com.simpleelektrocad.core.model.parentOf
 import com.simpleelektrocad.core.render.Shape.Anchor
 import com.simpleelektrocad.core.render.Shape.Circle
@@ -22,11 +23,11 @@ import kotlin.math.sin
  * EPLAN-like sheet layout (A3 landscape, 1 unit = 1 pt):
  *  - sheet frame with column (1…10) and row (A…F) references and a title block,
  *  - each board on its own sheet(s), main board first, sub-boards after it,
- *  - incoming supply / main switch / RCDs drawn inline on the left of a horizontal bus,
+ *  - incoming supply (netaansluiting) enters from below, main switch and RCDs rise vertically to the bus,
  *  - circuits rise vertically from the bus: letter, breaker with tag (-F1, 2P, In = 16A),
  *    cable with hatch marks (one per core) and type written along the line,
  *  - loads branch off to the right, numbered 1, 2, 3 … from the bottom,
- *  - an RCD below another RCD gets its own bus row, fed from the parent bus,
+ *  - an RCD below another RCD gets its own bus row above, fed from the parent bus,
  *  - feeders to sub-boards end in an arrow with the sub-board name and its sheet number.
  */
 class EplanLayout {
@@ -51,6 +52,8 @@ class EplanLayout {
     private val firstTapAbove = 168f
 
     private lateinit var project: Project
+    /** Supply tree being drawn. */
+    private lateinit var tree: Block
     private var names: Map<String, String> = emptyMap()
     private var tags: Map<String, String> = emptyMap()
     private var highlight: Set<String> = emptySet()
@@ -68,8 +71,8 @@ class EplanLayout {
         this.project = project
         this.highlight = highlight
         this.selected = selected
-        names = Numbering.compute(project.root)
-        tags = Numbering.tags(project.root)
+        names = project.roots.fold(emptyMap()) { m, r -> m + Numbering.compute(r) }
+        tags = project.roots.fold(emptyMap()) { m, r -> m + Numbering.tags(r) }
         // pass 1: find the first sheet of every board (for cross references); pass 2: final drawing
         boardPage = emptyMap()
         run()
@@ -84,7 +87,10 @@ class EplanLayout {
 
     private fun run() {
         pages.clear()
-        for (board in Numbering.boards(project.root)) layoutBoard(board)
+        for (r in project.roots) {
+            tree = r
+            for (board in Numbering.boards(r)) layoutBoard(board)
+        }
     }
 
     // ------------------------------------------------------------------ bands
@@ -141,77 +147,94 @@ class EplanLayout {
     }
 
     private fun newPage(board: Block): Page {
-        val title = if (board.type == BlockType.AANSLUITING) project.name.ifBlank { "ALGEMEEN BORD" }
+        val title = if (board.type == BlockType.AANSLUITING) project.titleOf(board)
         else board.label.ifBlank { "Onderverdeelbord" }
         val p = Page(board, title)
         val cont = pages.count { it.board.id == board.id }
         p.shapes += Text(areaL + 6, areaT - 14, title.uppercase() + if (cont > 0) "  (vervolg ${cont + 1})" else "", 14f, bold = true, underline = true)
         if (board.type == BlockType.VERDEELBORD) {
-            val feeder = project.root.parentOf(board.id)
-            val from = feeder?.let { f -> "Gevoed vanuit ${tags[f.id] ?: ""} ${names[f.id] ?: ""} — ${f.cableDescription() ?: ""} — blad /${boardPage[project.root.id] ?: 1}" }
+            val feeder = tree.parentOf(board.id)
+            val from = feeder?.let { f -> "Gevoed vanuit ${tags[f.id] ?: ""} ${names[f.id] ?: ""} — ${f.cableDescription() ?: ""} — blad /${feederPage(feeder)}" }
             if (from != null) p.shapes += Text(areaR, areaT - 14, from, 9f, anchor = Anchor.END, color = Color.MUTED)
         }
         pages += p
         return p
     }
 
+    /** Height of the vertical incoming stack below the main bus: supply + main switch + RCDs. */
+    private fun stackHeight(band: Band): Float = 70f + band.header.count { isDistribution(it) } * 86f
+
+    private val stackColumn = 130f
+
+    /**
+     * Bands are placed from the bottom of the sheet upwards: the incoming supply enters from below,
+     * the main bus sits above it and every further RCD bus is above the previous one, so all
+     * consumers end up at the top.
+     */
+    /** Sheet of the board that contains [feeder] (for "van -F2 /1"). */
+    private fun feederPage(feeder: Block?): Int {
+        if (feeder == null) return 1
+        val board = tree.ancestorsOf(feeder.id).lastOrNull { it.type == BlockType.VERDEELBORD } ?: tree
+        return boardPage[board.id] ?: 1
+    }
+
     private fun layoutBoard(board: Block) {
         val all = bands(board)
         var page = newPage(board)
-        var y = areaT + 10f
+        var bottom = areaB
         for (band in all) {
+            val vertical = band.parent == null
             val indent = band.parent?.busStartX ?: areaL
             band.x0 = indent
-            val headerW = band.header.sumOf { headerWidth(it).toDouble() }.toFloat()
+            val firstRowStart = if (vertical) indent + stackColumn + 34f
+            else indent + band.header.sumOf { headerWidth(it).toDouble() }.toFloat() + 26f
             // split circuits into rows that fit the width
             val rows = mutableListOf<MutableList<Block>>(mutableListOf())
-            var x = indent + headerW + 26f
-            val firstRowStart = x
+            var x = firstRowStart
             for (k in band.circuits) {
                 val w = circuitWidth(k)
                 if (x + w > areaR - 30f && rows.last().isNotEmpty()) {
-                    rows += mutableListOf<Block>(); x = indent + 60f
+                    rows += mutableListOf<Block>(); x = if (vertical) firstRowStart else indent + 60f
                 }
                 rows.last() += k; x += w
             }
             for ((ri, row) in rows.withIndex()) {
-                val h = maxOf(row.maxOfOrNull { circuitHeight(it) } ?: 0f, if (ri == 0) 100f else 60f) + 10f
-                if (y + h > areaB && (y > areaT + 20f)) {
-                    // feed continues on the next sheet
-                    if (band.parent != null && ri == 0) {
-                        val px = band.parent.busStartX
-                        page.shapes += Line(px, y - 4, px, areaB)
-                        page.shapes += arrowDown(px, areaB)
-                        page.shapes += Text(px + 6, areaB - 2, "→ /${pages.size + 1}", 8f, color = Color.MUTED)
-                    }
-                    page = newPage(board); y = areaT + 10f
+                val h = if (row.isEmpty()) 72f else maxOf(row.maxOf { circuitHeight(it) }, if (ri == 0) 100f else 60f) + 10f
+                val below = if (vertical && ri == 0) stackHeight(band) + 4f else 10f
+                if (bottom - below - h < areaT && bottom < areaB - 20f) {
+                    page = newPage(board); bottom = areaB
                 }
-                val busY = y + h
+                val busY = bottom - below
                 if (ri == 0) {
                     band.busY = busY; band.page = page
-                    drawHeader(page, band, busY)
-                    // vertical feed from the parent bus (same sheet) or an incoming arrow
+                    // vertical feed from the parent bus below (same sheet) or an incoming line from below
                     band.parent?.let { pb ->
                         if (pb.page === page) {
                             page.shapes += Line(pb.busStartX, pb.busY, pb.busStartX, busY)
                             page.shapes += Circle(pb.busStartX, pb.busY, 2.5f, filled = true)
                         } else {
-                            page.shapes += Line(pb.busStartX, areaT, pb.busStartX, busY)
-                            page.shapes += Text(pb.busStartX + 4, areaT + 8, "van /${pages.indexOf(pb.page) + 1}", 8f, color = Color.MUTED)
+                            // feed comes from another sheet: short stub from below here, arrow up on the parent's sheet
+                            val px = band.x0
+                            page.shapes += Line(px, busY + 34f, px, busY)
+                            page.shapes += arrowUp(px, busY + 34f - 0f)
+                            page.shapes += Text(px, busY + 46f, "van ${tags[pb.owner.id] ?: ""} /${pages.indexOf(pb.page) + 1}", 8f, anchor = Anchor.MIDDLE, color = Color.MUTED)
+                            pb.page?.let { pp ->
+                                val ppx = pb.busStartX
+                                pp.shapes += Line(ppx, pb.busY, ppx, pb.busY - 40f)
+                                pp.shapes += arrowUp(ppx, pb.busY - 40f)
+                                pp.shapes += Text(ppx - 6, pb.busY - 32f, "=${tags[band.owner.id] ?: ""} → /${pages.indexOf(page) + 1}", 8f, anchor = Anchor.END, color = Color.MUTED)
+                            }
                         }
                     }
+                    drawHeader(page, band, busY)
                     drawRow(page, band, row, firstRowStart, busY, last = rows.size == 1, first = true)
                 } else {
-                    // continuation of the same bus on a lower row
-                    val start = indent + 60f
+                    // continuation of the same bus on a higher row
+                    val start = if (vertical) firstRowStart else indent + 60f
                     page.shapes += Text(start - 8, busY + 3, "=${tags[band.owner.id] ?: names[band.owner.id] ?: ""} ◄", 8f, anchor = Anchor.END, color = Color.MUTED)
                     drawRow(page, band, row, start, busY, last = ri == rows.lastIndex, first = false)
                 }
-                y = busY + 22f
-            }
-            if (band.circuits.isEmpty()) {
-                // header only (e.g. RCD whose circuits are all in sub-RCDs): still give it a bus
-                y = band.busY + 26f
+                bottom = busY - h - 12f
             }
         }
     }
@@ -238,6 +261,7 @@ class EplanLayout {
     // ------------------------------------------------------------------ header devices (horizontal)
 
     private fun drawHeader(page: Page, band: Band, busY: Float) {
+        if (band.parent == null) { drawIncoming(page, band, busY); return }
         var x = band.x0
         for ((i, d) in band.header.withIndex()) {
             val w = headerWidth(d)
@@ -253,10 +277,10 @@ class EplanLayout {
                     page.shapes += Text(lx + 14f, busY + 26, "${d.ampere ?: "?"} A", 7f, color = Color.MUTED)
                 }
                 BlockType.VERDEELBORD -> {
-                    val feeder = project.root.parentOf(d.id)
+                    val feeder = tree.parentOf(d.id)
                     page.shapes += arrowRight(x + 14f, busY)
                     page.shapes += Line(x + 14f, busY, x + w, busY)
-                    page.shapes += Text(x, busY - 8, "van ${feeder?.let { tags[it.id] } ?: ""} /${boardPage[project.root.id] ?: 1}", 9f, bold = true)
+                    page.shapes += Text(x, busY - 8, "van ${feeder?.let { tags[it.id] } ?: ""} /${feederPage(feeder)}", 9f, bold = true)
                     feeder?.cableDescription()?.let { page.shapes += Text(x + 20f, busY + 16, it, 8f) }
                     feeder?.let { hatch(page, x + 60f, busY, it.effectiveCores, horizontal = true) }
                 }
@@ -290,6 +314,54 @@ class EplanLayout {
         if (band.parent == null && band.header.size == 1 && band.header[0].type.let { it == BlockType.AANSLUITING || it == BlockType.VERDEELBORD }) {
             band.busStartX = x
         }
+    }
+
+    /** Incoming supply drawn vertically from the bottom up to the main bus. */
+    private fun drawIncoming(page: Page, band: Band, busY: Float) {
+        val cx = band.x0 + stackColumn
+        val yb = busY + stackHeight(band)
+        val d0 = band.header.first()
+        val lx = cx - 14f
+        // supply: label at the bottom, arrow up, cable with hatch marks
+        if (d0.type == BlockType.VERDEELBORD) {
+            val feeder = tree.parentOf(d0.id)
+            page.shapes += Text(cx, yb + 5f, "van ${feeder?.let { tags[it.id] } ?: ""} /${feederPage(feeder)}", 9f, bold = true, anchor = Anchor.MIDDLE)
+            feeder?.cableDescription()?.let { page.shapes += Text(lx, yb - 34f, it, 8f, anchor = Anchor.END) }
+            feeder?.let { hatch(page, cx, yb - 40f, it.effectiveCores, horizontal = false) }
+        } else {
+            page.shapes += Text(cx, yb + 5f, d0.label.ifBlank { "TELLER" }, 11f, bold = true, anchor = Anchor.MIDDLE)
+            hatch(page, cx, yb - 40f, d0.effectiveCores, horizontal = false)
+            d0.cableDescription()?.let { page.shapes += Text(lx, yb - 34f, it, 8f, anchor = Anchor.END) }
+            val net = when { d0.poles >= 4 -> "3N~400V"; d0.poles == 3 -> "3~230V"; else -> "230V" }
+            page.shapes += Text(cx + 10f, yb - 40f, net, 7f, color = Color.MUTED)
+            page.shapes += Text(cx + 10f, yb - 31f, "${d0.ampere ?: "?"} A", 7f, color = Color.MUTED)
+        }
+        page.shapes += Line(cx, yb - 12f, cx, yb - 70f)
+        page.shapes += arrowUp(cx, yb - 12f - 0f)
+        hit(page, d0, cx - 70f, yb - 66f, 140f, 74f)
+        // main switch / RCDs, each rising from the one below
+        var y = yb - 70f
+        for (d in band.header.drop(1)) {
+            page.shapes += Line(cx, y, cx, y - 15f)
+            val m = Mapper.up(cx, y - 15f)
+            if (d.type == BlockType.HOOFDSCHAKELAAR) symSwitch(page, m) else symRcd(page, m)
+            page.shapes += Line(cx, y - 71f, cx, y - 86f)
+            val lines = buildList {
+                add(tags[d.id] ?: "")
+                add("${d.poles}P")
+                if (d.type == BlockType.DIFFERENTIEEL) add("IΔn = ${d.sensitivityMa ?: "?"}mA${d.rcdType?.let { " ($it)" } ?: ""}")
+                add("In = ${d.ampere ?: "?"}A")
+                if (d.type == BlockType.HOOFDSCHAKELAAR && d.label.isNotBlank()) add(d.label)
+            }
+            lines.forEachIndexed { li, t ->
+                page.shapes += Text(lx, y - 60f + li * 9.5f, t, if (li == 0) 9f else 7.5f, bold = li == 0,
+                    anchor = Anchor.END, color = if (d.id in highlight) Color.ERROR else Color.INK)
+            }
+            hit(page, d, cx - 100f, y - 80f, 130f, 74f)
+            y -= 86f
+        }
+        page.shapes += Circle(cx, busY, 2.5f, filled = true)
+        band.busStartX = cx
     }
 
     // ------------------------------------------------------------------ circuits (vertical)
@@ -465,6 +537,7 @@ class EplanLayout {
     }
 
     private fun arrowRight(x: Float, y: Float): Shape = Polyline(listOf(x - 7f to y - 3.5f, x to y, x - 7f to y + 3.5f), 1.3f)
+    private fun arrowUp(x: Float, y: Float): Shape = Polyline(listOf(x - 3.5f to y + 7f, x to y, x + 3.5f to y + 7f), 1.3f)
     private fun arrowDown(x: Float, y: Float): Shape = Polyline(listOf(x - 3.5f to y - 7f, x to y, x + 3.5f to y - 7f), 1.3f)
 
     private fun hit(page: Page, b: Block, x: Float, y: Float, w: Float, h: Float) {

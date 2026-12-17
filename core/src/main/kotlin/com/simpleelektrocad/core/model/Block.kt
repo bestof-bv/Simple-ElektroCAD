@@ -44,7 +44,8 @@ data class Block(
     val effectiveCurve: String get() = curve ?: "C"
 
     /** Cores including PE: 2P -> 3G, 3P/4P -> 5G, unless set explicitly. */
-    val effectiveCores: Int get() = cableCores ?: if (poles >= 3) 5 else 3
+    /** Cores incl. PE: 2P -> 3G, 3P (3×230 V) -> 4G, 4P (3N~400 V) -> 5G. */
+    val effectiveCores: Int get() = cableCores ?: (poles.coerceIn(2, 4) + 1)
 
     val effectivePowerW: Int get() = (powerW ?: type.defaultPowerW) * count
 
@@ -72,7 +73,7 @@ data class Block(
         /** A circuit breaker sized for a given dedicated appliance, containing it. */
         fun dedicatedCircuit(appliance: Block): Block {
             val (a, s) = Standards.recommendedCircuit(appliance.type)
-            val poles = if (appliance.poles == 4) 4 else 2
+            val poles = if (appliance.poles >= 3) appliance.poles else 2
             return create(BlockType.AUTOMAAT).copy(ampere = a, cableSection = s, poles = poles, children = listOf(appliance))
         }
     }
@@ -96,7 +97,29 @@ data class Project(
     val createdOn: String = "",
     val networkImpedanceOhm: Double = 0.3,
     val root: Block = defaultRoot(),
+    /** Further boards of the same project that have their own supply (own meter / netaansluiting). */
+    val extraBoards: List<NamedBoard> = emptyList(),
 ) {
+    /** Every supply tree of the project: the main one first. */
+    val roots: List<Block> get() = listOf(root) + extraBoards.map { it.root }
+
+    val hasSeveralSupplies: Boolean get() = extraBoards.isNotEmpty()
+
+    fun mapRoots(f: (Block) -> Block): Project = copy(root = f(root), extraBoards = extraBoards.map { it.copy(root = f(it.root)) })
+
+    fun mapRoot(rootId: String, f: (Block) -> Block): Project =
+        if (rootId == root.id) copy(root = f(root))
+        else copy(extraBoards = extraBoards.map { if (it.root.id == rootId) it.copy(root = f(it.root)) else it })
+
+    /** The supply tree that contains [id]. */
+    fun rootOf(id: String): Block? = roots.firstOrNull { it.find(id) != null }
+
+    fun findBlock(id: String): Block? = roots.firstNotNullOfOrNull { it.find(id) }
+
+    /** Display name of a supply tree. */
+    fun titleOf(r: Block): String =
+        if (r.id == root.id) name.ifBlank { "ALGEMEEN BORD" } else extraBoards.firstOrNull { it.root.id == r.id }?.name?.ifBlank { null } ?: "BORD"
+
     companion object {
         fun defaultRoot(): Block {
             val main = Block.create(BlockType.DIFFERENTIEEL).copy(label = "Hoofddifferentieel")
@@ -104,3 +127,7 @@ data class Project(
         }
     }
 }
+
+/** A board with its own supply inside a project. */
+@Serializable
+data class NamedBoard(val name: String, val root: Block = Project.defaultRoot())

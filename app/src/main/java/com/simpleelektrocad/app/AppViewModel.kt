@@ -10,6 +10,8 @@ import com.simpleelektrocad.core.ai.SchemaGenerator
 import com.simpleelektrocad.core.ai.TextParser
 import com.simpleelektrocad.core.io.ProjectJson
 import com.simpleelektrocad.core.model.Block
+import com.simpleelektrocad.core.model.Boards
+import com.simpleelektrocad.core.model.NamedBoard
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.model.duplicate
@@ -85,10 +87,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         save(p)
     }
 
+    /** Applies an id-based tree edit to every supply tree (the edit is a no-op where the id is absent). */
     private fun editRoot(f: (Block) -> Block) {
         val p = _project.value
-        val r = f(p.root)
-        if (r != p.root) commit(p.copy(root = r))
+        val n = p.mapRoots(f)
+        if (n != p) commit(n)
     }
 
     fun undo() {
@@ -102,7 +105,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun select(id: String?) { _selected.value = id }
 
-    fun selectedBlock(): Block? = _selected.value?.let { _project.value.root.find(it) }
+    fun selectedBlock(): Block? = _selected.value?.let { _project.value.findBlock(it) }
 
     fun addChild(parentId: String, type: BlockType) {
         val b = Block.create(type)
@@ -113,15 +116,45 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun updateBlock(b: Block) = editRoot { root -> root.update(b.id) { old -> b.copy(children = old.children) } }
 
     fun delete(id: String) {
-        if (id == _project.value.root.id) return
-        editRoot { it.remove(id) }
+        val p = _project.value
+        if (id == p.root.id) return
+        if (p.extraBoards.any { it.root.id == id }) commit(p.copy(extraBoards = p.extraBoards.filter { it.root.id != id }))
+        else editRoot { it.remove(id) }
         if (_selected.value == id) _selected.value = null
     }
 
     fun shift(id: String, delta: Int) = editRoot { it.shift(id, delta) }
     fun duplicate(id: String) = editRoot { it.duplicate(id) }
 
-    fun updateProjectInfo(p: Project) = commit(p.copy(root = _project.value.root))
+    fun updateProjectInfo(p: Project) = commit(p.copy(root = _project.value.root, extraBoards = _project.value.extraBoards))
+
+    // ------------------------------------------------------------------ several boards
+
+    /** Sub-board fed by a new feeder breaker on board [boardId]. */
+    fun addSubBoard(boardId: String, name: String, poles: Int, ampere: Int) {
+        val p = _project.value
+        val r = p.rootOf(boardId) ?: return
+        val n = p.mapRoot(r.id) { Boards.addSubBoard(it, boardId, name, poles, ampere) }
+        commit(n)
+        _selected.value = Boards.all(n).map { it.second }.lastOrNull { it.type == BlockType.VERDEELBORD && it.label == name.ifBlank { "Onderverdeelbord" } }?.id
+    }
+
+    /** Separate board with its own supply (own meter). */
+    fun addSupply(name: String, poles: Int, ampere: Int) {
+        val p = _project.value
+        val b = Boards.newSupply(name, poles, ampere)
+        commit(p.copy(extraBoards = p.extraBoards + b))
+        _selected.value = b.root.id
+    }
+
+    fun renameBoard(id: String, name: String) {
+        val p = _project.value
+        when {
+            id == p.root.id -> commit(p.copy(name = name))
+            p.extraBoards.any { it.root.id == id } -> commit(p.copy(extraBoards = p.extraBoards.map { if (it.root.id == id) it.copy(name = name) else it }))
+            else -> editRoot { r -> r.update(id) { it.copy(label = name) } }
+        }
+    }
 
     fun loadExample(i: Int) {
         val ex = Examples.all.getOrNull(i) ?: return
@@ -173,7 +206,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun applyFix(f: Finding) {
         val fix = f.fix ?: return
-        editRoot(fix.apply)
+        val p = _project.value
+        val rootId = f.rootId ?: p.root.id
+        val n = p.mapRoot(rootId, fix.apply)
+        if (n != p) commit(n)
     }
 
     fun autoFixAll() = editRoot { RuleEngine.autoFix(it, networkImpedanceOhm = _project.value.networkImpedanceOhm) }
@@ -223,15 +259,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Photo of a distribution board or of a paper schema -> block tree, then error evaluation. */
-    fun readPhoto(uri: Uri, hint: String) = withAssistant { a ->
+    /** @param asNewBoard add the recognised board to the project instead of replacing the main board */
+    fun readPhoto(uri: Uri, hint: String, asNewBoard: Boolean = false) = withAssistant { a ->
         _ai.value = AiState(busy = true, message = "Claude читает фото… (это может занять до минуты)")
         val jpeg = Photos.toBase64Jpeg(getApplication(), uri)
         val r = a.readBoardPhoto(jpeg, "image/jpeg", hint)
         viewModelScope.launch {
-            val p = _project.value.copy(name = r.boardName.ifBlank { _project.value.name }, root = r.root)
+            val cur = _project.value
+            val p = if (asNewBoard) cur.copy(extraBoards = cur.extraBoards + NamedBoard(r.boardName.ifBlank { "BORD ${cur.extraBoards.size + 2}" }, r.root))
+            else cur.copy(name = r.boardName.ifBlank { cur.name }, root = r.root)
             commit(p)
             _selected.value = null
-            val f = RuleEngine.check(p)
+            val f = RuleEngine.check(p).filter { it.rootId == r.root.id }
             val s = RuleEngine.summary(f)
             _ai.value = AiState(
                 message = "Распознано устройств: ${r.deviceCount}. Проверка: ошибок ${s.errors}, предупреждений ${s.warnings}." +
