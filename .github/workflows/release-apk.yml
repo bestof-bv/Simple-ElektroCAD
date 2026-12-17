@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version, e.g. 0.2.0 (tag v0.2.0 is created)"
+        description: "Version, e.g. 0.2.0 (tag v0.2.0 is created; a leading v is ignored)"
         required: true
 
 permissions:
@@ -31,9 +31,14 @@ jobs:
       - name: Version
         id: v
         run: |
-          if [ "${{ github.event_name }}" = "release" ]; then TAG="${{ github.event.release.tag_name }}"; else TAG="v${{ inputs.version }}"; fi
+          if [ "${{ github.event_name }}" = "release" ]; then
+            TAG="${{ github.event.release.tag_name }}"
+          else
+            V="${{ inputs.version }}"; V="${V#[vV]}"; TAG="v$V"   # "V0.2.0", "v0.2.0" and "0.2.0" all give v0.2.0
+          fi
+          NAME="${TAG#[vV]}"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "name=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
 
       - name: Test core
         run: ./gradlew :core:test --console=plain
