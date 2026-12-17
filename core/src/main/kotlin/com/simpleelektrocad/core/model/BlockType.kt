@@ -1,0 +1,78 @@
+package com.simpleelektrocad.core.model
+
+import kotlinx.serialization.Serializable
+
+/** Broad role of a block in an eendraadschema (single-line diagram). */
+enum class Category {
+    /** Grid connection / meter. */
+    SUPPLY,
+    /** Main switch and residual current devices (differentieelschakelaars). */
+    PROTECTION,
+    /** A circuit (kring) — represented by its circuit breaker (automaat). */
+    CIRCUIT,
+    /** Switches that control downstream consumers. */
+    CONTROL,
+    /** End consumers: sockets, lights, appliances. */
+    CONSUMER,
+}
+
+/**
+ * The palette of "simple blocks" the user assembles the schema from.
+ *
+ * @param nl Dutch (Belgian AREI) name, used on the drawing.
+ * @param ru Russian name, used in the UI.
+ * @param short Abbreviation drawn inside appliance symbols.
+ * @param defaultPowerW Typical power used for load estimation.
+ */
+@Serializable
+enum class BlockType(
+    val nl: String,
+    val ru: String,
+    val category: Category,
+    val short: String,
+    val defaultPowerW: Int = 0,
+) {
+    AANSLUITING("Aansluiting", "Ввод / счётчик", Category.SUPPLY, "kWh"),
+    HOOFDSCHAKELAAR("Hoofdschakelaar", "Главный выключатель", Category.PROTECTION, "HS"),
+    DIFFERENTIEEL("Differentieelschakelaar", "УЗО (дифференциал)", Category.PROTECTION, "Δ"),
+    AUTOMAAT("Automaat (kring)", "Автомат (линия)", Category.CIRCUIT, "A"),
+    SCHAKELAAR("Schakelaar", "Выключатель", Category.CONTROL, "S"),
+    STOPCONTACT("Stopcontact", "Розетка", Category.CONSUMER, "SC", 300),
+    LICHTPUNT("Lichtpunt", "Светильник", Category.CONSUMER, "L", 60),
+    KOOKFORNUIS("Kookfornuis", "Варочная панель", Category.CONSUMER, "KF", 7000),
+    OVEN("Oven", "Духовка", Category.CONSUMER, "OV", 3000),
+    WASMACHINE("Wasmachine", "Стиральная машина", Category.CONSUMER, "WM", 2200),
+    DROOGKAST("Droogkast", "Сушильная машина", Category.CONSUMER, "DK", 2500),
+    VAATWASSER("Vaatwasser", "Посудомоечная машина", Category.CONSUMER, "VW", 2000),
+    BOILER("Elektrische boiler", "Бойлер", Category.CONSUMER, "BO", 2400),
+    VERWARMING("Elektrische verwarming", "Электрообогрев", Category.CONSUMER, "VR", 2000),
+    WARMTEPOMP("Warmtepomp", "Тепловой насос", Category.CONSUMER, "WP", 3500),
+    LAADPAAL("Laadpaal", "Зарядка электромобиля", Category.CONSUMER, "LP", 7400),
+    VENTILATIE("Ventilatie / dampkap", "Вентиляция / вытяжка", Category.CONSUMER, "VE", 200),
+    DIVERS("Ander toestel", "Другой потребитель", Category.CONSUMER, "?", 1000),
+    ;
+
+    val isConsumer: Boolean get() = category == Category.CONSUMER
+
+    /** Appliances that by good practice / AREI get their own circuit. */
+    val needsDedicatedCircuit: Boolean
+        get() = this in setOf(KOOKFORNUIS, OVEN, WASMACHINE, DROOGKAST, VAATWASSER, BOILER, VERWARMING, WARMTEPOMP, LAADPAAL)
+
+    /** Appliances that must be behind a 30 mA RCD (AREI art. 86 / wet appliances). */
+    val needs30mA: Boolean
+        get() = this in setOf(WASMACHINE, DROOGKAST, VAATWASSER, LAADPAAL)
+
+    companion object {
+        val consumers: List<BlockType> = entries.filter { it.isConsumer }
+
+        /** Which block types may be placed directly below a given parent type. */
+        fun allowedChildren(parent: BlockType): List<BlockType> = when (parent) {
+            AANSLUITING -> listOf(HOOFDSCHAKELAAR, DIFFERENTIEEL, AUTOMAAT)
+            HOOFDSCHAKELAAR -> listOf(DIFFERENTIEEL, AUTOMAAT)
+            DIFFERENTIEEL -> listOf(DIFFERENTIEEL, AUTOMAAT)
+            AUTOMAAT -> listOf(SCHAKELAAR) + consumers
+            SCHAKELAAR -> listOf(LICHTPUNT, VENTILATIE, STOPCONTACT)
+            else -> emptyList()
+        }
+    }
+}
