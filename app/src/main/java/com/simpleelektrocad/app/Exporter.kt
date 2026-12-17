@@ -7,44 +7,41 @@ import android.graphics.pdf.PdfDocument
 import androidx.core.content.FileProvider
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.render.Drawing
-import com.simpleelektrocad.core.render.SchemaLayout
+import com.simpleelektrocad.core.render.EplanLayout
 import com.simpleelektrocad.core.render.SvgExporter
+import com.simpleelektrocad.core.rules.RuleEngine
+import com.simpleelektrocad.core.rules.Severity
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 object Exporter {
     private fun dir(ctx: Context) = File(ctx.cacheDir, "exports").apply { mkdirs() }
 
     private fun safeName(p: Project) = p.name.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").ifBlank { "eendraadschema" }
 
-    fun drawingFor(p: Project): Drawing = SchemaLayout().layout(p.root, title(p))
-
-    fun title(p: Project): String = buildString {
-        append("Eendraadschema — ").append(p.name)
-        if (p.address.isNotBlank()) append(" — ").append(p.address)
-        if (p.installer.isNotBlank()) append(" — ").append(p.installer)
-        append(" — ").append(SimpleDateFormat("dd/MM/yyyy", Locale.ROOT).format(Date()))
+    /** EPLAN-style sheets, errors highlighted. */
+    fun sheets(p: Project): List<Drawing> {
+        val errors = RuleEngine.check(p).filter { it.severity == Severity.ERROR }.mapNotNull { it.blockId }.toSet()
+        return EplanLayout().layout(p, errors)
     }
 
-    fun svg(ctx: Context, p: Project): File =
-        File(dir(ctx), "${safeName(p)}.svg").apply { writeText(SvgExporter.toSvg(drawingFor(p))) }
+    fun svg(ctx: Context, p: Project, page: Int = 0): File {
+        val pages = sheets(p)
+        val d = pages[page.coerceIn(0, pages.lastIndex)]
+        return File(dir(ctx), "${safeName(p)}_blad${page + 1}.svg").apply { writeText(SvgExporter.toSvg(d)) }
+    }
 
     fun json(ctx: Context, p: Project, text: String): File =
         File(dir(ctx), "${safeName(p)}.json").apply { writeText(text) }
 
-    /** One A3-landscape-proportioned page, scaled so the whole schema fits. */
+    /** All sheets as an A3-landscape PDF (sheet units are PostScript points). */
     fun pdf(ctx: Context, p: Project): File {
-        val d = drawingFor(p)
-        val pageW = 1191; val pageH = 842 // A3 landscape in PostScript points
-        val scale = minOf(pageW / d.width, pageH / d.height, 1.5f)
         val doc = PdfDocument()
-        val page = doc.startPage(PdfDocument.PageInfo.Builder(pageW, pageH, 1).create())
-        page.canvas.drawColor(Color.WHITE)
-        page.canvas.scale(scale, scale)
-        ShapeRenderer.draw(page.canvas, d)
-        doc.finishPage(page)
+        for ((i, d) in sheets(p).withIndex()) {
+            val page = doc.startPage(PdfDocument.PageInfo.Builder(d.width.toInt(), d.height.toInt(), i + 1).create())
+            page.canvas.drawColor(Color.WHITE)
+            ShapeRenderer.draw(page.canvas, d)
+            doc.finishPage(page)
+        }
         val f = File(dir(ctx), "${safeName(p)}.pdf")
         f.outputStream().use { doc.writeTo(it) }
         doc.close()

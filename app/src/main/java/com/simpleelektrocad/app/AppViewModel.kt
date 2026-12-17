@@ -2,6 +2,7 @@ package com.simpleelektrocad.app
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.simpleelektrocad.core.ai.ClaudeAssistant
@@ -17,6 +18,9 @@ import com.simpleelektrocad.core.model.insert
 import com.simpleelektrocad.core.model.remove
 import com.simpleelektrocad.core.model.shift
 import com.simpleelektrocad.core.model.update
+import com.simpleelektrocad.core.calc.Calculations
+import com.simpleelektrocad.core.model.Examples
+import com.simpleelektrocad.core.model.Standards
 import com.simpleelektrocad.core.rules.Finding
 import com.simpleelektrocad.core.rules.RuleEngine
 import kotlinx.coroutines.Dispatchers
@@ -39,8 +43,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val project: StateFlow<Project> = _project.asStateFlow()
 
     val findings: StateFlow<List<Finding>> = _project
-        .map { RuleEngine.check(it.root) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, RuleEngine.check(_project.value.root))
+        .map { RuleEngine.check(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, RuleEngine.check(_project.value))
+
+    val calcs: StateFlow<List<Calculations.CircuitCalc>> = _project
+        .map { Calculations.analyze(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Calculations.analyze(_project.value))
+
+    /** true = EPLAN sheets, false = compact overview. */
+    private val _eplan = MutableStateFlow(prefs.getBoolean("eplan", true))
+    val eplan: StateFlow<Boolean> = _eplan.asStateFlow()
+    fun setEplan(v: Boolean) { _eplan.value = v; prefs.edit().putBoolean("eplan", v).apply() }
 
     private val _selected = MutableStateFlow<String?>(null)
     val selected: StateFlow<String?> = _selected.asStateFlow()
@@ -108,9 +121,42 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun shift(id: String, delta: Int) = editRoot { it.shift(id, delta) }
     fun duplicate(id: String) = editRoot { it.duplicate(id) }
 
-    fun rename(name: String, address: String, installer: String) {
-        commit(_project.value.copy(name = name, address = address, installer = installer))
+    fun updateProjectInfo(p: Project) = commit(p.copy(root = _project.value.root))
+
+    fun loadExample(i: Int) {
+        val ex = Examples.all.getOrNull(i) ?: return
+        commit(ex.build()); _selected.value = null
+        _ai.value = AiState(message = "Загружен пример: ${ex.title}")
     }
+
+    // ------------------------------------------------------------------ quick edits ("на лету")
+
+    private fun edit(id: String, f: (Block) -> Block) = editRoot { it.update(id, f) }
+
+    private fun <T : Comparable<T>> step(list: List<T>, cur: T?, d: Int): T? {
+        if (cur == null) return list.firstOrNull()
+        val sorted = list.sorted()
+        val i = sorted.indexOfFirst { it >= cur }.let { if (it < 0) sorted.lastIndex else it }
+        val j = if (sorted.getOrNull(i) == cur) i + d else if (d > 0) i else i - 1
+        return sorted.getOrNull(j.coerceIn(0, sorted.lastIndex))
+    }
+
+    fun stepAmpere(id: String, d: Int) = edit(id) { b ->
+        val list = if (b.type == BlockType.DIFFERENTIEEL) Standards.standardRcdAmpere else Standards.standardBreakers
+        b.copy(ampere = step(list, b.ampere, d))
+    }
+
+    fun stepSection(id: String, d: Int) = edit(id) { b -> b.copy(cableSection = step(Standards.maxAmpereForSection.keys.toList(), b.cableSection, d)) }
+
+    fun stepCount(id: String, d: Int) = edit(id) { b -> b.copy(count = (b.count + d).coerceIn(1, 99)) }
+
+    fun cyclePoles(id: String) = edit(id) { b -> b.copy(poles = when (b.poles) { 2 -> 3; 3 -> 4; else -> 2 }, cableCores = null) }
+
+    fun cycleCurve(id: String) = edit(id) { b -> b.copy(curve = when (b.effectiveCurve) { "B" -> "C"; "C" -> "D"; else -> "B" }) }
+
+    fun cycleSensitivity(id: String) = edit(id) { b -> b.copy(sensitivityMa = when (b.sensitivityMa) { 30 -> 100; 100 -> 300; else -> 30 }) }
+
+    fun setLength(id: String, m: Double?) = edit(id) { b -> b.copy(cableLengthM = m?.takeIf { it > 0 }) }
 
     fun newProject() {
         commit(Project())
@@ -130,7 +176,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         editRoot(fix.apply)
     }
 
-    fun autoFixAll() = editRoot { RuleEngine.autoFix(it) }
+    fun autoFixAll() = editRoot { RuleEngine.autoFix(it, networkImpedanceOhm = _project.value.networkImpedanceOhm) }
 
     // ------------------------------------------------------------------ AI: generation
 
@@ -173,6 +219,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             commit(_project.value.copy(root = root))
             _ai.value = AiState(message = "Схема собрана с помощью Claude.\n${d.notes}".trim())
+        }
+    }
+
+    /** Photo of a distribution board or of a paper schema -> block tree, then error evaluation. */
+    fun readPhoto(uri: Uri, hint: String) = withAssistant { a ->
+        _ai.value = AiState(busy = true, message = "Claude читает фото… (это может занять до минуты)")
+        val jpeg = Photos.toBase64Jpeg(getApplication(), uri)
+        val r = a.readBoardPhoto(jpeg, "image/jpeg", hint)
+        viewModelScope.launch {
+            val p = _project.value.copy(name = r.boardName.ifBlank { _project.value.name }, root = r.root)
+            commit(p)
+            _selected.value = null
+            val f = RuleEngine.check(p)
+            val s = RuleEngine.summary(f)
+            _ai.value = AiState(
+                message = "Распознано устройств: ${r.deviceCount}. Проверка: ошибок ${s.errors}, предупреждений ${s.warnings}." +
+                    (if (r.notes.isNotBlank()) "\n\nЗаметки распознавания: ${r.notes}" else "") +
+                    "\n\nПроверьте значения на схеме — их можно поправить касанием.",
+            )
         }
     }
 

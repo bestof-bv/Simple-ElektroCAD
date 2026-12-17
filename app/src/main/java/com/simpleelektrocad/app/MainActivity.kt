@@ -16,7 +16,11 @@ import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Column
+import com.simpleelektrocad.core.model.Examples
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -72,6 +76,8 @@ fun App(vm: AppViewModel) {
     var menu by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showProject by remember { mutableStateOf(false) }
+    var showExamples by remember { mutableStateOf(false) }
+    var page by remember { mutableIntStateOf(0) }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -95,12 +101,13 @@ fun App(vm: AppViewModel) {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Меню") }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(text = { Text("Свойства проекта") }, onClick = { menu = false; showProject = true })
-                            DropdownMenuItem(text = { Text("Новый проект") }, onClick = { menu = false; vm.newProject() })
-                            DropdownMenuItem(text = { Text("Экспорт PDF (A3)") }, onClick = {
+                            DropdownMenuItem(text = { Text("Новый проект") }, onClick = { menu = false; vm.newProject(); page = 0 })
+                            DropdownMenuItem(text = { Text("Примеры схем") }, onClick = { menu = false; showExamples = true })
+                            DropdownMenuItem(text = { Text("Экспорт PDF (EPLAN A3, все листы)") }, onClick = {
                                 menu = false; safely { Exporter.share(ctx, Exporter.pdf(ctx, project), "application/pdf") }
                             })
-                            DropdownMenuItem(text = { Text("Экспорт SVG") }, onClick = {
-                                menu = false; safely { Exporter.share(ctx, Exporter.svg(ctx, project), "image/svg+xml") }
+                            DropdownMenuItem(text = { Text("Экспорт SVG (текущий лист)") }, onClick = {
+                                menu = false; safely { Exporter.share(ctx, Exporter.svg(ctx, project, page), "image/svg+xml") }
                             })
                             DropdownMenuItem(text = { Text("Экспорт проекта (JSON)") }, onClick = {
                                 menu = false; safely { Exporter.share(ctx, Exporter.json(ctx, project, vm.exportJson()), "application/json") }
@@ -131,7 +138,7 @@ fun App(vm: AppViewModel) {
     ) { padding ->
         Box(Modifier.padding(padding)) {
             when (tab) {
-                0 -> SchemaScreen(vm)
+                0 -> SchemaScreen(vm, page) { page = it }
                 1 -> BlocksScreen(vm)
                 else -> AiScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 }, onOpenSettings = { showSettings = true })
             }
@@ -139,5 +146,18 @@ fun App(vm: AppViewModel) {
     }
 
     if (showSettings) SettingsDialog(vm) { showSettings = false }
-    if (showProject) ProjectDialog(project, onSave = { n, a, i -> vm.rename(n, a, i) }) { showProject = false }
+    if (showProject) ProjectDialog(project, onSave = vm::updateProjectInfo) { showProject = false }
+    if (showExamples) AlertDialog(
+        onDismissRequest = { showExamples = false },
+        title = { Text("Примеры схем") },
+        text = {
+            Column {
+                Examples.all.forEachIndexed { i, ex ->
+                    TextButton(onClick = { vm.loadExample(i); page = 0; tab = 0; showExamples = false }) { Column { Text(ex.title); Text(ex.description, style = MaterialTheme.typography.bodySmall) } }
+                }
+                Text("Текущий проект будет заменён (можно отменить).", style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { TextButton(onClick = { showExamples = false }) { Text("Закрыть") } },
+    )
 }

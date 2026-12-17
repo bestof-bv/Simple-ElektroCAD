@@ -36,6 +36,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.simpleelektrocad.app.AppViewModel
 import com.simpleelektrocad.core.rules.RuleEngine
+import com.simpleelektrocad.core.calc.Calculations
+import com.simpleelektrocad.app.Photos
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import java.util.Locale
 
 private const val EXAMPLE = """Ввод 40A.
 Кухня: 8 розеток, варочная панель, духовка, посудомойка, 3 светильника
@@ -52,6 +63,17 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
     var description by rememberSaveable { mutableStateOf("") }
     var question by rememberSaveable { mutableStateOf("") }
     val summary = RuleEngine.summary(findings)
+    val project by vm.project.collectAsStateWithLifecycle()
+    val calcs by vm.calcs.collectAsStateWithLifecycle()
+    val ctx = LocalContext.current
+    var hint by rememberSaveable { mutableStateOf("") }
+    var pendingUri by remember { mutableStateOf<Uri?>(null) }
+    fun read(uri: Uri) { if (apiKey.isBlank()) onOpenSettings() else vm.readPhoto(uri, hint) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val u = pendingUri
+        if (ok && u != null) read(u)
+    }
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) read(uri) }
 
     LazyColumn(
         Modifier.fillMaxWidth(),
@@ -83,6 +105,29 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
                             onClick = { if (apiKey.isBlank()) onOpenSettings() else vm.generateWithClaude(description) },
                             enabled = description.isNotBlank() && !ai.busy,
                         ) { Text("Собрать с Claude") }
+                    }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------- photo
+        item {
+            Card {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Схема щита по фото", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Сфотографируйте открытый щит (маркировку автоматов и УЗО) или бумажную схему. Claude распознает аппараты, " +
+                            "номиналы и кабели, соберёт дерево блоков и запустит проверку с расчётом. Личные данные со штампа не переносятся.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    OutlinedTextField(hint, { hint = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Подсказка (необязательно): «щит гаража, ввод 3x400V»") })
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = {
+                            val u = Photos.newCaptureUri(ctx); pendingUri = u; camera.launch(u)
+                        }, enabled = !ai.busy) { Icon(Icons.Default.PhotoCamera, null); Text(" Камера") }
+                        OutlinedButton(onClick = {
+                            gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        }, enabled = !ai.busy) { Icon(Icons.Default.PhotoLibrary, null); Text(" Галерея") }
                     }
                 }
             }
@@ -123,6 +168,41 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         f.fix?.let { fix -> TextButton(onClick = { vm.applyFix(f) }) { Text(fix.title) } }
                         f.blockId?.let { id -> TextButton(onClick = { onShowBlock(id) }) { Text("Показать") } }
+                    }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------- calculations
+        item {
+            Card {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Расчёт линий", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Ib — расчётный ток, In — автомат, Iz — допустимый ток кабеля, ΔU — падение напряжения от ввода " +
+                            "(лимит 3 % свет / 5 % прочее), Ik — минимальный ток КЗ в конце линии (Zнет = ${project.networkImpedanceOhm} Ом).",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (calcs.isEmpty()) Text("Нет линий.")
+                    calcs.forEach { c ->
+                        Column(Modifier.fillMaxWidth()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(c.name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { onShowBlock(c.circuitId) }) { Text("Показать") }
+                            }
+                            Text(
+                                "In ${c.inA ?: "?"} A ${c.curve}${if (c.threePhase) " 3~" else ""}" +
+                                    (c.lengthM?.let { " · L ${String.format(Locale.ROOT, "%.0f", it)} м" } ?: ""),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            CalcLine(c)
+                        }
+                    }
+                    Calculations.phaseBalance(project)?.let { bal ->
+                        Text("Распределение по фазам (предложение)", style = MaterialTheme.typography.labelLarge)
+                        bal.forEach { (ph, v) ->
+                            Text("$ph: ${String.format(Locale.ROOT, "%.1f", v.first)} A — ${v.second.joinToString(", ").ifBlank { "—" }}", style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }

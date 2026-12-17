@@ -34,6 +34,7 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
     var b by remember(block.id) { mutableStateOf(block) }
     var countText by remember(block.id) { mutableStateOf(block.count.toString()) }
     var powerText by remember(block.id) { mutableStateOf(block.powerW?.toString() ?: "") }
+    var lengthText by remember(block.id) { mutableStateOf(block.cableLengthM?.toString() ?: "") }
     val t = b.type
 
     AlertDialog(
@@ -42,6 +43,10 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(b.label, { b = b.copy(label = it) }, label = { Text("Подпись") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                if (t.category == Category.PROTECTION || t == BlockType.AUTOMAAT || t == BlockType.TRANSFORMATOR) {
+                    OutlinedTextField(b.tag, { b = b.copy(tag = it.trim()) }, label = { Text("Обозначение EPLAN (пусто = авто, напр. -F3)") },
+                        singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
 
                 if (t.category == Category.CONSUMER || t.category == Category.CONTROL || t == BlockType.AUTOMAAT) {
                     OutlinedTextField(b.room, { b = b.copy(room = it) }, label = { Text("Помещение (Keuken, Badkamer…)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -65,7 +70,7 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
                     ChoiceField("Номинал", (options + listOfNotNull(b.ampere)).distinct().sorted(), b.ampere ?: options.first(), { "$it A" }) {
                         b = b.copy(ampere = it)
                     }
-                    ChoiceField("Полюса", listOf(2, 4), b.poles, { if (it == 4) "4P (3N~400V)" else "2P (230V)" }) { b = b.copy(poles = it) }
+                    ChoiceField("Полюса", listOf(2, 3, 4), b.poles, { when (it) { 4 -> "4P (3N~400V)"; 3 -> "3P (3~230/400V)"; else -> "2P (230V)" } }) { b = b.copy(poles = it, cableCores = null) }
                 }
                 if (t == BlockType.DIFFERENTIEEL) {
                     ChoiceField("Чувствительность", listOf(30, 100, 300), b.sensitivityMa ?: 300, { "$it mA" }) { b = b.copy(sensitivityMa = it) }
@@ -75,6 +80,13 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
                     ChoiceField("Сечение кабеля", Standards.maxAmpereForSection.keys.toList(), b.cableSection ?: 2.5,
                         { "$it мм² (макс. ${Standards.maxAmpere(it)} A)" }) { b = b.copy(cableSection = it) }
                     ChoiceField("Тип кабеля", listOf("XVB", "VOB", "EXVB", "XGB", "XFVB"), b.cableType ?: "XVB", { it }) { b = b.copy(cableType = it) }
+                    ChoiceField("Жилы", listOf(2, 3, 4, 5), b.effectiveCores, { "${it}G" }) { b = b.copy(cableCores = it) }
+                    ChoiceField("Кривая", listOf("B", "C", "D"), b.effectiveCurve, { "Кривая $it" }) { b = b.copy(curve = it) }
+                    OutlinedTextField(
+                        lengthText, { lengthText = it; b = b.copy(cableLengthM = it.replace(',', '.').toDoubleOrNull()?.takeIf { v -> v > 0 }) },
+                        label = { Text("Длина кабеля, м (для ΔU и Ik)") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         },
@@ -110,21 +122,33 @@ fun SettingsDialog(vm: AppViewModel, onDismiss: () -> Unit) {
 }
 
 @Composable
-fun ProjectDialog(project: Project, onSave: (String, String, String) -> Unit, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf(project.name) }
-    var address by remember { mutableStateOf(project.address) }
-    var installer by remember { mutableStateOf(project.installer) }
+fun ProjectDialog(project: Project, onSave: (Project) -> Unit, onDismiss: () -> Unit) {
+    var p by remember { mutableStateOf(project) }
+    var znet by remember { mutableStateOf(project.networkImpedanceOhm.toString()) }
+    @Composable
+    fun field(value: String, label: String, set: (String) -> Unit) =
+        OutlinedTextField(value, set, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth())
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Свойства проекта") },
+        title = { Text("Свойства проекта / штамп") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Название") }, singleLine = true)
-                OutlinedTextField(address, { address = it }, label = { Text("Адрес") }, singleLine = true)
-                OutlinedTextField(installer, { installer = it }, label = { Text("Установщик") }, singleLine = true)
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                field(p.name, "Название") { p = p.copy(name = it) }
+                field(p.address, "Адрес установки") { p = p.copy(address = it) }
+                field(p.client, "Заказчик (Klant)") { p = p.copy(client = it) }
+                field(p.clientAddress, "Адрес заказчика") { p = p.copy(clientAddress = it) }
+                field(p.boardNumber, "Номер щита (Bordnummer)") { p = p.copy(boardNumber = it) }
+                field(p.installer, "Установщик / фирма") { p = p.copy(installer = it) }
+                field(p.drawnBy, "Чертил (Getekend)") { p = p.copy(drawnBy = it) }
+                field(p.createdOn, "Дата") { p = p.copy(createdOn = it) }
+                OutlinedTextField(
+                    znet, { znet = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> p = p.copy(networkImpedanceOhm = v.coerceIn(0.01, 5.0)) } },
+                    label = { Text("Сопротивление сети Zнет, Ом (для Ik)") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+                )
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(name, address, installer); onDismiss() }) { Text("Сохранить") } },
+        confirmButton = { TextButton(onClick = { onSave(p); onDismiss() }) { Text("Сохранить") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
     )
 }

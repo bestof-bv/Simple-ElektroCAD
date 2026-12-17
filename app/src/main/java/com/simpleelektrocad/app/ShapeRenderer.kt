@@ -56,7 +56,15 @@ object ShapeRenderer {
                         Shape.Anchor.MIDDLE -> Paint.Align.CENTER
                         Shape.Anchor.END -> Paint.Align.RIGHT
                     }
-                    canvas.drawText(s.text, s.x, s.y, text)
+                    text.isUnderlineText = s.underline
+                    if (s.rotation != 0f) {
+                        canvas.save()
+                        canvas.rotate(s.rotation, s.x, s.y)
+                        canvas.drawText(s.text, s.x, s.y, text)
+                        canvas.restore()
+                    } else {
+                        canvas.drawText(s.text, s.x, s.y, text)
+                    }
                 }
             }
         }
