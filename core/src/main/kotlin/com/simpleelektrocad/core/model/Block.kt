@@ -16,6 +16,10 @@ fun newId(): String = UUID.randomUUID().toString().substring(0, 8)
  * @param cableType e.g. "XVB", "VOB in buis", "EXVB".
  * @param count number of identical items (e.g. a double socket = 2).
  * @param room room / location the item is in.
+ * @param curve breaker tripping curve "B", "C" or "D" (default C when null).
+ * @param cableCores number of cores incl. PE; null = derived from poles.
+ * @param cableLengthM cable length in metres (used for voltage drop and short-circuit calculation).
+ * @param tag EPLAN-style device tag override ("-F3"); blank = automatic.
  */
 @Serializable
 data class Block(
@@ -31,14 +35,23 @@ data class Block(
     val count: Int = 1,
     val room: String = "",
     val powerW: Int? = null,
+    val curve: String? = null,
+    val cableCores: Int? = null,
+    val cableLengthM: Double? = null,
+    val tag: String = "",
     val children: List<Block> = emptyList(),
 ) {
+    val effectiveCurve: String get() = curve ?: "C"
+
+    /** Cores including PE: 2P -> 3G, 3P/4P -> 5G, unless set explicitly. */
+    val effectiveCores: Int get() = cableCores ?: if (poles >= 3) 5 else 3
+
     val effectivePowerW: Int get() = (powerW ?: type.defaultPowerW) * count
 
     /** e.g. "XVB 3G2,5" */
     fun cableDescription(): String? {
         val s = cableSection ?: return null
-        val cores = poles + 1 // + earth
+        val cores = effectiveCores
         val sec = if (s % 1.0 == 0.0) s.toInt().toString() else s.toString().replace('.', ',')
         return "${cableType ?: "XVB"} ${cores}G$sec"
     }
@@ -51,7 +64,8 @@ data class Block(
             BlockType.AANSLUITING -> Block(type = type, label = "Netaansluiting", ampere = 40, poles = 2)
             BlockType.HOOFDSCHAKELAAR -> Block(type = type, ampere = 40, poles = 2)
             BlockType.DIFFERENTIEEL -> Block(type = type, ampere = 40, sensitivityMa = 300, rcdType = "A")
-            BlockType.AUTOMAAT -> Block(type = type, ampere = 16, cableSection = 2.5, cableType = "XVB")
+            BlockType.AUTOMAAT -> Block(type = type, ampere = 16, cableSection = 2.5, cableType = "XVB", curve = "C")
+            BlockType.VERDEELBORD -> Block(type = type, label = "Onderverdeelbord")
             else -> Block(type = type)
         }
 
@@ -64,11 +78,23 @@ data class Block(
     }
 }
 
+/**
+ * @param name board / drawing title ("ALGEMEEN BORD")
+ * @param address installation address
+ * @param installer company that draws / installs
+ * @param networkImpedanceOhm assumed loop impedance of the grid at the connection point (Zs upstream)
+ */
 @Serializable
 data class Project(
     val name: String = "Mijn woning",
     val address: String = "",
     val installer: String = "",
+    val client: String = "",
+    val clientAddress: String = "",
+    val boardNumber: String = "",
+    val drawnBy: String = "",
+    val createdOn: String = "",
+    val networkImpedanceOhm: Double = 0.3,
     val root: Block = defaultRoot(),
 ) {
     companion object {

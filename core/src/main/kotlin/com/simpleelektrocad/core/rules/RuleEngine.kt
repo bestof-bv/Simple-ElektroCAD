@@ -7,6 +7,9 @@ import com.simpleelektrocad.core.model.Standards
 import com.simpleelektrocad.core.model.ancestorsOf
 import com.simpleelektrocad.core.model.circuits
 import com.simpleelektrocad.core.model.consumers
+import com.simpleelektrocad.core.model.allConsumers
+import com.simpleelektrocad.core.model.Project
+import com.simpleelektrocad.core.calc.Calculations
 import com.simpleelektrocad.core.model.descendants
 import com.simpleelektrocad.core.model.find
 import com.simpleelektrocad.core.model.insert
@@ -39,8 +42,10 @@ data class Finding(
  */
 object RuleEngine {
 
-    fun check(root: Block): List<Finding> {
-        val ctx = Ctx(root)
+    fun check(project: Project): List<Finding> = check(project.root, project.networkImpedanceOhm)
+
+    fun check(root: Block, networkImpedanceOhm: Double = 0.3): List<Finding> {
+        val ctx = Ctx(root, networkImpedanceOhm)
         val out = mutableListOf<Finding>()
         out += structure(ctx)
         out += mainRcd(ctx)
@@ -54,6 +59,7 @@ object RuleEngine {
         out += selectivity(ctx)
         out += empty(ctx)
         out += load(ctx)
+        out += calculations(ctx)
         return out.sortedBy { it.severity.ordinal }
     }
 
@@ -61,11 +67,11 @@ object RuleEngine {
      * Applies fixes one at a time (re-checking after each) until no fixable ERROR/WARNING remains.
      * Each (rule, block) pair is tried a bounded number of times, so the loop always terminates.
      */
-    fun autoFix(root: Block, includeWarnings: Boolean = true, maxSteps: Int = 200): Block {
+    fun autoFix(root: Block, includeWarnings: Boolean = true, maxSteps: Int = 200, networkImpedanceOhm: Double = 0.3): Block {
         var current = root
         val attempts = HashMap<String, Int>()
         repeat(maxSteps) {
-            val next = check(current).firstOrNull { f ->
+            val next = check(current, networkImpedanceOhm).firstOrNull { f ->
                 f.fix != null &&
                     (f.severity == Severity.ERROR || (includeWarnings && f.severity == Severity.WARNING)) &&
                     (attempts["${f.ruleId}/${f.blockId}"] ?: 0) < 3
@@ -88,7 +94,7 @@ object RuleEngine {
 
     // ------------------------------------------------------------------ context
 
-    private class Ctx(val root: Block) {
+    private class Ctx(val root: Block, val zNet: Double) {
         val names = Numbering.compute(root)
         fun name(b: Block): String {
             val n = names[b.id]
@@ -334,7 +340,7 @@ object RuleEngine {
         val app = cons.singleOrNull()?.takeIf { it.type.needsDedicatedCircuit } ?: return@mapNotNull null
         val (a, s) = Standards.recommendedCircuit(app.type)
         val cur = k.ampere ?: return@mapNotNull null
-        if (cur >= a || k.poles == 4) return@mapNotNull null
+        if (cur >= a || k.poles >= 3) return@mapNotNull null
         Finding(
             "APPLIANCE_RATING", Severity.WARNING,
             "${c.name(k).replaceFirstChar { it.uppercase() }}: для «${app.type.ru}» обычно нужен автомат $a A и кабель $s мм² (сейчас $cur A).",
@@ -348,7 +354,7 @@ object RuleEngine {
     private fun selectivity(c: Ctx): List<Finding> {
         val out = mutableListOf<Finding>()
         for (b in c.root.walk()) {
-            if (b.type != BlockType.AUTOMAAT && b.type != BlockType.DIFFERENTIEEL) continue
+            if (b.type != BlockType.AUTOMAAT) continue
             val a = b.ampere ?: continue
             val upstream = c.ancestors(b).lastOrNull { it.ampere != null && it.type != BlockType.DIFFERENTIEEL } ?: continue
             val ua = upstream.ampere!!
@@ -387,7 +393,7 @@ object RuleEngine {
     }.toList()
 
     private fun load(c: Ctx): List<Finding> {
-        val cons = c.root.consumers()
+        val cons = c.root.allConsumers()
         if (cons.isEmpty()) return emptyList()
         val installed = cons.sumOf { it.effectivePowerW }
         // Simultaneity: the largest appliance 100 %, the second 50 %, other big appliances 25 %,
@@ -418,5 +424,70 @@ object RuleEngine {
                 c.root.id,
             )
         )
+    }
+
+    private fun calculations(c: Ctx): List<Finding> {
+        val project = Project(root = c.root, networkImpedanceOhm = c.zNet)
+        val calcs = Calculations.analyze(project)
+        val out = mutableListOf<Finding>()
+        val f1 = { v: Double -> String.format(java.util.Locale.ROOT, "%.1f", v) }
+        for (r in calcs) {
+            val k = c.root.find(r.circuitId) ?: continue
+            val hasSockets = k.socketCount() > 0
+            if (!r.loadOk && !hasSockets && r.inA != null) {
+                val next = Standards.standardBreakers.firstOrNull { it >= r.ib } ?: 63
+                out += Finding(
+                    "IB_GT_IN", Severity.WARNING,
+                    "${c.name(k).replaceFirstChar { it.uppercase() }}: расчётный ток Ib = ${f1(r.ib)} A больше номинала автомата ${r.inA} A — автомат будет срабатывать.",
+                    k.id,
+                    Fix("Установить $next A (сечение подобрать по Iz)") { root ->
+                        root.update(k.id) { it.copy(ampere = next, cableSection = maxOf(it.cableSection ?: 0.0, Standards.minSectionFor(next))) }
+                    },
+                )
+            }
+            if (!r.dropOk) {
+                val s = Calculations.sectionForDrop(project, r)
+                out += Finding(
+                    "VOLTAGE_DROP", Severity.ERROR,
+                    "${c.name(k).replaceFirstChar { it.uppercase() }}: падение напряжения ${f1(r.cumulativeDropPct!!)} % > ${f1(r.dropLimitPct)} % " +
+                        "(L = ${r.lengthM?.toInt()} м, Ib = ${f1(r.ib)} A, ${k.cableSection} мм²).",
+                    k.id,
+                    s?.let { sec -> Fix("Увеличить сечение до $sec мм²") { root -> root.update(k.id) { it.copy(cableSection = sec) } } },
+                )
+            }
+            if (!r.tripOk) {
+                val betterCurve = r.curve != "B" && r.ikMinA!! >= (r.inA ?: 0) * Calculations.magneticFactor("B")
+                val sec = Calculations.sectionForTrip(project, r)
+                out += Finding(
+                    "SHORT_CIRCUIT", Severity.ERROR,
+                    "${c.name(k).replaceFirstChar { it.uppercase() }}: ток КЗ в конце линии Ik,min ≈ ${r.ikMinA!!.toInt()} A меньше порога " +
+                        "мгновенного отключения ${r.ikRequiredA!!.toInt()} A (кривая ${r.curve}, ${r.inA} A). Zs = ${String.format(java.util.Locale.ROOT, "%.2f", r.zsOhm)} Ω.",
+                    k.id,
+                    when {
+                        betterCurve -> Fix("Автомат с кривой B") { root -> root.update(k.id) { it.copy(curve = "B") } }
+                        sec != null -> Fix("Увеличить сечение до $sec мм²") { root -> root.update(k.id) { it.copy(cableSection = sec) } }
+                        else -> null
+                    },
+                )
+            }
+        }
+        val missing = calcs.count { it.lengthM == null }
+        if (missing > 0 && calcs.isNotEmpty()) {
+            out += Finding(
+                "NO_LENGTH", Severity.INFO,
+                "Для $missing из ${calcs.size} линий не указана длина кабеля — падение напряжения и ток КЗ для них не рассчитаны.",
+                null,
+            )
+        }
+        Calculations.phaseBalance(project)?.let { bal ->
+            val txt = bal.entries.joinToString("; ") { (ph, v) -> "$ph ≈ ${f1(v.first)} A" }
+            val max = bal.values.maxOf { it.first }; val min = bal.values.minOf { it.first }
+            out += Finding(
+                "PHASES", if (max > 0 && (c.root.ampere ?: 0) > 0 && max > c.root.ampere!!) Severity.WARNING else Severity.INFO,
+                "Распределение по фазам (предложение): $txt. Разница ${f1(max - min)} A.",
+                c.root.id,
+            )
+        }
+        return out
     }
 }
