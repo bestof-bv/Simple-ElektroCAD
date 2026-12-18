@@ -79,7 +79,12 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
                     ChoiceField("Номинал", (options + listOfNotNull(b.ampere)).distinct().sorted(), b.ampere ?: options.first(), { "$it A" }) {
                         b = b.copy(ampere = it)
                     }
-                    ChoiceField("Полюса", listOf(2, 3, 4), b.poles, { when (it) { 4 -> "4P (3N~400V)"; 3 -> "3P (3×230V)"; else -> "2P (230V)" } }) { b = b.copy(poles = it, cableCores = null) }
+                    // a breaker comes in 1P to 4P, one module per pole; the other devices are 2P, 3P or 4P
+                    val poleOptions = if (t == BlockType.AUTOMAAT) listOf(1, 2, 3, 4) else listOf(2, 3, 4)
+                    ChoiceField("Полюса", poleOptions, b.poles, {
+                        val mods = if (t == BlockType.AUTOMAAT) ", $it мод." else ""
+                        when (it) { 4 -> "4P (3N~400V$mods)"; 3 -> "3P (3×230V$mods)"; 1 -> "1P (230V, только фаза$mods)"; else -> "2P (230V, L+N$mods)" }
+                    }) { b = b.copy(poles = it, cableCores = null) }
                 }
                 if (t == BlockType.DIFFERENTIEEL) {
                     ChoiceField("Чувствительность", listOf(30, 100, 300), b.sensitivityMa ?: 300, { "$it mA" }) { b = b.copy(sensitivityMa = it) }

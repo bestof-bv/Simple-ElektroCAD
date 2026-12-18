@@ -118,7 +118,7 @@ object BoardViewLayout {
     // ------------------------------------------------------------------ devices
 
     private fun rating(b: Block): List<String> = when (b.type) {
-        BlockType.AUTOMAAT -> listOf("${b.effectiveCurve}${b.ampere ?: ""}", if (b.poles >= 3) "${b.poles}P" else "1P+N")
+        BlockType.AUTOMAAT -> listOf("${b.effectiveCurve}${b.ampere ?: ""}", "${b.poles}P")
         BlockType.DIFFERENTIEEL -> listOf("${b.ampere ?: ""}A", "${b.sensitivityMa ?: 300}mA", "type ${b.rcdType ?: "A"}")
         BlockType.HOOFDSCHAKELAAR -> listOf("${b.ampere ?: ""}A", "${b.poles}P")
         BlockType.TELERUPTOR -> listOf("TL")

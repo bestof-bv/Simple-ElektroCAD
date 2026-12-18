@@ -58,6 +58,10 @@ object TextParser {
         BlockType.WASMACHINE to listOf("wasmachine", "washing", "washer", "стиральн", "стиралк"),
         BlockType.DROOGKAST to listOf("droogkast", "droger", "dryer", "сушильн", "сушилк"),
         BlockType.KOOKFORNUIS to listOf("kookplaat", "kookfornuis", "fornuis", "inductie", "kookvuur", "hob", "stove", "cooktop", "плит", "варочн", "индукц"),
+        BlockType.ZONNEPANELEN to listOf("zonnepane", "zonnepaneel", "omvormer", "solar", "inverter", " pv ", "pv-", "солнечн", "инвертор"),
+        BlockType.KOFFIEMACHINE to listOf("koffie", "coffee", "espresso", "кофе"),
+        BlockType.SAUNA to listOf("sauna", "саун"),
+        BlockType.POMP to listOf("pomp", "pump", "насос"),
         BlockType.MICROGOLF to listOf("microgolf", "magnetron", "microwave", "микроволн", "свч"),
         BlockType.OVEN to listOf("oven", "духов", "печь", "печк"),
         // a fridge with a freezer compartment is a fridge

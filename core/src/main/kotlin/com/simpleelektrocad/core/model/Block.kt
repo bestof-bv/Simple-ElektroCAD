@@ -9,7 +9,7 @@ fun newId(): String = UUID.randomUUID().toString().substring(0, 8)
  * One node of the eendraadschema tree. Immutable; edit with the helpers in TreeOps.kt.
  *
  * @param ampere rated current of the device (A) — breakers, RCDs, connection.
- * @param poles 2 = single phase (L+N), 4 = three phase (3L+N).
+ * @param poles 1 = 1P (phase only), 2 = 2P (L+N), 3 = 3P (3×230 V), 4 = 4P (3N~400 V); for a breaker also its width in modules.
  * @param sensitivityMa RCD sensitivity (30, 100, 300 mA).
  * @param rcdType RCD type: "AC", "A", "B".
  * @param cableSection conductor cross-section in mm² (for circuits).

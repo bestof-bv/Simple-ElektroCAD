@@ -230,7 +230,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun stepCount(id: String, d: Int) = edit(id) { b -> b.copy(count = (b.count + d).coerceIn(1, 99)) }
 
-    fun cyclePoles(id: String) = edit(id) { b -> b.copy(poles = when (b.poles) { 2 -> 3; 3 -> 4; else -> 2 }, cableCores = null) }
+    /** 1P → 2P → 3P → 4P for a breaker, 2P → 3P → 4P for the other devices. */
+    fun cyclePoles(id: String) = edit(id) { b ->
+        val next = when (b.poles) { 1 -> 2; 2 -> 3; 3 -> 4; else -> if (b.type == BlockType.AUTOMAAT) 1 else 2 }
+        b.copy(poles = next, cableCores = null)
+    }
 
     fun cycleCurve(id: String) = edit(id) { b -> b.copy(curve = when (b.effectiveCurve) { "B" -> "C"; "C" -> "D"; else -> "B" }) }
 

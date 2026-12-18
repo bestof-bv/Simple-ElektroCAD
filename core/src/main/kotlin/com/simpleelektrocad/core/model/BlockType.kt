@@ -57,6 +57,10 @@ enum class BlockType(
     KOELKAST("Koelkast", "Холодильник", Category.CONSUMER, "KK", 150),
     DIEPVRIES("Diepvriezer", "Морозильник", Category.CONSUMER, "DV", 200),
     MICROGOLF("Microgolfoven", "Микроволновка", Category.CONSUMER, "MG", 1200),
+    KOFFIEMACHINE("Koffiemachine", "Кофемашина", Category.CONSUMER, "KM", 1500),
+    SAUNA("Sauna", "Сауна", Category.CONSUMER, "SA", 6000),
+    POMP("Pomp", "Насос", Category.CONSUMER, "PO", 750),
+    ZONNEPANELEN("Zonnepanelen (omvormer)", "Солнечные панели (инвертор)", Category.CONSUMER, "PV", 0),
     DIVERS("Ander toestel", "Другой потребитель", Category.CONSUMER, "?", 1000),
     ;
 
@@ -68,9 +72,12 @@ enum class BlockType(
     /** Switches of any kind (they control the lights hanging below them). */
     val isSwitch: Boolean get() = this == SCHAKELAAR || isMultiWay
 
-    /** Appliances that by good practice / AREI get their own circuit (a freezer so that no other fault thaws it). */
+    /**
+     * Appliances that by good practice / AREI get their own circuit: a freezer so that no other fault thaws it,
+     * a PV inverter because nothing else may be connected to its circuit.
+     */
     val needsDedicatedCircuit: Boolean
-        get() = this in setOf(KOOKFORNUIS, OVEN, WASMACHINE, DROOGKAST, VAATWASSER, BOILER, VERWARMING, WARMTEPOMP, LAADPAAL, DIEPVRIES)
+        get() = this in setOf(KOOKFORNUIS, OVEN, WASMACHINE, DROOGKAST, VAATWASSER, BOILER, VERWARMING, WARMTEPOMP, LAADPAAL, DIEPVRIES, SAUNA, ZONNEPANELEN, POMP)
 
     /** Appliances that must be behind a 30 mA RCD (AREI art. 86 / wet appliances). */
     val needs30mA: Boolean

@@ -643,7 +643,7 @@ class EplanLayout {
             listOf("Groep", "Omschrijving", "Aantal", "Eenh."), listOf(0.17f, 0.65f, 0.09f, 0.09f), rows,
             listOf(
                 "Aantallen volgens het eendraadschema; kabellengtes zoals opgegeven per kring.",
-                "Modules: automaat 1P+N = 1, differentieel 2P = 2, 3P/4P = 4; reserve volgens het profiel (${project.checks.spareModulesPct} %).",
+                "Modules: automaat 1 per pool (1P = 1 … 4P = 4), differentieel 2P = 2, 3P/4P = 4; reserve volgens het profiel (${project.checks.spareModulesPct} %).",
             ),
         )
     }

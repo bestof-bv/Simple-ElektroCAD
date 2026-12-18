@@ -12,7 +12,8 @@ import kotlin.math.sin
 /**
  * Pictograms of the common appliances, drawn inside a square box (the usual way appliances are shown on
  * Belgian eendraad- and situatieschema's): hob with four plates, oven, microwave, washing machine with its drum,
- * dryer, dishwasher, fridge (one star), freezer (three stars), boiler, heater, heat pump, charger and fan.
+ * dryer, dishwasher, fridge (one star), freezer (three stars), boiler, heater, heat pump, charger, fan,
+ * coffee machine, sauna, pump (circle with a triangle) and solar panels (PV module with its cells).
  * The same pictogram is used on the schema, on the floor plan and in the block list.
  */
 object ApplianceSymbols {
@@ -21,6 +22,7 @@ object ApplianceSymbols {
         BlockType.KOOKFORNUIS, BlockType.OVEN, BlockType.MICROGOLF, BlockType.WASMACHINE, BlockType.DROOGKAST,
         BlockType.VAATWASSER, BlockType.KOELKAST, BlockType.DIEPVRIES, BlockType.BOILER, BlockType.VERWARMING,
         BlockType.WARMTEPOMP, BlockType.LAADPAAL, BlockType.VENTILATIE,
+        BlockType.KOFFIEMACHINE, BlockType.SAUNA, BlockType.POMP, BlockType.ZONNEPANELEN,
     )
 
     fun has(type: BlockType) = type in types
@@ -117,6 +119,43 @@ object ApplianceSymbols {
                         val b = a + 0.9 * i / 8.0
                         x((r * cos(b)).toFloat()) to y((r * sin(b)).toFloat())
                     }, lw)
+                }
+            }
+            BlockType.KOFFIEMACHINE -> {
+                // cup on a saucer with steam
+                out += Polyline(listOf(-0.55f to -0.05f, -0.45f to 0.55f, 0.35f to 0.55f, 0.45f to -0.05f, -0.55f to -0.05f).map { (a, b) -> x(a) to y(b) }, lw)
+                out += Polyline((0..12).map { i ->
+                    val a = -PI / 2 + PI * i / 12
+                    x(0.45f + (0.22f * cos(a)).toFloat()) to y(0.22f + (0.2f * sin(a)).toFloat())
+                }, lw)
+                line(-0.8f, 0.75f, 0.7f, 0.75f)
+                for (vx in listOf(-0.25f, 0.15f)) out += Polyline((0..12).map { i ->
+                    val t = i / 12f
+                    x(vx + 0.08f * sin(2 * PI * t).toFloat()) to y(-0.25f - 0.6f * t)
+                }, lw * 0.8f)
+            }
+            BlockType.SAUNA -> {
+                // heat rising from the stones of the stove
+                out += Rect(x(-0.7f), y(0.35f), 1.4f * u, 0.45f * u, lw)
+                for (vx in listOf(-0.4f, 0f, 0.4f)) circle(vx, 0.25f, 0.12f)
+                for (vx in listOf(-0.45f, 0f, 0.45f)) out += Polyline((0..16).map { i ->
+                    val t = i / 16f
+                    x(vx + 0.12f * sin(2 * PI * 1.5 * t).toFloat()) to y(0f - 0.85f * t)
+                }, lw * 0.9f)
+            }
+            BlockType.POMP -> {
+                circle(0f, 0f, 0.8f)
+                out += Polyline(listOf(-0.35f to -0.6f, 0.75f to 0f, -0.35f to 0.6f, -0.35f to -0.6f).map { (a, b) -> x(a) to y(b) }, lw)
+            }
+            BlockType.ZONNEPANELEN -> {
+                // PV module: frame with cells, the sun in the corner
+                out += Rect(x(-0.85f), y(-0.35f), 1.7f * u, 1.15f * u, lw)
+                for (vx in listOf(-0.28f, 0.28f)) line(vx, -0.35f, vx, 0.8f, lw * 0.7f)
+                line(-0.85f, 0.22f, 0.85f, 0.22f, lw * 0.7f)
+                circle(0.62f, -0.68f, 0.14f, filled = true)
+                for (k in 0 until 6) {
+                    val a = k * PI / 3
+                    line(0.62f + (0.22f * cos(a)).toFloat(), -0.68f + (0.22f * sin(a)).toFloat(), 0.62f + (0.3f * cos(a)).toFloat(), -0.68f + (0.3f * sin(a)).toFloat(), lw * 0.7f)
                 }
             }
             else -> Unit

@@ -143,6 +143,8 @@ object Standards {
         BlockType.KOOKFORNUIS -> 32 to 6.0
         BlockType.LAADPAAL -> 32 to 6.0
         BlockType.WARMTEPOMP -> 25 to 4.0
+        BlockType.SAUNA -> 32 to 6.0
+        BlockType.ZONNEPANELEN -> 20 to 4.0
         BlockType.OVEN, BlockType.WASMACHINE, BlockType.DROOGKAST, BlockType.VAATWASSER,
         BlockType.BOILER, BlockType.VERWARMING, BlockType.STOPCONTACT -> 20 to 2.5
         BlockType.LICHTPUNT, BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR,

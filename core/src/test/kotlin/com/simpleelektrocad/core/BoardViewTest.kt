@@ -79,7 +79,13 @@ class ApplianceSymbolsTest {
         val d = com.simpleelektrocad.core.render.Drawing(1100f, 400f, shapes, emptyList())
         java.io.File("build/visual").apply { mkdirs() }.resolve("appliances.svg").writeText(SvgExporter.toSvg(d))
         // the words are understood and land in the description again
-        val r = com.simpleelektrocad.core.ai.TextParser.parse("Кухня: холодильник, микроволновка; Гараж: морозильник")
-        assertEquals(listOf(BlockType.KOELKAST, BlockType.MICROGOLF, BlockType.DIEPVRIES), r.parts.map { it.type })
+        val r = com.simpleelektrocad.core.ai.TextParser.parse(
+            "Кухня: холодильник, микроволновка, кофемашина; Гараж: морозильник, насос, тепловой насос; Сауна: сауна; Улица: солнечные панели"
+        )
+        assertEquals(
+            listOf(BlockType.KOELKAST, BlockType.MICROGOLF, BlockType.KOFFIEMACHINE, BlockType.DIEPVRIES, BlockType.POMP,
+                BlockType.WARMTEPOMP, BlockType.SAUNA, BlockType.ZONNEPANELEN),
+            r.parts.filter { it.recognized }.map { it.type },
+        )
     }
 }

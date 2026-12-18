@@ -45,6 +45,7 @@ object Description {
         BlockType.KOOKFORNUIS, BlockType.OVEN, BlockType.VAATWASSER, BlockType.WASMACHINE, BlockType.DROOGKAST,
         BlockType.BOILER, BlockType.VERWARMING, BlockType.WARMTEPOMP, BlockType.LAADPAAL, BlockType.VENTILATIE,
         BlockType.KOELKAST, BlockType.DIEPVRIES, BlockType.MICROGOLF,
+        BlockType.KOFFIEMACHINE, BlockType.SAUNA, BlockType.POMP, BlockType.ZONNEPANELEN,
     )
 
     private val ruRooms = mapOf(
@@ -74,6 +75,10 @@ object Description {
         BlockType.KOELKAST to Triple("холодильник", "холодильника", "холодильников"),
         BlockType.DIEPVRIES to Triple("морозильник", "морозильника", "морозильников"),
         BlockType.MICROGOLF to Triple("микроволновка", "микроволновки", "микроволновок"),
+        BlockType.KOFFIEMACHINE to Triple("кофемашина", "кофемашины", "кофемашин"),
+        BlockType.SAUNA to Triple("сауна", "сауны", "саун"),
+        BlockType.POMP to Triple("насос", "насоса", "насосов"),
+        BlockType.ZONNEPANELEN to Triple("солнечная установка", "солнечные установки", "солнечных установок"),
     )
 
     fun word(type: BlockType, n: Int): String {

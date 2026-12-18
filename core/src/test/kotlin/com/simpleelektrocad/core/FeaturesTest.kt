@@ -72,13 +72,15 @@ class BomTest {
             )),
         )
         val r = BoardSize.of(root, "TEST", 20)
-        // main switch 2 + RCDs 2 + 2 + breakers 1 + 4 + 1
-        assertEquals(12, r.modules)
-        assertEquals(15, r.withReserve)
+        // main switch 2 + RCDs 2 + 2 + breakers 2P 2 + 4P 4 + 2P 2
+        assertEquals(14, r.modules)
+        assertEquals(17, r.withReserve)
         assertEquals(mapOf(13 to 2, 18 to 1), r.rows)
+        // one module per pole
+        assertEquals(listOf(1, 2, 3, 4), (1..4).map { BoardSize.modules(Block.create(BlockType.AUTOMAAT).copy(poles = it)) })
         // a sub-board's devices are not counted in the board that feeds it (only the feeder breaker)
         val withSub = Boards.addSubBoard(root, root.id, "GARAGE", poles = 2, ampere = 25)
-        assertEquals(13, BoardSize.of(withSub, "TEST", 20).modules)
+        assertEquals(16, BoardSize.of(withSub, "TEST", 20).modules)
     }
 }
 

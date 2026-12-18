@@ -53,7 +53,7 @@ object SchemaGenerator {
                     item.type == BlockType.WISSELSCHAKELAAR -> twoWay += item.count
                     item.type == BlockType.KRUISSCHAKELAAR -> intermediate += item.count
                     item.type.needsDedicatedCircuit -> repeat(item.count) {
-                        val app = Block.create(item.type).copy(room = room.name, poles = if (item.type == BlockType.KOOKFORNUIS && spec.threePhase) 4 else 2)
+                        val app = Block.create(item.type).copy(room = room.name, poles = if ((item.type == BlockType.KOOKFORNUIS || item.type == BlockType.SAUNA) && spec.threePhase) 4 else 2)
                         val k = Block.dedicatedCircuit(app).let {
                             if (app.poles >= 3) it.copy(ampere = 16, cableSection = 2.5, poles = app.poles) else it
                         }

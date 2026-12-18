@@ -8,15 +8,15 @@ import kotlin.math.ceil
 
 /**
  * DIN-rail modules (17.5 mm) of a distribution board and a proposed board size.
- * Widths are those of common modular devices on the Belgian market: a 1P+N breaker in one module,
- * a 2P RCD in two, three- and four-pole devices one module per pole (a 3P RCD takes four).
+ * Widths are those of standard modular devices: a breaker takes one module per pole (1P = 1, 2P = 2, 3P = 3, 4P = 4),
+ * a 2P RCD two, a 3P/4P RCD four.
  */
 object BoardSize {
     /** Row widths offered by common board ranges (modules per row). */
     val rowWidths = listOf(13, 18)
 
     fun modules(b: Block): Int = when (b.type) {
-        BlockType.AUTOMAAT -> when (b.poles) { 3 -> 3; 4 -> 4; else -> 1 }
+        BlockType.AUTOMAAT -> b.poles.coerceIn(1, 4)
         BlockType.DIFFERENTIEEL -> if (b.poles >= 3) 4 else 2
         BlockType.HOOFDSCHAKELAAR -> b.poles.coerceIn(2, 4)
         BlockType.TELERUPTOR -> 1
