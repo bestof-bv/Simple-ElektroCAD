@@ -7,7 +7,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.simpleelektrocad.app.ai.AiEngine
 import com.simpleelektrocad.app.ai.Engines
-import com.simpleelektrocad.core.ai.SchemaGenerator
+import com.simpleelektrocad.core.ai.DescLine
+import com.simpleelektrocad.core.ai.DescSource
+import com.simpleelektrocad.core.ai.Description
+import com.simpleelektrocad.core.ai.DescriptionEntry
+import com.simpleelektrocad.core.ai.LineStatus
 import com.simpleelektrocad.core.ai.TextParser
 import com.simpleelektrocad.core.io.ProjectJson
 import com.simpleelektrocad.core.model.Block
@@ -84,9 +88,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) { runCatching { file.writeText(ProjectJson.encode(p)) } }
     }
 
-    private fun commit(p0: Project) {
+    /** Project before the current run of schema edits: their changes are gathered in one description entry. */
+    private var changeBase: Project? = null
+    private var changeAt = 0L
+
+    /**
+     * @param record write what the edit changed (points per room) into the description log; off when the edit
+     * itself comes from the description.
+     */
+    private fun commit(p0: Project, record: Boolean = true) {
         // plan items of blocks deleted in the tree disappear with them
-        val p = Plans.prune(p0)
+        var p = Plans.prune(p0)
+        if (record) p = withSchemaChanges(_project.value, p)
         undoStack.addLast(_project.value)
         while (undoStack.size > 50) undoStack.removeFirst()
         _canUndo.value = true
@@ -101,7 +114,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (n != p) commit(n)
     }
 
+    /** Adds (or updates) the description entry that lists what schema edits changed since [changeBase]. */
+    private fun withSchemaChanges(old: Project, p: Project): Project {
+        val now = System.currentTimeMillis()
+        val log = p.descriptionLog
+        val base = changeBase
+        val continuing = base != null && log.lastOrNull()?.source == DescSource.SCHEMA && now - changeAt < 120_000
+        val lines = Description.changes(if (continuing) base!! else old, p)
+        val kept = if (continuing) log.dropLast(1) else log
+        if (lines.isEmpty()) {
+            if (continuing) changeBase = null
+            return if (continuing) p.copy(descriptionLog = kept) else p
+        }
+        if (!continuing) changeBase = old
+        changeAt = now
+        return p.copy(descriptionLog = (kept + DescriptionEntry(DescSource.SCHEMA, lines = lines, time = now)).takeLast(100))
+    }
+
+    fun clearDescriptionLog() = commit(_project.value.copy(descriptionLog = emptyList()), record = false)
+
     fun undo() {
+        changeBase = null
         val prev = undoStack.removeLastOrNull() ?: return
         _canUndo.value = undoStack.isNotEmpty()
         _project.value = prev
@@ -165,7 +198,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun loadExample(i: Int) {
         val ex = Examples.all.getOrNull(i) ?: return
-        commit(ex.build()); _selected.value = null
+        commit(ex.build(), record = false); _selected.value = null
         _ai.value = AiState(message = "Загружен пример: ${ex.title}")
     }
 
@@ -199,12 +232,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setLength(id: String, m: Double?) = edit(id) { b -> b.copy(cableLengthM = m?.takeIf { it > 0 }) }
 
     fun newProject() {
-        commit(Project())
+        commit(Project(), record = false)
         _selected.value = null
     }
 
     fun importJson(text: String): Boolean = runCatching {
-        commit(ProjectJson.decode(text)); _selected.value = null
+        commit(ProjectJson.decode(text), record = false); _selected.value = null
     }.isSuccess
 
     fun exportJson(): String = ProjectJson.encode(_project.value)
@@ -273,17 +306,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ------------------------------------------------------------------ AI: generation
 
+    /**
+     * Applies a description to the current schema: counts set the number per room, "+"/"-" add or remove,
+     * rooms not mentioned stay as they are; an empty schema is generated. The text is kept in the description log
+     * with every fragment marked as recognised or not.
+     */
     fun generateOffline(text: String) {
         val r = TextParser.parse(text)
-        if (r.spec.rooms.isEmpty()) {
+        if (r.parts.none { it.recognized }) {
             _ai.value = AiState(message = "Не удалось распознать ни одного элемента. Пример: «Кухня: 6 розеток, плита; Ванная: 2 светильника».", isError = true)
             return
         }
-        val root = SchemaGenerator.generate(r.spec)
-        commit(_project.value.copy(root = root))
-        val rooms = r.spec.rooms.joinToString { "${it.name} (${it.items.sumOf { i -> i.count }})" }
-        val skipped = if (r.unrecognized.isNotEmpty()) "\nНе распознано: ${r.unrecognized.joinToString("; ")}" else ""
-        _ai.value = AiState(message = "Схема собрана офлайн. Помещения: $rooms.$skipped")
+        val cur = _project.value
+        val a = Description.apply(cur, r.parts, if (r.mainAmpereGiven) r.spec.mainAmpere else null, r.spec.threePhase)
+        logDescription(cur, a, DescriptionEntry(DescSource.TEXT, text.trim(), a.lines, System.currentTimeMillis()))
+    }
+
+    private fun logDescription(cur: Project, a: Description.Applied, entry: DescriptionEntry) {
+        commit(cur.copy(root = a.root, descriptionLog = (cur.descriptionLog + entry).takeLast(100)), record = false)
+        changeBase = null
+        val ok = entry.lines.count { it.status == LineStatus.OK }
+        val bad = entry.lines.count { it.status == LineStatus.UNKNOWN || it.status == LineStatus.NOT_FOUND }
+        val what = if (a.changed) "Схема обновлена" else "Схема не изменилась"
+        _ai.value = AiState(message = "$what. Распознано: $ok" + if (bad > 0) ", не распознано: $bad (отмечено в истории)." else ".")
     }
 
     fun setApiKey(key: String) {
@@ -315,9 +360,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun generateWithAi(text: String) = withEngine("${engine.name} думает…") { a ->
         val d = a.design(text)
-        val root = SchemaGenerator.generate(d.spec)
-        commit(_project.value.copy(root = root))
-        _ai.value = AiState(message = "Схема собрана с помощью ${a.name}.\n${d.notes}".trim())
+        // what the model understood, as description fragments; removals are read by the offline parser
+        val parts = d.spec.rooms.flatMap { room ->
+            room.items.map { TextParser.Part("${Description.roomName(Description.canon(room.name))}: ${Description.quantity(it.type, it.count)}", room.name, it.type, it.count) }
+        } + TextParser.parse(text).parts.filter { it.mode == TextParser.Mode.REMOVE }
+        val cur = _project.value
+        val ap = Description.apply(cur, parts, d.spec.mainAmpere.takeIf { Regex("\\d{2,3}\\s*[aA]").containsMatchIn(text) }, d.spec.threePhase)
+        val notes = d.notes.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { DescLine(it, LineStatus.NOTE) }
+        logDescription(cur, ap, DescriptionEntry(DescSource.AI, text.trim(), ap.lines + notes, System.currentTimeMillis()))
     }
 
     /** Photo of a distribution board or of a paper schema -> block tree, then error evaluation. */

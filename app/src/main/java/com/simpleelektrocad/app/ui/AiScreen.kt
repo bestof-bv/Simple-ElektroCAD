@@ -51,6 +51,48 @@ import java.util.Locale
 import com.simpleelektrocad.app.Exporter
 import com.simpleelektrocad.core.calc.BoardSize
 import com.simpleelektrocad.core.report.Bom
+import com.simpleelektrocad.core.ai.DescSource
+import com.simpleelektrocad.core.ai.Description
+import com.simpleelektrocad.core.ai.DescriptionEntry
+import com.simpleelektrocad.core.ai.LineStatus
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.font.FontFamily
+
+@Composable
+private fun DescriptionEntryCard(e: DescriptionEntry) {
+    val who = when (e.source) {
+        DescSource.TEXT -> "Описание"
+        DescSource.AI -> "Описание · ИИ"
+        DescSource.SCHEMA -> "Изменено на схеме"
+    }
+    val time = if (e.time > 0) java.text.SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(java.util.Date(e.time)) else ""
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = if (e.source == DescSource.SCHEMA) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+        ),
+    ) {
+        Column(Modifier.padding(10.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("$who  $time".trim(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            for (l in e.lines) {
+                val (mark, color) = when (l.status) {
+                    LineStatus.OK -> "✓" to Color(0xFF2E7D32)
+                    LineStatus.UNKNOWN -> "✗" to Color(0xFFC62828)
+                    LineStatus.NOT_FOUND -> "!" to Color(0xFFEF6C00)
+                    LineStatus.CHANGE -> "✎" to MaterialTheme.colorScheme.onSurfaceVariant
+                    LineStatus.NOTE -> "i" to MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(mark, color = color, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(14.dp))
+                    Column {
+                        Text(l.text, style = MaterialTheme.typography.bodySmall)
+                        if (l.note.isNotBlank()) Text(l.note, style = MaterialTheme.typography.labelSmall, color = color)
+                    }
+                }
+            }
+        }
+    }
+}
 
 private const val EXAMPLE = """Ввод 40A.
 Кухня: 8 розеток, варочная панель, духовка, посудомойка, 3 светильника
@@ -75,6 +117,15 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
         }
     }
     var description by rememberSaveable { mutableStateOf("") }
+    val projectNow by vm.project.collectAsStateWithLifecycle()
+    val log = projectNow.descriptionLog
+    val currentText = remember(projectNow.root, projectNow.extraBoards) { Description.summary(projectNow) }
+    // a text that was applied moves into the history: the field is free for the next change
+    var seenLog by rememberSaveable { mutableStateOf(log.size) }
+    LaunchedEffect(log.size) {
+        if (log.size > seenLog && log.lastOrNull()?.source != DescSource.SCHEMA) description = ""
+        seenLog = log.size
+    }
     var question by rememberSaveable { mutableStateOf("") }
     val summary = RuleEngine.summary(findings)
     val project by vm.project.collectAsStateWithLifecycle()
@@ -114,34 +165,54 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
             }
         }
 
-        // ---------------------------------------------------------- generator
+        // ---------------------------------------------------------- description <-> schema
         item {
             Card {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Собрать схему из описания", style = MaterialTheme.typography.titleMedium)
+                    Text("Описание схемы", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Опишите помещения и приборы (русский, нидерландский или английский). ИИ подберёт линии, автоматы, " +
-                            "сечения и УЗО по AREI. Текущая схема будет заменена (можно отменить).",
+                        "Опишите помещения и приборы (русский, нидерландский или английский). Число задаёт количество в помещении " +
+                            "(«Кухня: 8 розеток»), «+2 розетки» или «ещё» добавляет, «-1 светильник» или «убрать» удаляет. " +
+                            "Помещения, которых нет в тексте, не меняются; пустая схема собирается целиком. " +
+                            "Все записи сохраняются ниже с отметками, а изменения, сделанные на схеме, попадают в историю сами.",
                         style = MaterialTheme.typography.bodySmall,
                     )
+                    if (currentText.isNotBlank()) {
+                        Text("Схема сейчас", style = MaterialTheme.typography.labelLarge)
+                        SelectionContainer {
+                            Text(currentText, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
+                        }
+                        TextButton(onClick = { description = currentText }) { Text("Править как текст") }
+                    }
                     OutlinedTextField(
-                        description, { description = it }, modifier = Modifier.fillMaxWidth(), minLines = 4,
-                        label = { Text("Описание жилья") },
+                        description, { description = it }, modifier = Modifier.fillMaxWidth(), minLines = 3,
+                        label = { Text(if (currentText.isBlank()) "Описание жилья" else "Что изменить: «Гараж: +2 розетки»") },
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AssistChip(onClick = { description = EXAMPLE }, label = { Text("Пример") })
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { vm.generateOffline(description) }, enabled = description.isNotBlank() && !ai.busy) {
-                            Text("Собрать (офлайн)")
+                            Text("Применить (офлайн)")
                         }
                         OutlinedButton(
                             onClick = { withAi { vm.generateWithAi(description) } },
                             enabled = description.isNotBlank() && !ai.busy && (engine.needsKey || engineStatus.ready),
-                        ) { Text("Собрать с ${engine.name}") }
+                        ) { Text("С ${engine.name}") }
                     }
                 }
             }
+        }
+
+        // ---------------------------------------------------------- description history
+        if (log.isNotEmpty()) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("История описания", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { vm.clearDescriptionLog() }) { Text("Очистить") }
+                }
+            }
+            items(log.asReversed().take(40)) { e -> DescriptionEntryCard(e) }
         }
 
         // ---------------------------------------------------------- photo

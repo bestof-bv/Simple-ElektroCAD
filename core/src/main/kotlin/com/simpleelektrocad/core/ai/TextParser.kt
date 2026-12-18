@@ -13,7 +13,42 @@ import com.simpleelektrocad.core.model.BlockType
  */
 object TextParser {
 
-    data class Result(val spec: HouseSpec, val unrecognized: List<String>)
+    /**
+     * @param removed items to take away ("убрать 2 розетки", "-1 светильник", "verwijder oven")
+     * @param parts every fragment of the text in order, with what it was understood as
+     * @param mainAmpereGiven the text names the connection current explicitly
+     */
+    data class Result(
+        val spec: HouseSpec,
+        val unrecognized: List<String>,
+        val removed: List<RoomSpec> = emptyList(),
+        val parts: List<Part> = emptyList(),
+        val mainAmpereGiven: Boolean = false,
+    )
+
+    /** One fragment of the description: [type] is null when it was not recognised. */
+    data class Part(val text: String, val room: String, val type: BlockType? = null, val count: Int = 0, val mode: Mode = Mode.SET) {
+        val recognized: Boolean get() = type != null
+    }
+
+    /** SET: "6 розеток" = there are 6; ADD: "+2 / ещё 2 розетки"; REMOVE: "-1 / убрать розетку". */
+    enum class Mode { SET, ADD, REMOVE }
+
+    private val addWords = listOf("добав", "ещё", "еще", "дополнит", "extra", "bijkomend", "add", "more", "another")
+
+    private fun modeOf(p: String): Mode {
+        val t = p.lowercase().trim()
+        if (isRemoval(t)) return Mode.REMOVE
+        if (t.startsWith("+") || addWords.any { " $t".contains(" $it") } || Regex("(^|\\s)bij(\\s|$)").containsMatchIn(t)) return Mode.ADD
+        return Mode.SET
+    }
+
+    private val removeWords = listOf("убра", "убер", "удал", "минус", "без ", "verwijder", "zonder", "remove", "delete", "without")
+
+    private fun isRemoval(p: String): Boolean {
+        val t = " ${p.lowercase().trim()}"
+        return t.trimStart().startsWith("-") || t.trimStart().startsWith("−") || removeWords.any { t.contains(" $it") }
+    }
 
     private val itemKeywords: List<Pair<BlockType, List<String>>> = listOf(
         // order matters: more specific first
@@ -48,6 +83,7 @@ object TextParser {
         "Berging" to listOf("berging", "storage", "кладов"),
         "Zolder" to listOf("zolder", "attic", "чердак", "мансард"),
         "Kelder" to listOf("kelder", "basement", "подвал"),
+        "Algemeen" to listOf("algemeen", "общее", "общие", "general"),
         "Buiten" to listOf("buiten", "tuin", "terras", "outside", "garden", "улиц", "сад", "террас", "двор"),
     )
 
@@ -71,7 +107,7 @@ object TextParser {
             kws.any { kw -> if (kw.length <= 3) Regex("(^|[^\\p{L}])${Regex.escape(kw)}([^\\p{L}]|$)").containsMatchIn(t) else t.contains(kw) }
         }?.let { (name, _) ->
             // keep a trailing number: "slaapkamer 2"
-            val num = Regex("(\\d+)").find(t.substringAfter(name.lowercase().take(4), ""))?.value
+            val num = Regex("(\\d+)").find(t)?.value
             if (num != null && detectItem(t) == null) "$name $num" else name
         }
     }
@@ -87,11 +123,13 @@ object TextParser {
 
     fun parse(text: String): Result {
         var mainAmpere = 40
+        var mainAmpereGiven = false
         var threePhase = false
         Regex("(\\d{2,3})\\s*a\\b", RegexOption.IGNORE_CASE).findAll(text).forEach { m ->
             val ctx = text.substring(maxOf(0, m.range.first - 25), m.range.first).lowercase()
             if (listOf("aansluit", "ввод", "main", "hoofd", "connection", "teller", "счётчик", "счетчик").any { ctx.contains(it) }) {
                 mainAmpere = m.groupValues[1].toInt()
+                mainAmpereGiven = true
             }
         }
         val lower = text.lowercase()
@@ -100,7 +138,9 @@ object TextParser {
         }
 
         val rooms = LinkedHashMap<String, MutableMap<BlockType, Int>>()
+        val removedRooms = LinkedHashMap<String, MutableMap<BlockType, Int>>()
         val unrecognized = mutableListOf<String>()
+        val allParts = mutableListOf<Part>()
         var currentRoom = "Algemeen"
 
         val segments = text.split('\n', ';', '.').map { it.trim() }.filter { it.isNotEmpty() }
@@ -116,15 +156,21 @@ object TextParser {
                 val r = detectRoom(firstWords)
                 if (r != null && detectItem(firstWords.split(Regex("\\s+")).first()) == null) currentRoom = r
             }
-            val parts = body.split(',', '+', '/').flatMap { it.split(Regex("\\s+(en|и|and|met|with|с)\\s+", RegexOption.IGNORE_CASE)) }
+            // "+" joins items ("розетки + плита") but a leading "+" means "add" ("+2 розетки")
+            val parts = body.split(',', '/').flatMap { it.trim().split(Regex("(?<=\\S)\\s+\\+\\s+|(?<=[^\\s+])\\+(?=\\S)")) }.flatMap { it.split(Regex("\\s+(en|и|and|met|with|с)\\s+", RegexOption.IGNORE_CASE)) }
             for (p in parts.map { it.trim() }.filter { it.isNotEmpty() }) {
                 val type = detectItem(p)
                 if (type == null) {
-                    if (detectRoom(p) == null && !Regex("\\d{2,3}\\s*a\\b", RegexOption.IGNORE_CASE).containsMatchIn(p)) unrecognized += p
+                    if (detectRoom(p) == null && !Regex("\\d{2,3}\\s*a\\b", RegexOption.IGNORE_CASE).containsMatchIn(p) && !isPhaseOnly(p)) {
+                        unrecognized += p
+                        allParts += Part(p, currentRoom)
+                    }
                     continue
                 }
                 val n = detectCount(p)
-                rooms.getOrPut(currentRoom) { LinkedHashMap() }.merge(type, n, Int::plus)
+                val mode = modeOf(p)
+                (if (mode == Mode.REMOVE) removedRooms else rooms).getOrPut(currentRoom) { LinkedHashMap() }.merge(type, n, Int::plus)
+                allParts += Part(p, currentRoom, type, n, mode)
             }
         }
         val spec = HouseSpec(
@@ -132,6 +178,16 @@ object TextParser {
             mainAmpere = mainAmpere,
             threePhase = threePhase,
         )
-        return Result(spec, unrecognized)
+        return Result(
+            spec, unrecognized,
+            removed = removedRooms.map { (name, items) -> RoomSpec(name, items.map { (t, c) -> ItemSpec(t, c) }) },
+            parts = allParts,
+            mainAmpereGiven = mainAmpereGiven,
+        )
+    }
+
+    private fun isPhaseOnly(p: String): Boolean {
+        val t = p.lowercase()
+        return listOf("фаз", "fas", "phase", "3x400", "3n400", "230", "ввод", "aansluit").any { t.contains(it) }
     }
 }

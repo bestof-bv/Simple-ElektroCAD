@@ -120,6 +120,8 @@ data class Project(
     val root: Block = defaultRoot(),
     /** Further boards of the same project that have their own supply (own meter / netaansluiting). */
     val extraBoards: List<NamedBoard> = emptyList(),
+    /** History of the textual description: what was written, what was recognised, and changes made on the schema. */
+    val descriptionLog: List<com.simpleelektrocad.core.ai.DescriptionEntry> = emptyList(),
 ) {
     /** Every supply tree of the project: the main one first. */
     val roots: List<Block> get() = listOf(root) + extraBoards.map { it.root }
