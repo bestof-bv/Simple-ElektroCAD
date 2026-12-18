@@ -56,6 +56,8 @@ class EplanLayout {
     private lateinit var tree: Block
     private var names: Map<String, String> = emptyMap()
     private var tags: Map<String, String> = emptyMap()
+    /** Point numbers per block (each socket, light, appliance has its own; a switch spans what it switches). */
+    private var points: Map<String, Pair<String, IntRange?>> = emptyMap()
     private var highlight: Set<String> = emptySet()
     private var selected: String? = null
     private var boardPage: Map<String, Int> = emptyMap()
@@ -78,6 +80,7 @@ class EplanLayout {
         this.selected = selected
         names = project.roots.fold(emptyMap()) { m, r -> m + Numbering.compute(r) }
         tags = project.roots.fold(emptyMap()) { m, r -> m + Numbering.tags(r) }
+        points = project.roots.fold(emptyMap()) { m, r -> m + Numbering.points(r) }
         // pass 1: find the first sheet of every board (for cross references); pass 2: final drawing
         boardPage = emptyMap()
         run()
@@ -420,7 +423,9 @@ class EplanLayout {
         for ((i, c) in k.children.withIndex()) {
             val ty = busY - firstTapAbove - i * tapGap
             page.shapes += Circle(cx, ty, 2f, filled = true)
-            page.shapes += Text(cx - 5, ty - 3, "${i + 1}", 8f, anchor = Anchor.END)
+            // the point numbers of this tap, as on the situatieschema ("3", "4–7")
+            val r = points[c.id]?.second
+            page.shapes += Text(cx - 5, ty - 3, r?.let { if (it.first == it.last) "${it.first}" else "${it.first}–${it.last}" } ?: "", 8f, anchor = Anchor.END)
             page.shapes += Line(cx, ty, cx + 16f, ty)
             val end = drawChain(page, c, cx + 16f, ty)
             hit(page, c, cx + 4f, ty - 14f, maxOf(30f, end - cx), 24f)

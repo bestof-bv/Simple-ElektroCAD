@@ -213,6 +213,15 @@ class PlanLayout {
 
         // devices with their reference in the schema
         val names = references(project)
+        val pointNo = pointNumbers(project)
+        /** Label of one item: its own point number ("A.3") for a point, the switched range for a switch. */
+        fun itemLabel(pl: Placed): String? {
+            if (Plans.isBoard(pl.block)) return boardName(project, pl.block)
+            val full = names[pl.block.id] ?: return null
+            val n = pointNo[pl.item.id] ?: return full
+            val circuitName = full.substringBeforeLast('.')
+            return "$circuitName.$n"
+        }
         val placed = level.items.mapNotNull { item ->
             val block = project.findBlock(item.blockId) ?: return@mapNotNull null
             place(level, item, block, scale, ::sx, ::sy)
@@ -227,16 +236,12 @@ class PlanLayout {
             val sel = selected != null && (selected == pl.item.blockId || selected == ITEM_PREFIX + pl.item.id)
             if (sel) shapes += Rect(pl.x - 13f, pl.y - 13f, 26f, 26f, 1.6f, Color.ACCENT)
             hits += HitBox(itemHitId(pl.item), pl.x - 13f, pl.y - 13f, 26f, 26f)
-            val label = if (Plans.isBoard(pl.block)) boardName(project, pl.block) else names[pl.block.id] ?: continue
-            val room = Plans.roomAt(level, pl.item.x, pl.item.y)
-            val bounds = room?.let { floatArrayOf(sx(it.x) + 3f, sy(it.y) + 3f, sx(it.x + it.w) - 3f, sy(it.y + it.h) - 3f) }
-            shapes += label(label, pl, boxes, bounds)
         }
 
         // room names in the free middle of each room, with the floor area
         for (r in level.rooms) {
             val cx = sx(r.x + r.w / 2); val cy = sy(r.y + r.h / 2)
-            val w = maxOf(r.name.length * 9.5f * 0.72f, 50f)
+            val w = maxOf(r.name.length * 9.5f * 0.72f, 9 * 7f * 0.55f) + 4f
             val steps = listOf(0f, 0.12f, -0.12f, 0.24f, -0.24f, 0.34f, -0.34f)
             val candidates = steps.flatMap { fy -> steps.map { fx -> fx to fy } }.sortedBy { (fx, fy) -> fx * fx + fy * fy }
             val bounds = floatArrayOf(sx(r.x) + 4f, sy(r.y) + 4f, sx(r.x + r.w) - 4f, sy(r.y + r.h) - 4f)
@@ -251,6 +256,14 @@ class PlanLayout {
             shapes += Text(x, y + 9f, "≈ ${String.format(Locale.ROOT, "%.1f", r.w * r.h).replace('.', ',')} m²", 7f, anchor = Anchor.MIDDLE, color = Color.MUTED)
         }
 
+        // device labels last: they move around symbols, door swings and room names
+        for (pl in placed) {
+            val label = itemLabel(pl) ?: continue
+            val room = Plans.roomAt(level, pl.item.x, pl.item.y)
+            val bounds = room?.let { floatArrayOf(sx(it.x) + 3f, sy(it.y) + 3f, sx(it.x + it.w) - 3f, sy(it.y + it.h) - 3f) }
+            shapes += label(label, pl, boxes, bounds)
+        }
+
         // scale bar: 0 – 1 – 5 m (or 0 – 1 m when 5 m does not fit)
         val barY = aB - 10f
         val five = if (5 * scale < planR - aL - 120f) 5 else 1
@@ -262,7 +275,7 @@ class PlanLayout {
         }
         shapes += Text(aL + 14f + five * scale, barY + 3f, "m" + (ratio?.let { "    Schaal 1:$it (A3)" } ?: ""), 8f, color = Color.MUTED)
 
-        panel(project, level, placed, names, aR - PANEL_W, aT, aR, aB, shapes)
+        panel(project, level, placed, names, pointNo, aR - PANEL_W, aT, aR, aB, shapes)
         return Sheet(shapes, hits, scale, ox, oy, ratio ?: 0)
     }
 
@@ -436,6 +449,34 @@ class PlanLayout {
         return names
     }
 
+    /**
+     * Own point number of every item that shows a point (socket, light, appliance): the n-th item of a block
+     * with points 5–8 is point 5 + n (items in level order), so every physical point has its own number.
+     */
+    private fun pointNumbers(project: Project): Map<String, Int> {
+        val pts = project.roots.fold(emptyMap<String, Pair<String, IntRange?>>()) { m, r -> m + Numbering.points(r) }
+        val seen = HashMap<String, Int>()
+        val out = HashMap<String, Int>()
+        for (l in project.plan.levels) for (item in l.items) {
+            val block = project.findBlock(item.blockId) ?: continue
+            if (Numbering.isCarrier(block.type)) continue
+            val range = pts[block.id]?.second ?: continue
+            val i = seen.merge(block.id, 1, Int::plus)!! - 1
+            out[item.id] = minOf(range.first + i, range.last)
+        }
+        return out
+    }
+
+    /** Consecutive numbers as ranges: 1, 2, 3, 5 → 1..3, 5..5. */
+    private fun ranges(numbers: List<Int>): List<IntRange> {
+        val out = mutableListOf<IntRange>()
+        for (n in numbers.distinct().sorted()) {
+            val last = out.lastOrNull()
+            if (last != null && last.last + 1 == n) out[out.lastIndex] = last.first..n else out += n..n
+        }
+        return out
+    }
+
     private fun boardName(project: Project, b: Block): String =
         if (b.type == BlockType.VERDEELBORD) b.label.ifBlank { "VB" }
         else if (project.hasSeveralSupplies) project.titleOf(b) else "BORD"
@@ -483,7 +524,11 @@ class PlanLayout {
             val ox = minOf(x + w, b[0] + b[2]) - maxOf(x, b[0]); val oy = minOf(y + h, b[1] + b[3]) - maxOf(y, b[1])
             if (ox > 0 && oy > 0) c += ox * oy + 20f
         }
-        if (bounds != null && (x < bounds[0] || y < bounds[1] || x + w > bounds[2] || y + h > bounds[3])) c += 10_000f
+        if (bounds != null) {
+            // leaving the room costs by how far: a label just touching the wall beats one on a symbol
+            val out = maxOf(0f, bounds[0] - x) + maxOf(0f, bounds[1] - y) + maxOf(0f, x + w - bounds[2]) + maxOf(0f, y + h - bounds[3])
+            if (out > 0f) c += 40f + out * 8f + if (out > 8f) out * out * 4f else 0f
+        }
         return c
     }
 
@@ -498,7 +543,7 @@ class PlanLayout {
             val ax = if (pl.nx == 0f) 1f else 0f; val ay = 1f - ax
             listOf(0f, 1f, -1f, 2f, -2f).flatMap { k ->
                 // along the wall, then a little further into the room
-                listOf(0f, 12f).map { deeper ->
+                listOf(0f, 12f, 24f).map { deeper ->
                     bx + ax * k * (w / 2 + 8f) + pl.nx * deeper to by + ay * k * 12f + pl.ny * deeper
                 }
             }
@@ -515,7 +560,7 @@ class PlanLayout {
 
     // ------------------------------------------------------------------ panel: overview, legend, remarks
 
-    private fun panel(project: Project, level: PlanLevel, placed: List<Placed>, names: Map<String, String>,
+    private fun panel(project: Project, level: PlanLevel, placed: List<Placed>, names: Map<String, String>, pointNo: Map<String, Int>,
                       l: Float, t: Float, r: Float, b: Float, out: MutableList<Shape>) {
         val w = r - l
         // overview of the points per circuit
@@ -529,9 +574,11 @@ class PlanLayout {
         val rows = byCircuit.map { (k, list) ->
             val rooms = list.mapNotNull { Plans.roomAt(level, it.item.x, it.item.y)?.name }.distinct().joinToString(", ").ifBlank { "—" }
             val types = list.groupBy { it.block.type }.entries.joinToString(", ") { (ty, l2) -> "${l2.size}× ${ty.nl.lowercase()}" }
-            val refs = list.mapNotNull { names[it.block.id] }.distinct().sortedWith(compareBy({ it.length }, { it }))
-            val range = if (refs.size > 2) "${refs.first()}–${refs.last()}" else refs.joinToString(", ")
-            Triple(k?.let { names[it.id] } ?: "?", rooms, "$types ($range)")
+            val kn = k?.let { names[it.id] } ?: "?"
+            val range = ranges(list.mapNotNull { pointNo[it.item.id] }).joinToString(", ") { r ->
+                if (r.first == r.last) "$kn.${r.first}" else "$kn.${r.first}–$kn.${r.last}"
+            }
+            Triple(kn, rooms, if (range.isEmpty()) types else "$types: $range")
         }
         val colK = 46f; val colR = 86f
         val textW = w - colK - colR - 12f
@@ -605,7 +652,7 @@ class PlanLayout {
         val notes = listOf(
             "Maten indicatief — ter plaatse te bevestigen.",
             "Hoogtes (richtwaarden): schakelaars 1,10 m, stopcontacten 0,25 m (keuken boven werkblad).",
-            "Punten met dezelfde referentie horen bij één toestel/groep in het eendraadschema.",
+            "Elk punt heeft een eigen nummer; bij een schakelaar staan de punten die hij bedient.",
         )
         var ny = b - remarksH + 10f
         out += Text(l, ny, "Opmerkingen", 8f, bold = true)
