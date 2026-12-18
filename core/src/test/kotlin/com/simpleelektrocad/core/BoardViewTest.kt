@@ -64,3 +64,22 @@ class BoardViewTest {
         assertEquals(18, BoardViews.arrangement(w, b2).rowWidth)
     }
 }
+
+class ApplianceSymbolsTest {
+    @Test
+    fun everyKnownApplianceHasAPictogram() {
+        val shapes = mutableListOf<com.simpleelektrocad.core.render.Shape>()
+        val types = com.simpleelektrocad.core.render.ApplianceSymbols.types.toList()
+        for ((i, t) in types.withIndex()) {
+            val before = shapes.size
+            com.simpleelektrocad.core.render.ApplianceSymbols.draw(t, 60f + (i % 7) * 150f, 80f + (i / 7) * 150f, 80f, shapes)
+            assertTrue(shapes.size - before >= 2, "no pictogram for $t")
+            shapes += com.simpleelektrocad.core.render.Shape.Text(60f + (i % 7) * 150f, 140f + (i / 7) * 150f, t.nl, 10f, anchor = com.simpleelektrocad.core.render.Shape.Anchor.MIDDLE)
+        }
+        val d = com.simpleelektrocad.core.render.Drawing(1100f, 400f, shapes, emptyList())
+        java.io.File("build/visual").apply { mkdirs() }.resolve("appliances.svg").writeText(SvgExporter.toSvg(d))
+        // the words are understood and land in the description again
+        val r = com.simpleelektrocad.core.ai.TextParser.parse("Кухня: холодильник, микроволновка; Гараж: морозильник")
+        assertEquals(listOf(BlockType.KOELKAST, BlockType.MICROGOLF, BlockType.DIEPVRIES), r.parts.map { it.type })
+    }
+}

@@ -251,7 +251,11 @@ class SchemaLayout(
             }
             cy + 5
         }
-        else -> {
+        else -> if (ApplianceSymbols.has(b.type)) {
+            shapes += Line(cx, y, cx, y + 12)
+            ApplianceSymbols.draw(b.type, cx, y + 27, 30f, shapes)
+            y + 42
+        } else {
             shapes += Line(cx, y, cx, y + 16)
             shapes += Rect(cx - 17, y + 16, 34f, 24f)
             shapes += Text(cx, y + 32, b.type.short, 10f, bold = true, anchor = Anchor.MIDDLE)

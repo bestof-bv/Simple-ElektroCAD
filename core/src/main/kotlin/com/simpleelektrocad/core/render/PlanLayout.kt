@@ -106,7 +106,7 @@ class PlanLayout {
                     out += Line(x - 8f, y + 6f, x + 8f, y - 6f, 1f)
                 }
                 BlockType.VERDEELBORD, BlockType.AANSLUITING -> boardSymbol(x, y, true, out)
-                else -> {
+                else -> if (ApplianceSymbols.has(type)) ApplianceSymbols.draw(type, x, y, 17f, out) else {
                     out += Rect(x - 10f, y - 6.5f, 20f, 13f, 1.3f)
                     out += Text(x, y + 3f, type.short, 7f, bold = true, anchor = Anchor.MIDDLE, color = color)
                 }
@@ -671,6 +671,8 @@ class PlanLayout {
         BlockType.WISSELSCHAKELAAR -> "Wisselschakelaar"
         BlockType.KRUISSCHAKELAAR -> "Kruisschakelaar"
         BlockType.TELERUPTOR -> "Teleruptor"
+        BlockType.KOELKAST -> "Koelkast"
+        BlockType.DIEPVRIES -> "Diepvriezer"
         else -> "Aansluitpunt ${type.nl.lowercase()}"
     }
 

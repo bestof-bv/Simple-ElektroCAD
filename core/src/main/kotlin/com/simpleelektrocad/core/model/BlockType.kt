@@ -54,6 +54,9 @@ enum class BlockType(
     LAADPAAL("Laadpaal", "Зарядка электромобиля", Category.CONSUMER, "LP", 7400),
     VENTILATIE("Ventilatie / dampkap", "Вентиляция / вытяжка", Category.CONSUMER, "VE", 200),
     TRANSFORMATOR("Beltransformator", "Трансформатор (звонок/управление)", Category.CONSUMER, "T", 50),
+    KOELKAST("Koelkast", "Холодильник", Category.CONSUMER, "KK", 150),
+    DIEPVRIES("Diepvriezer", "Морозильник", Category.CONSUMER, "DV", 200),
+    MICROGOLF("Microgolfoven", "Микроволновка", Category.CONSUMER, "MG", 1200),
     DIVERS("Ander toestel", "Другой потребитель", Category.CONSUMER, "?", 1000),
     ;
 
@@ -65,9 +68,9 @@ enum class BlockType(
     /** Switches of any kind (they control the lights hanging below them). */
     val isSwitch: Boolean get() = this == SCHAKELAAR || isMultiWay
 
-    /** Appliances that by good practice / AREI get their own circuit. */
+    /** Appliances that by good practice / AREI get their own circuit (a freezer so that no other fault thaws it). */
     val needsDedicatedCircuit: Boolean
-        get() = this in setOf(KOOKFORNUIS, OVEN, WASMACHINE, DROOGKAST, VAATWASSER, BOILER, VERWARMING, WARMTEPOMP, LAADPAAL)
+        get() = this in setOf(KOOKFORNUIS, OVEN, WASMACHINE, DROOGKAST, VAATWASSER, BOILER, VERWARMING, WARMTEPOMP, LAADPAAL, DIEPVRIES)
 
     /** Appliances that must be behind a 30 mA RCD (AREI art. 86 / wet appliances). */
     val needs30mA: Boolean

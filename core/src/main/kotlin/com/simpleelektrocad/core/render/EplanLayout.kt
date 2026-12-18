@@ -515,7 +515,11 @@ class EplanLayout {
                 page.shapes += Text(x + 4f, y - 4f, b.label.ifBlank { "Onderverdeelbord" } + ref, 9f, bold = true, color = Color.ACCENT)
                 return x + 70f
             }
-            else -> {
+            else -> if (ApplianceSymbols.has(b.type)) {
+                page.shapes += Line(x, y, x + 8f, y)
+                ApplianceSymbols.draw(b.type, x + 19f, y, 22f, page.shapes)
+                if (b.count > 1) page.shapes += Text(x + 32f, y + 13f, "${b.count}", 7f, bold = true, color = col)
+            } else {
                 page.shapes += Line(x, y, x + 6f, y)
                 page.shapes += Rect(x + 6f, y - 8f, 30f, 16f)
                 page.shapes += Text(x + 21f, y + 3.5f, b.type.short, 8f, bold = true, anchor = Anchor.MIDDLE, color = col)
@@ -524,7 +528,7 @@ class EplanLayout {
         }
         val label = listOf(b.label, b.room).filter { it.isNotBlank() }.joinToString(" · ")
         if (label.isNotBlank() && !b.type.isSwitch && b.type != BlockType.TELERUPTOR) {
-            page.shapes += Text(x + 2f, y - 10f, label, 6.5f, color = Color.MUTED)
+            page.shapes += Text(x + 2f, y - if (ApplianceSymbols.has(b.type)) 14f else 10f, label, 6.5f, color = Color.MUTED)
         }
         return x + w
     }
