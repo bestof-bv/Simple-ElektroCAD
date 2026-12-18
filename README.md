@@ -115,14 +115,16 @@ Android-приложение на Kotlin (Jetpack Compose) для сборки �
 Экспорт открывает окно «Сохранить как»; фото щита — «Открыть фото» (JPG/PNG). Проект и настройки
 хранятся в `%APPDATA%\SimpleElektroCAD`. Gemini Nano и камера есть только на телефоне.
 
-Установщик (MSI и setup.exe, Java внутри) собирает workflow **Windows app** на GitHub: при каждом пуше
-с изменениями — во вкладке Actions (артефакт *SimpleElektroCAD-Windows-…*), при релизе — прикрепляется к нему.
+Установщик (MSI и setup.exe, Java внутри) входит в релиз (workflow *Release*). Пробная сборка — workflow
+**Windows app** при каждом пуше с изменениями: артефакт *SimpleElektroCAD-Windows-…* во вкладке Actions.
 
 ## Скачать APK
 
-Готовые APK — в разделе **Releases** репозитория. Новый релиз: GitHub → Releases → *Draft a new release*,
-тег вида `v0.3.0` → *Publish*; через пару минут workflow `Release APK` соберёт APK и прикрепит его к релизу.
-Можно также запустить его вручную: Actions → *Release APK* → *Run workflow* (указать версию).
+Готовые APK и установщики Windows — в разделе **Releases** репозитория. Новый релиз: Actions → *Release* →
+*Run workflow* → версия (например `0.9.1`), или push тега `v0.9.1`. Workflow соберёт APK (основной и Nano),
+MSI и setup.exe и сам опубликует релиз со всеми файлами. В репозитории включены неизменяемые релизы:
+файлы нельзя добавить после публикации, поэтому релиз **не создаётся вручную** через *Draft a new release*,
+а номер версии используется один раз.
 
 Все сборки подписываются общим тестовым ключом `app/signing/test.keystore`, поэтому новые версии ставятся
 поверх старых. Для Google Play нужен собственный приватный ключ.

@@ -2,21 +2,12 @@ name: Windows app
 
 # Builds the Windows 10/11 installer (MSI) and setup EXE of the desktop app on a Windows runner
 # (jpackage packages only for the OS it runs on). The Java runtime is bundled: nothing else to install.
-# - push to a branch that changes the desktop app -> installers as a workflow artifact;
-# - published release (tag like v0.9.0) or a manual run with a version -> attached to that release.
+# On a push that changes the app: installers as a workflow artifact (to try a build).
+# Releases are made by release.yml.
 on:
   push:
+    branches: ["**"]
     paths: ["desktop/**", "app/src/main/**", "core/src/main/**", ".github/workflows/windows.yml"]
-  release:
-    types: [published]
-  workflow_dispatch:
-    inputs:
-      version:
-        description: "Version, e.g. 0.9.0 (attached to release v0.9.0, created if needed)"
-        required: true
-
-permissions:
-  contents: write
 
 jobs:
   windows:
@@ -36,15 +27,7 @@ jobs:
 
       - name: Version
         id: v
-        run: |
-          case "${{ github.event_name }}" in
-            release) TAG="${{ github.event.release.tag_name }}" ;;
-            workflow_dispatch) V="${{ inputs.version }}"; TAG="v${V#[vV]}" ;;
-            *) TAG="" ;;
-          esac
-          NAME="${TAG#[vV]}"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "name=${NAME:-0.9.${{ github.run_number }}}" >> "$GITHUB_OUTPUT"
+        run: echo "name=0.9.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
 
       - name: Test and build installers
         run: ./gradlew :desktop:test :desktop:packageMsi :desktop:packageExe --console=plain -PversionName=${{ steps.v.outputs.name }}
@@ -59,14 +42,3 @@ jobs:
         with:
           name: SimpleElektroCAD-Windows-${{ steps.v.outputs.name }}
           path: out/*
-
-      - name: Attach to release
-        if: steps.v.outputs.tag != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if ! gh release view "${{ steps.v.outputs.tag }}" >/dev/null 2>&1; then
-            gh release create "${{ steps.v.outputs.tag }}" --target "${{ github.sha }}" \
-              --title "Simple ElektroCAD ${{ steps.v.outputs.name }}" --notes "Android APK and Windows 10/11 installer."
-          fi
-          gh release upload "${{ steps.v.outputs.tag }}" out/* --clobber
