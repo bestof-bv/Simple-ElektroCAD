@@ -2,6 +2,8 @@ package com.simpleelektrocad.core.report
 
 import com.simpleelektrocad.core.calc.BoardSize
 import com.simpleelektrocad.core.model.Block
+import com.simpleelektrocad.core.model.BoardViews
+import com.simpleelektrocad.core.model.Boards
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.Category
 import com.simpleelektrocad.core.model.Project
@@ -32,16 +34,17 @@ object Bom {
     /** Key that groups identical devices. */
     private fun describe(b: Block): Pair<Group, String>? = when (b.type) {
         BlockType.AUTOMAAT -> Group.BEVEILIGING to buildString {
-            append("Automaat ${b.poles}P ${b.effectiveCurve}${b.ampere ?: "?"} A")
+            append("Automaat ${b.polesText} ${b.effectiveCurve}${b.ampere ?: "?"} A")
             b.breakingCapacityKa?.let { append(" (${num(it)} kA)") }
         }
         BlockType.DIFFERENTIEEL -> Group.BEVEILIGING to
-            "Differentieel ${b.poles}P ${b.ampere ?: "?"} A ${b.sensitivityMa ?: "?"} mA type ${b.rcdType ?: "A"}"
-        BlockType.HOOFDSCHAKELAAR -> Group.BEVEILIGING to "Hoofdschakelaar ${b.poles}P ${b.ampere ?: "?"} A"
+            "Differentieel ${b.polesText} ${b.ampere ?: "?"} A ${b.sensitivityMa ?: "?"} mA type ${b.rcdType ?: "A"}"
+        BlockType.HOOFDSCHAKELAAR -> Group.BEVEILIGING to "Hoofdschakelaar ${b.polesText} ${b.ampere ?: "?"} A"
         BlockType.SCHAKELAAR -> Group.STURING to "Schakelaar enkelpolig"
         BlockType.WISSELSCHAKELAAR -> Group.STURING to "Wisselschakelaar"
         BlockType.KRUISSCHAKELAAR -> Group.STURING to "Kruisschakelaar"
         BlockType.TELERUPTOR -> Group.STURING to "Teleruptor"
+        BlockType.MODULAIR -> Group.STURING to "Modulair toestel ${b.label.ifBlank { "" }}".trim() + (b.modules?.let { " ($it mod.)" } ?: " (breedte onbekend)")
         BlockType.TRANSFORMATOR -> Group.STURING to "Beltransformator"
         BlockType.STOPCONTACT -> Group.PUNTEN to "Stopcontact met aarding"
         BlockType.LICHTPUNT -> Group.PUNTEN to "Lichtpunt"
@@ -72,13 +75,21 @@ object Bom {
             val note = if (unknown > 0) " (+ $unknown kring${if (unknown > 1) "en" else ""} zonder lengte)" else ""
             out += Line(Group.KABEL, "Kabel $cable$note", m, "m")
         }
-        for (s in BoardSize.of(project)) {
-            val best = s.rows.entries.minByOrNull { (w, n) -> w * n } ?: continue
-            out += Line(
-                Group.KASTEN,
-                "Verdeelkast ${s.title}: ${best.value} rij${if (best.value > 1) "en" else ""} × ${best.key} modules (${s.text(project.checks.spareModulesPct)})",
-                1.0,
-            )
+        // one enclosure per board as chosen (or suggested) on its front view, and its comb busbars
+        for ((r, board) in Boards.all(project)) {
+            if (BoardViews.devices(board).isEmpty()) continue
+            val title = Boards.title(project, r, board)
+            val a = BoardViews.arrangement(project, board)
+            val size = BoardSize.of(board, title, project.checks.spareModulesPct)
+            val kast = when {
+                a.custom -> "vrije maat ${a.rows.size} × ${a.rowWidth} modules"
+                a.enclosure != null -> a.enclosure.name + if (a.suggested) " (voorstel)" else ""
+                else -> "${a.rows.size} rij${if (a.rows.size > 1) "en" else ""} × ${a.rowWidth} modules"
+            }
+            out += Line(Group.KASTEN, "Verdeelkast $title: $kast — ${size.text(project.checks.spareModulesPct)}", 1.0)
+            if (a.busbar) BoardViews.busbars(a, r).groupBy { it.type }.toSortedMap().forEach { (type, list) ->
+                out += Line(Group.KASTEN, "Kamrail $type ($title, ${list.sumOf { it.modules }} modules in totaal, op maat te knippen)", list.size.toDouble())
+            }
         }
         return out
     }

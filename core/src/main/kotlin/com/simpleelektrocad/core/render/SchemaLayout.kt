@@ -103,7 +103,7 @@ class SchemaLayout(
         shapes += Text(tx, y + 18, b.displayName(), 10f, bold = true, color = color(b))
         val info = buildList {
             b.ampere?.let { add("${it}A") }
-            add("${b.poles}P")
+            add("${b.polesText}")
             b.sensitivityMa?.let { add("${it}mA") }
             b.rcdType?.let { add("type $it") }
         }.joinToString(" ")
@@ -137,7 +137,7 @@ class SchemaLayout(
         val tx = cx + 20
         val name = names[k.id] ?: "?"
         shapes += Text(cx - 22, y + 36, name, 16f, bold = true, anchor = Anchor.END, color = color(k))
-        shapes += Text(tx, y + 22, "${k.ampere ?: "?"}A ${k.poles}P ${k.effectiveCurve}", 10f, bold = true, color = color(k))
+        shapes += Text(tx, y + 22, "${k.ampere ?: "?"}A ${k.polesText} ${k.effectiveCurve}", 10f, bold = true, color = color(k))
         k.cableDescription()?.let { shapes += Text(tx, y + 35, it, 10f, color = Color.MUTED) }
         if (k.label.isNotBlank()) shapes += Text(tx, y + 48, k.label, 9f, color = Color.MUTED)
         hit(k, x, y, colW, rowH)

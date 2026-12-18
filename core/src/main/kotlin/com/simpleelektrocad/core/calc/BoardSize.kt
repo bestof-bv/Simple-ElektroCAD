@@ -9,20 +9,25 @@ import kotlin.math.ceil
 /**
  * DIN-rail modules (17.5 mm) of a distribution board and a proposed board size.
  * Widths are those of standard modular devices: a breaker takes one module per pole (1P = 1, 2P = 2, 3P = 3, 4P = 4),
- * a 2P RCD two, a 3P/4P RCD four.
+ * a compact 1P+N breaker one, a 2P RCD two, a 3P/4P RCD four; any device can be given its own width.
  */
 object BoardSize {
     /** Row widths offered by common board ranges (modules per row). */
     val rowWidths = listOf(13, 18)
 
-    fun modules(b: Block): Int = when (b.type) {
+    /** Width on the rail: the block's own [Block.modules] when given, else the standard width of its type. */
+    fun modules(b: Block): Int = b.modules?.coerceIn(1, 36) ?: when (b.type) {
         BlockType.AUTOMAAT -> b.poles.coerceIn(1, 4)
         BlockType.DIFFERENTIEEL -> if (b.poles >= 3) 4 else 2
         BlockType.HOOFDSCHAKELAAR -> b.poles.coerceIn(2, 4)
         BlockType.TELERUPTOR -> 1
         BlockType.TRANSFORMATOR -> 2
+        BlockType.MODULAIR -> 1
         else -> 0
     }
+
+    /** A rail device whose width the user still has to give. */
+    fun sizeUnknown(b: Block): Boolean = b.type == BlockType.MODULAIR && b.modules == null
 
     /** The devices inside [board] itself: its own tree without the sub-boards it feeds (the feeder breaker counts). */
     fun devices(board: Block): List<Block> {

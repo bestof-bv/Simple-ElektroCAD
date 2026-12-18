@@ -226,7 +226,7 @@ private fun QuickEdit(vm: AppViewModel, b: Block) {
             AssistChip(onClick = { vm.cycleCurve(b.id) }, label = { Text("кривая ${b.effectiveCurve}") })
             AssistChip(onClick = { vm.cycleBreakingCapacity(b.id) }, label = { Text("Icn ${b.breakingCapacityKa?.let { fmtNum(it) + " кА" } ?: "?"}") })
         }
-        if (hasAmpere) AssistChip(onClick = { vm.cyclePoles(b.id) }, label = { Text("${b.poles}P") })
+        if (hasAmpere) AssistChip(onClick = { vm.cyclePoles(b.id) }, label = { Text("${b.polesText}") })
         if (b.type == BlockType.DIFFERENTIEEL) AssistChip(onClick = { vm.cycleSensitivity(b.id) }, label = { Text("${b.sensitivityMa ?: "?"} mA") })
         if (b.type.isConsumer || b.type == BlockType.SCHAKELAAR) Stepper("×${b.count}", { vm.stepCount(b.id, -1) }, { vm.stepCount(b.id, +1) })
         if (b.type == BlockType.AUTOMAAT) {

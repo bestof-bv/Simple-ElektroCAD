@@ -131,6 +131,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return p.copy(descriptionLog = (kept + DescriptionEntry(DescSource.SCHEMA, lines = lines, time = now)).takeLast(100))
     }
 
+    /** Width of a device on the DIN rail (null = the standard one of its type). */
+    fun setModules(id: String, modules: Int?) = edit(id) { it.copy(modules = modules?.coerceIn(1, 36)) }
+
     /** Change of the front view of a board (bordaanzicht). */
     fun editBoardView(f: (Project) -> Project) {
         val p = _project.value
@@ -230,10 +233,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun stepCount(id: String, d: Int) = edit(id) { b -> b.copy(count = (b.count + d).coerceIn(1, 99)) }
 
-    /** 1P → 2P → 3P → 4P for a breaker, 2P → 3P → 4P for the other devices. */
+    /** 1P → 1P+N → 2P → 3P → 4P for a breaker, 2P → 3P → 4P for the other devices. */
     fun cyclePoles(id: String) = edit(id) { b ->
-        val next = when (b.poles) { 1 -> 2; 2 -> 3; 3 -> 4; else -> if (b.type == BlockType.AUTOMAAT) 1 else 2 }
-        b.copy(poles = next, cableCores = null)
+        if (b.type == BlockType.AUTOMAAT) when {
+            // 1P → 1P+N (compact) → 2P → 3P → 4P → 1P
+            b.poles == 1 -> b.copy(poles = 2, modules = 1, cableCores = null)
+            b.isCompact1PN -> b.copy(modules = null, cableCores = null)
+            b.poles >= 4 -> b.copy(poles = 1, modules = null, cableCores = null)
+            else -> b.copy(poles = b.poles + 1, cableCores = null)
+        } else b.copy(poles = when (b.poles) { 2 -> 3; 3 -> 4; else -> 2 }, cableCores = null)
     }
 
     fun cycleCurve(id: String) = edit(id) { b -> b.copy(curve = when (b.effectiveCurve) { "B" -> "C"; "C" -> "D"; else -> "B" }) }

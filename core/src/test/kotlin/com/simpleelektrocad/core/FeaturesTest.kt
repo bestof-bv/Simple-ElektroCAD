@@ -57,7 +57,7 @@ class BomTest {
         assertEquals(2.0, qty("Automaat 2P C20 A"))
         assertEquals(20.5, qty("Kabel XVB 3G2,5"))
         assertTrue(lines.first { it.description.startsWith("Kabel XVB 3G1,5") }.description.contains("zonder lengte"))
-        assertEquals(1, lines.count { it.group == Bom.Group.KASTEN })
+        assertEquals(1, lines.count { it.group == Bom.Group.KASTEN && it.description.startsWith("Verdeelkast") })
         val csv = Bom.toCsv(lines)
         assertTrue(csv.startsWith("\uFEFFGroep;Omschrijving;Aantal;Eenheid"))
         assertTrue(csv.contains("20,5;m"))

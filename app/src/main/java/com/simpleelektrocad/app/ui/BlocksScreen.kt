@@ -67,7 +67,8 @@ private fun categoryColor(c: Category) = when (c) {
 
 fun Block.summary(): String = buildList {
     ampere?.let { add("${it} A") }
-    if (type.category != Category.CONSUMER && type.category != Category.CONTROL) add("${poles}P")
+    if (type.category != Category.CONSUMER && type.category != Category.CONTROL) add(polesText)
+    modules?.let { add("$it мод.") }
     sensitivityMa?.let { add("$it mA") }
     rcdType?.let { add("тип $it") }
     cableDescription()?.let { add(it) }

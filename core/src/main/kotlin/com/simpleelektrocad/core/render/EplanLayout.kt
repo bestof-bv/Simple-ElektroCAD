@@ -328,7 +328,7 @@ class EplanLayout {
                     page.shapes += Line(sx + 56f, busY, x + w, busY)
                     val lines = buildList {
                         add(tags[d.id] ?: "")
-                        add("${d.poles}P")
+                        add("${d.polesText}")
                         if (d.type == BlockType.DIFFERENTIEEL) add("IΔn = ${d.sensitivityMa ?: "?"}mA${d.rcdType?.let { " ($it)" } ?: ""}")
                         add("In = ${d.ampere ?: "?"}A")
                         if (d.type == BlockType.HOOFDSCHAKELAAR && d.label.isNotBlank()) add(d.label)
@@ -381,7 +381,7 @@ class EplanLayout {
             page.shapes += Line(cx, y - 71f, cx, y - 86f)
             val lines = buildList {
                 add(tags[d.id] ?: "")
-                add("${d.poles}P")
+                add("${d.polesText}")
                 if (d.type == BlockType.DIFFERENTIEEL) add("IΔn = ${d.sensitivityMa ?: "?"}mA${d.rcdType?.let { " ($it)" } ?: ""}")
                 add("In = ${d.ampere ?: "?"}A")
                 if (d.type == BlockType.HOOFDSCHAKELAAR && d.label.isNotBlank()) add(d.label)
@@ -406,7 +406,7 @@ class EplanLayout {
         page.shapes += Line(cx, busY, cx, busY - 18f)
         symBreaker(page, Mapper.up(cx, busY - 18f))
         val tx = cx - 14f
-        val info = listOf(tags[k.id] ?: "", "${k.poles}P  ${k.effectiveCurve}", "In = ${k.ampere ?: "?"}A")
+        val info = listOf(tags[k.id] ?: "", "${k.polesText}  ${k.effectiveCurve}", "In = ${k.ampere ?: "?"}A")
         info.forEachIndexed { i, t ->
             page.shapes += Text(tx, busY - 58f + i * 9.5f, t, if (i == 0) 9f else 7.5f, bold = i == 0, anchor = Anchor.END,
                 color = if (err) Color.ERROR else Color.INK)

@@ -79,12 +79,37 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
                     ChoiceField("Номинал", (options + listOfNotNull(b.ampere)).distinct().sorted(), b.ampere ?: options.first(), { "$it A" }) {
                         b = b.copy(ampere = it)
                     }
-                    // a breaker comes in 1P to 4P, one module per pole; the other devices are 2P, 3P or 4P
-                    val poleOptions = if (t == BlockType.AUTOMAAT) listOf(1, 2, 3, 4) else listOf(2, 3, 4)
-                    ChoiceField("Полюса", poleOptions, b.poles, {
-                        val mods = if (t == BlockType.AUTOMAAT) ", $it мод." else ""
-                        when (it) { 4 -> "4P (3N~400V$mods)"; 3 -> "3P (3×230V$mods)"; 1 -> "1P (230V, только фаза$mods)"; else -> "2P (230V, L+N$mods)" }
+                    if (t == BlockType.AUTOMAAT) {
+                        // a breaker: 1P to 4P one module per pole, or the compact 1P+N in one module
+                        val opts = listOf("1P", "1P+N", "2P", "3P", "4P")
+                        ChoiceField("Полюса", opts, b.polesText, {
+                            when (it) {
+                                "1P" -> "1P (230V, только фаза) — 1 мод."
+                                "1P+N" -> "1P+N компактный (230V) — 1 мод."
+                                "2P" -> "2P (230V, L+N) — 2 мод."
+                                "3P" -> "3P (3×230V) — 3 мод."
+                                else -> "4P (3N~400V) — 4 мод."
+                            }
+                        }) {
+                            b = when (it) {
+                                "1P+N" -> b.copy(poles = 2, modules = 1, cableCores = null)
+                                else -> b.copy(poles = it.removeSuffix("P").toInt(), modules = null, cableCores = null)
+                            }
+                        }
+                    } else ChoiceField("Полюса", listOf(2, 3, 4), b.poles, {
+                        when (it) { 4 -> "4P (3N~400V)"; 3 -> "3P (3×230V)"; else -> "2P (230V)" }
                     }) { b = b.copy(poles = it, cableCores = null) }
+                }
+                if (t in railTypes) {
+                    // width on the DIN rail: the standard one of the type, or one the user gives (any modular device)
+                    val std = com.simpleelektrocad.core.calc.BoardSize.modules(b.copy(modules = null))
+                    val none = t == BlockType.MODULAIR
+                    ChoiceField("Ширина в щите", listOf<Int?>(null) + (1..12).toList(), b.modules, {
+                        when (it) { null -> if (none) "не задана (укажите)" else "стандартная ($std мод.)"; else -> "$it мод." }
+                    }) { b = b.copy(modules = it) }
+                }
+                if (t == BlockType.MODULAIR) {
+                    Text("Контактор, реле времени, УЗИП, счётчик и т. п.: укажите название и ширину в модулях.", style = MaterialTheme.typography.bodySmall)
                 }
                 if (t == BlockType.DIFFERENTIEEL) {
                     ChoiceField("Чувствительность", listOf(30, 100, 300), b.sensitivityMa ?: 300, { "$it mA" }) { b = b.copy(sensitivityMa = it) }
@@ -392,3 +417,10 @@ fun RoomDialog(room: PlanRoom?, onSave: (name: String, x: Double, y: Double, w: 
         dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
     )
 }
+
+
+/** Devices that sit on the DIN rail of a board. */
+private val railTypes = setOf(
+    BlockType.AUTOMAAT, BlockType.DIFFERENTIEEL, BlockType.HOOFDSCHAKELAAR, BlockType.TELERUPTOR,
+    BlockType.TRANSFORMATOR, BlockType.MODULAIR,
+)

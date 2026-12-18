@@ -24,6 +24,8 @@ fun newId(): String = UUID.randomUUID().toString().substring(0, 8)
  * @param installMethod how the circuit cable is laid: an [InstallMethod] name; null = not specified (no derating).
  * @param bundled number of loaded circuits laid together with this one (grouping factor); null = 1.
  * @param ambientC ambient temperature around the cable (°C); null = 30 °C.
+ * @param modules width on the DIN rail in modules when it differs from the standard one of the type
+ *   (a compact 1P+N breaker = 1; a [BlockType.MODULAIR] device without it has no known size yet).
  */
 @Serializable
 data class Block(
@@ -47,8 +49,15 @@ data class Block(
     val installMethod: String? = null,
     val bundled: Int? = null,
     val ambientC: Int? = null,
+    val modules: Int? = null,
     val children: List<Block> = emptyList(),
 ) {
+    /** Compact 1P+N breaker: phase and neutral switched, one module wide. */
+    val isCompact1PN: Boolean get() = type == BlockType.AUTOMAAT && poles == 2 && modules == 1
+
+    /** "1P+N" for a compact breaker, otherwise "2P", "4P", … */
+    val polesText: String get() = if (isCompact1PN) "1P+N" else "${poles}P"
+
     /** True when the user gave any of the conditions that reduce the current-carrying capacity of the cable. */
     val hasDerating: Boolean get() = installMethod != null || (bundled ?: 1) > 1 || (ambientC ?: 30) != 30
 

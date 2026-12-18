@@ -58,6 +58,12 @@ import com.simpleelektrocad.app.AppViewModel
 import com.simpleelektrocad.app.ShapeRenderer
 import com.simpleelektrocad.core.model.BoardViews
 import com.simpleelektrocad.core.model.Boards
+import com.simpleelektrocad.core.model.Enclosures
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardType
 import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.render.BoardViewLayout
 
@@ -74,6 +80,8 @@ fun BoardScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
     val (root, board) = pair
     val title = Boards.title(project, root, board)
     var boardMenu by remember { mutableStateOf(false) }
+    var enclosureMenu by remember { mutableStateOf(false) }
+    var customSize by remember { mutableStateOf(false) }
     // a block id for a device (follows it when it moves), a slot id for an empty module or the free end of a rail
     var selected by remember { mutableStateOf<String?>(null) }
 
@@ -142,9 +150,33 @@ fun BoardScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                         }
                     }
                 }
-                BoardViews.widths.forEach { w ->
-                    FilterChip(selected = a.rowWidth == w, onClick = { vm.editBoardView { BoardViews.setWidth(it, board, w) }; selected = null }, label = { Text("$w") })
+                Box {
+                    val kast = when {
+                        a.custom -> "Свой: ${a.rowCount?.let { "$it×" } ?: ""}${a.rowWidth}"
+                        a.enclosure != null -> "${a.enclosure!!.series} ${a.enclosure!!.rows}×${a.enclosure!!.modules}" + if (a.suggested) " ?" else ""
+                        else -> "Шкаф"
+                    }
+                    AssistChip(onClick = { enclosureMenu = true }, label = { Text(kast) })
+                    DropdownMenu(expanded = enclosureMenu, onDismissRequest = { enclosureMenu = false }) {
+                        DropdownMenuItem(text = { Text("Подобрать автоматически") }, onClick = {
+                            enclosureMenu = false; vm.editBoardView { BoardViews.setEnclosure(it, board, null) }; selected = null
+                        })
+                        DropdownMenuItem(text = { Text("Свой размер…") }, onClick = { enclosureMenu = false; customSize = true })
+                        Enclosures.all.groupBy { it.series }.forEach { (series, list) ->
+                            HorizontalDivider()
+                            Text("Hager $series · ${list.first().modules} мод. в ряду", style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+                            list.forEach { e ->
+                                val fits = e.capacity >= a.used
+                                DropdownMenuItem(
+                                    text = { Text("${e.rows} × ${e.modules} = ${e.capacity} мод." + (if (e.code.isNotBlank()) "  ${e.code}" else "") + if (!fits) "  (мало)" else "") },
+                                    onClick = { enclosureMenu = false; vm.editBoardView { BoardViews.setEnclosure(it, board, e.id) }; selected = null },
+                                )
+                            }
+                        }
+                    }
                 }
+                FilterChip(selected = a.busbar, onClick = { vm.editBoardView { BoardViews.setBusbar(it, board, !a.busbar) } }, label = { Text("Шина") })
                 TextButton(onClick = { vm.editBoardView { BoardViews.addRow(it, board) } }) { Text("+ ряд") }
                 TextButton(onClick = { vm.editBoardView { BoardViews.removeRow(it, board) } }) { Text("− ряд") }
                 FilterChip(selected = !a.manual, onClick = { vm.editBoardView { BoardViews.reset(it, board.id) }; selected = null }, label = { Text("Авто") })
@@ -163,7 +195,11 @@ fun BoardScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                                     val tag = Numbering.tags(root)[b.id] ?: ""
                                     val name = Numbering.compute(root)[b.id]
                                     Text(listOfNotNull(tag.ifBlank { null }, name, b.type.ru).joinToString(" · "), style = MaterialTheme.typography.titleSmall)
-                                    Text("Ряд ${pos.first + 1}, место ${pos.second + 1} · ${slot.modules} мод.", style = MaterialTheme.typography.bodySmall)
+                                    Text(
+                                        "Ряд ${pos.first + 1}, место ${pos.second + 1} · " +
+                                            if (com.simpleelektrocad.core.calc.BoardSize.sizeUnknown(b)) "ширина не задана — укажите кнопками «− / + мод.»" else "${slot.modules} мод.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
                                 } else Text("Резервный модуль · ряд ${pos.first + 1}", style = MaterialTheme.typography.titleSmall)
                             }
                             IconButton(onClick = { selected = null }) { Icon(Icons.Default.Close, "Закрыть") }
@@ -174,6 +210,9 @@ fun BoardScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                             FilledTonalIconButton(onClick = { move(0, -1) }) { Icon(Icons.Default.ArrowUpward, "На ряд выше") }
                             FilledTonalIconButton(onClick = { move(0, 1) }) { Icon(Icons.Default.ArrowDownward, "На ряд ниже") }
                             if (b != null) {
+                                // width of the device on the rail
+                                TextButton(onClick = { vm.setModules(b.id, (slot.modules - 1).coerceAtLeast(1)) }) { Text("− мод.") }
+                                TextButton(onClick = { vm.setModules(b.id, slot.modules + 1) }) { Text("+ мод.") }
                                 FilledTonalButton(onClick = { vm.editBoardView { BoardViews.insertSpare(it, board, pos.first, pos.second) } }) { Text("Резерв перед") }
                                 FilledTonalButton(onClick = { onShowBlock(b.id) }) { Text("На схеме") }
                             } else {
@@ -189,8 +228,10 @@ fun BoardScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                         IconButton(onClick = { selected = null }) { Icon(Icons.Default.Close, "Закрыть") }
                     }
                     else -> Text(
+                        (if (a.overflowRows > 0) "⚠ Не помещается в выбранный шкаф: нужно ещё ${a.overflowRows} ряд(а). " else "") +
+                        (if (a.unknownSize.isNotEmpty()) "⚠ У ${a.unknownSize.size} компонент(ов) не задана ширина. " else "") +
                         "Щит нарисован по схеме автоматически: ${a.rows.size} ряд(а) по ${a.rowWidth} модулей, занято ${a.used} из ${a.capacity}. " +
-                            "Коснитесь аппарата, чтобы передвинуть его или вставить резерв; ширина ряда и число рядов — сверху, «Авто» возвращает автоматическую раскладку. " +
+                            "Коснитесь аппарата, чтобы передвинуть его, изменить ширину или вставить резерв; шкаф Hager или свой размер, шина и число рядов — сверху, «Авто» возвращает автоматическую раскладку. " +
                             "Новые линии из схемы добавляются сами.",
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -198,4 +239,34 @@ fun BoardScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
             }
         }
     }
+
+    if (customSize) CustomSizeDialog(a.rowWidth, a.rowCount ?: a.rows.size, onDismiss = { customSize = false }) { w, r ->
+        customSize = false
+        vm.editBoardView { BoardViews.setCustom(it, board, w, r) }
+        selected = null
+    }
+}
+
+/** Free enclosure size: modules per rail and number of rails. */
+@Composable
+private fun CustomSizeDialog(width0: Int, rows0: Int, onDismiss: () -> Unit, onSave: (Int, Int) -> Unit) {
+    var width by remember { mutableStateOf(width0.toString()) }
+    var rows by remember { mutableStateOf(rows0.toString()) }
+    val w = width.toIntOrNull()?.takeIf { it in 4..36 }
+    val r = rows.toIntOrNull()?.takeIf { it in 1..12 }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Свой размер шкафа") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(width, { width = it.filter(Char::isDigit) }, label = { Text("Модулей в ряду (4–36)") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = w == null)
+                OutlinedTextField(rows, { rows = it.filter(Char::isDigit) }, label = { Text("Рядов (1–12)") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = r == null)
+                Text("Hager: Volta — 12, Gamma — 13, Vega — 18, Vega D — 24 модуля в ряду.", style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { TextButton(onClick = { if (w != null && r != null) onSave(w, r) }, enabled = w != null && r != null) { Text("Готово") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+    )
 }

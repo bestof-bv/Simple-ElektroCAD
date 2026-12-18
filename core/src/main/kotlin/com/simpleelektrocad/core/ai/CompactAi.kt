@@ -138,7 +138,7 @@ object CompactAi {
                 val c = calc[k.id]
                 lines += buildString {
                     append(names[k.id] ?: "?").append(": ")
-                    append("${k.poles}P ${k.effectiveCurve}${k.ampere ?: "?"} A, ")
+                    append("${k.polesText} ${k.effectiveCurve}${k.ampere ?: "?"} A, ")
                     append(k.cableDescription() ?: "kabel ?")
                     k.cableLengthM?.let { append(" ${it.toInt()} m") }
                     if (loads.isNotBlank()) append(" — ").append(loads)

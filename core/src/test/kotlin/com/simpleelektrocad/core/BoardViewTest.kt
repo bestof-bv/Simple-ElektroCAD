@@ -89,3 +89,63 @@ class ApplianceSymbolsTest {
         )
     }
 }
+
+class EnclosureTest {
+    private fun demo(): com.simpleelektrocad.core.model.Project {
+        fun k(a: Int, poles: Int = 2, modules: Int? = null, vararg c: Block) =
+            Block.create(BlockType.AUTOMAAT).copy(ampere = a, poles = poles, modules = modules, children = c.toList())
+        val rcd30 = Block.create(BlockType.DIFFERENTIEEL).copy(label = "Differentieel 30mA", ampere = 40, sensitivityMa = 30, children = listOf(
+            k(20, 2, 1, Block.create(BlockType.STOPCONTACT).copy(count = 4, room = "Keuken")),
+            k(20, 2, 1, Block.create(BlockType.WASMACHINE).copy(room = "Berging")),
+            k(16, 1, null, Block.create(BlockType.LICHTPUNT).copy(count = 3, room = "Hal")),
+        ))
+        val main = Block.create(BlockType.DIFFERENTIEEL).copy(label = "Hoofddifferentieel", ampere = 40, sensitivityMa = 300, children = listOf(
+            rcd30,
+            k(16, 2, null, Block.create(BlockType.TELERUPTOR).copy(label = "Teleruptor hal", children = listOf(Block.create(BlockType.LICHTPUNT).copy(count = 2)))),
+            k(16, 2, null, Block.create(BlockType.MODULAIR).copy(label = "Contactor boiler", children = listOf(Block.create(BlockType.BOILER)))),
+            k(10, 2, null, Block.create(BlockType.TRANSFORMATOR).copy(label = "Bel")),
+            k(20, 4, null, Block.create(BlockType.KOOKFORNUIS).copy(poles = 4)),
+        ))
+        val root = Block.create(BlockType.AANSLUITING).copy(label = "TELLER", children = listOf(
+            Block.create(BlockType.HOOFDSCHAKELAAR).copy(ampere = 40, children = listOf(main)),
+        ))
+        return com.simpleelektrocad.core.model.Project(name = "Demo bord", root = root)
+    }
+
+    @Test
+    fun widthsEnclosuresAndBusbars() {
+        var p = demo()
+        val board = p.root
+        val compact = p.root.walk().first { it.isCompact1PN }
+        assertEquals(1, com.simpleelektrocad.core.calc.BoardSize.modules(compact))
+        assertEquals("1P+N", compact.polesText)
+        // the contactor has no width yet: shown and counted as one module, flagged
+        val a0 = BoardViews.arrangement(p, board)
+        assertEquals(1, a0.unknownSize.size)
+        assertTrue(a0.suggested && a0.enclosure != null)
+        // busbars: the three breakers of the 30 mA RCD, the four of the main RCD on their rail(s)
+        val bars = BoardViews.busbars(a0, p.root)
+        assertTrue(bars.isNotEmpty())
+        assertTrue(bars.all { it.to > it.from })
+
+        // a Hager Volta 1×12 is too small: the arrangement says how many rails are missing
+        p = BoardViews.setEnclosure(p, board, "volta-1")
+        val a1 = BoardViews.arrangement(p, board)
+        assertEquals(12, a1.rowWidth)
+        assertTrue(a1.overflowRows > 0)
+        assertTrue(!a1.suggested)
+        // free size
+        p = BoardViews.setCustom(p, board, 20, 3)
+        val a2 = BoardViews.arrangement(p, board)
+        assertTrue(a2.custom && a2.rowWidth == 20 && a2.rows.size >= 3)
+        // the bill of materials names the enclosure and the busbars
+        val bom = com.simpleelektrocad.core.report.Bom.of(p).map { it.description }
+        assertTrue(bom.any { it.startsWith("Verdeelkast") && it.contains("vrije maat") }, bom.toString())
+        assertTrue(bom.any { it.startsWith("Kamrail") }, bom.toString())
+        assertTrue(bom.any { it.contains("Automaat 1P+N") }, bom.toString())
+
+        p = BoardViews.setEnclosure(p, board, "gamma-3")
+        val (d, _) = com.simpleelektrocad.core.render.BoardViewLayout.sheet(p, p.root, board, "Demo bord", null)
+        java.io.File("build/visual").apply { mkdirs() }.resolve("board_demo.svg").writeText(SvgExporter.toSvg(d))
+    }
+}

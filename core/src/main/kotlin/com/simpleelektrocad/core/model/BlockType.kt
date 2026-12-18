@@ -41,6 +41,8 @@ enum class BlockType(
     WISSELSCHAKELAAR("Wisselschakelaar", "Проходной выключатель", Category.CONTROL, "WS"),
     KRUISSCHAKELAAR("Kruisschakelaar", "Перекрёстный выключатель", Category.CONTROL, "KS"),
     TELERUPTOR("Teleruptor", "Импульсное реле", Category.CONTROL, "TL"),
+    /** Any other modular device on the rail (contactor, timer, surge arrester, …); its width is set by the user. */
+    MODULAIR("Modulair toestel", "Компонент щита", Category.CONTROL, "MT"),
     STOPCONTACT("Stopcontact", "Розетка", Category.CONSUMER, "SC", 300),
     LICHTPUNT("Lichtpunt", "Светильник", Category.CONSUMER, "L", 60),
     KOOKFORNUIS("Kookfornuis", "Варочная панель", Category.CONSUMER, "KF", 7000),
@@ -91,7 +93,8 @@ enum class BlockType(
             AANSLUITING, VERDEELBORD -> listOf(HOOFDSCHAKELAAR, DIFFERENTIEEL, AUTOMAAT)
             HOOFDSCHAKELAAR -> listOf(DIFFERENTIEEL, AUTOMAAT)
             DIFFERENTIEEL -> listOf(DIFFERENTIEEL, AUTOMAAT)
-            AUTOMAAT -> listOf(SCHAKELAAR, WISSELSCHAKELAAR, TELERUPTOR, VERDEELBORD) + consumers
+            AUTOMAAT -> listOf(SCHAKELAAR, WISSELSCHAKELAAR, TELERUPTOR, MODULAIR, VERDEELBORD) + consumers
+            MODULAIR -> consumers
             SCHAKELAAR, TELERUPTOR -> listOf(LICHTPUNT, VENTILATIE, STOPCONTACT)
             // a two-way switch continues to the next switching point (intermediate or the second two-way switch)
             WISSELSCHAKELAAR -> listOf(KRUISSCHAKELAAR, WISSELSCHAKELAAR, LICHTPUNT, VENTILATIE, STOPCONTACT)
