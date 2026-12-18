@@ -150,7 +150,7 @@ class BoardsTest {
         kotlin.test.assertEquals(listOf("ALGEMEEN BORD", "GARAGE", "APP 1"), sheets.map { it.title })
         // with extras the bill of materials and the calculation report follow the boards
         val all = com.simpleelektrocad.core.render.EplanLayout().layout(p)
-        kotlin.test.assertEquals(listOf("ALGEMEEN BORD", "GARAGE", "APP 1", "Stuklijst", "Berekeningen"), all.map { it.title })
+        kotlin.test.assertEquals(listOf("ALGEMEEN BORD", "GARAGE", "APP 1", "ALGEMEEN BORD", "GARAGE", "APP 1", "Stuklijst", "Berekeningen"), all.map { it.title })
         // findings carry the supply they belong to and are prefixed with its name
         val f = com.simpleelektrocad.core.rules.RuleEngine.check(p)
         kotlin.test.assertTrue(f.all { it.rootId != null })

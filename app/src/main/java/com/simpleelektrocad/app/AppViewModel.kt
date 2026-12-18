@@ -131,6 +131,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return p.copy(descriptionLog = (kept + DescriptionEntry(DescSource.SCHEMA, lines = lines, time = now)).takeLast(100))
     }
 
+    /** Change of the front view of a board (bordaanzicht). */
+    fun editBoardView(f: (Project) -> Project) {
+        val p = _project.value
+        val n = f(p)
+        if (n != p) commit(n, record = false)
+    }
+
     fun clearDescriptionLog() = commit(_project.value.copy(descriptionLog = emptyList()), record = false)
 
     fun undo() {

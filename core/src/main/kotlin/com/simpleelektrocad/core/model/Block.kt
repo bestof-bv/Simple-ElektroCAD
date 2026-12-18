@@ -118,6 +118,8 @@ data class Project(
     /** Floor plans (situatieschema) with the placed devices. */
     val plan: FloorPlan = FloorPlan(),
     val root: Block = defaultRoot(),
+    /** Manual arrangements of the DIN rails (bordaanzicht); boards without one are arranged automatically. */
+    val boardViews: List<BoardView> = emptyList(),
     /** Further boards of the same project that have their own supply (own meter / netaansluiting). */
     val extraBoards: List<NamedBoard> = emptyList(),
     /** History of the textual description: what was written, what was recognised, and changes made on the schema. */

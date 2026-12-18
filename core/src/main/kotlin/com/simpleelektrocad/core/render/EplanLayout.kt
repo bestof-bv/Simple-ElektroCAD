@@ -605,6 +605,15 @@ class EplanLayout {
     private class Row(val cells: List<String>, val error: Boolean = false, val bold: Boolean = false)
 
     private fun extraPages() {
+        for ((r, board) in com.simpleelektrocad.core.model.Boards.all(project)) {
+            if (com.simpleelektrocad.core.model.BoardViews.devices(board).isEmpty()) continue
+            val title = com.simpleelektrocad.core.model.Boards.title(project, r, board)
+            val v = BoardViewLayout.layout(project, r, board, title, selected)
+            val p = Page(board, title, "Bordaanzicht", "${v.arrangement.rows.size} × ${v.arrangement.rowWidth} mod.")
+            p.shapes += v.shapes
+            p.hits += v.hits
+            pages += p
+        }
         for (lvl in project.plan.levels) {
             if (lvl.rooms.isEmpty() && lvl.items.isEmpty()) continue
             val plan = PlanLayout().layout(project, lvl, selected = selected)

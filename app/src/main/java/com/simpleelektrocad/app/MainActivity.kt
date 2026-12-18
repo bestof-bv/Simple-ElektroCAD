@@ -17,6 +17,8 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material.icons.filled.ViewModule
+import com.simpleelektrocad.app.ui.BoardScreen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.HorizontalDivider
@@ -152,6 +154,8 @@ fun App(vm: AppViewModel) {
                     icon = { Icon(Icons.Default.AccountTree, null) }, label = { Text("Схема") })
                 NavigationBarItem(selected = tab == 1, onClick = { tab = 1 },
                     icon = { Icon(Icons.Default.Map, null) }, label = { Text("План") })
+                NavigationBarItem(selected = tab == 4, onClick = { tab = 4 },
+                    icon = { Icon(Icons.Default.ViewModule, null) }, label = { Text("Щит") })
                 NavigationBarItem(selected = tab == 2, onClick = { tab = 2 },
                     icon = { Icon(Icons.Default.Widgets, null) }, label = { Text("Блоки") })
                 val errors = findings.count { it.severity == Severity.ERROR }
@@ -168,6 +172,7 @@ fun App(vm: AppViewModel) {
                 0 -> SchemaScreen(vm, page) { page = it }
                 1 -> PlanScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 })
                 2 -> BlocksScreen(vm)
+                4 -> BoardScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 })
                 else -> AiScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 }, onOpenSettings = { showSettings = true })
             }
         }
