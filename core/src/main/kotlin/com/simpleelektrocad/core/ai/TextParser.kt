@@ -27,6 +27,8 @@ object TextParser {
         BlockType.BOILER to listOf("boiler", "бойлер", "водонагрев"),
         BlockType.VENTILATIE to listOf("ventilat", "dampkap", "afzuig", "hood", "fan", "вентиля", "вытяжк"),
         BlockType.VERWARMING to listOf("verwarming", "convector", "radiator", "heater", "vloerverwarming", "обогрев", "отоплен", "радиатор", "конвектор", "тёплый пол", "теплый пол"),
+        BlockType.WISSELSCHAKELAAR to listOf("wisselschakelaar", "wissel", "two-way", "two way", "2-way", "проходн"),
+        BlockType.KRUISSCHAKELAAR to listOf("kruisschakelaar", "intermediate", "перекрёстн", "перекрестн"),
         BlockType.SCHAKELAAR to listOf("schakelaar", "switch", "выключател"),
         BlockType.STOPCONTACT to listOf("stopcontact", "contactdoos", "socket", "outlet", "розет"),
         BlockType.LICHTPUNT to listOf("lichtpunt", "verlichting", "licht", "lamp", "spot", "light", "свет", "ламп", "люстр", "освещ"),

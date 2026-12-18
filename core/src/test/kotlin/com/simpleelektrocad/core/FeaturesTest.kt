@@ -1,0 +1,353 @@
+package com.simpleelektrocad.core
+
+import com.simpleelektrocad.core.ai.SchemaGenerator
+import com.simpleelektrocad.core.ai.TextParser
+import com.simpleelektrocad.core.calc.BoardSize
+import com.simpleelektrocad.core.calc.Calculations
+import com.simpleelektrocad.core.io.ProjectJson
+import com.simpleelektrocad.core.model.Block
+import com.simpleelektrocad.core.model.BlockType
+import com.simpleelektrocad.core.model.Boards
+import com.simpleelektrocad.core.model.CheckProfile
+import com.simpleelektrocad.core.model.Examples
+import com.simpleelektrocad.core.model.Plans
+import com.simpleelektrocad.core.model.Project
+import com.simpleelektrocad.core.model.Standards
+import com.simpleelektrocad.core.model.circuits
+import com.simpleelektrocad.core.model.find
+import com.simpleelektrocad.core.model.remove
+import com.simpleelektrocad.core.model.update
+import com.simpleelektrocad.core.model.walk
+import com.simpleelektrocad.core.render.DxfExporter
+import com.simpleelektrocad.core.render.EplanLayout
+import com.simpleelektrocad.core.render.PlanLayout
+import com.simpleelektrocad.core.report.Bom
+import com.simpleelektrocad.core.rules.RuleEngine
+import com.simpleelektrocad.core.rules.Severity
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+private fun rcd(ma: Int, vararg c: Block) = Block.create(BlockType.DIFFERENTIEEL).copy(sensitivityMa = ma, ampere = 40, children = c.toList())
+private fun circuit(a: Int, s: Double, vararg c: Block) = Block.create(BlockType.AUTOMAAT).copy(ampere = a, cableSection = s, children = c.toList())
+private fun item(t: BlockType, n: Int = 1, room: String = "") = Block.create(t).copy(count = n, room = room)
+private fun supply(vararg c: Block) = Block.create(BlockType.AANSLUITING).copy(ampere = 40, children = c.toList())
+
+class BomTest {
+    @Test
+    fun countsDevicesAndCableMetres() {
+        val root = supply(
+            rcd(
+                300,
+                circuit(20, 2.5, item(BlockType.STOPCONTACT, 3)).copy(cableLengthM = 12.0),
+                circuit(20, 2.5, item(BlockType.STOPCONTACT, 2)).copy(cableLengthM = 8.5),
+                circuit(16, 1.5, Block.create(BlockType.SCHAKELAAR).copy(children = listOf(item(BlockType.LICHTPUNT, 2)))),
+            ),
+        )
+        val lines = Bom.of(Project(root = root))
+        fun qty(d: String) = lines.first { it.description.startsWith(d) }.qty
+        assertEquals(5.0, qty("Stopcontact"))
+        assertEquals(2.0, qty("Lichtpunt"))
+        assertEquals(1.0, qty("Schakelaar"))
+        assertEquals(2.0, qty("Automaat 2P C20 A"))
+        assertEquals(20.5, qty("Kabel XVB 3G2,5"))
+        assertTrue(lines.first { it.description.startsWith("Kabel XVB 3G1,5") }.description.contains("zonder lengte"))
+        assertEquals(1, lines.count { it.group == Bom.Group.KASTEN })
+        val csv = Bom.toCsv(lines)
+        assertTrue(csv.startsWith("\uFEFFGroep;Omschrijving;Aantal;Eenheid"))
+        assertTrue(csv.contains("20,5;m"))
+    }
+
+    @Test
+    fun boardModulesAndSize() {
+        val root = supply(
+            Block.create(BlockType.HOOFDSCHAKELAAR).copy(poles = 2, children = listOf(
+                rcd(300, circuit(16, 2.5, item(BlockType.STOPCONTACT)), circuit(20, 2.5, item(BlockType.STOPCONTACT)).copy(poles = 4)),
+                rcd(30, circuit(16, 2.5, item(BlockType.WASMACHINE))),
+            )),
+        )
+        val r = BoardSize.of(root, "TEST", 20)
+        // main switch 2 + RCDs 2 + 2 + breakers 1 + 4 + 1
+        assertEquals(12, r.modules)
+        assertEquals(15, r.withReserve)
+        assertEquals(mapOf(13 to 2, 18 to 1), r.rows)
+        // a sub-board's devices are not counted in the board that feeds it (only the feeder breaker)
+        val withSub = Boards.addSubBoard(root, root.id, "GARAGE", poles = 2, ampere = 25)
+        assertEquals(13, BoardSize.of(withSub, "TEST", 20).modules)
+    }
+}
+
+class ProfileTest {
+    private val sevenSockets = supply(rcd(300, circuit(20, 2.5, item(BlockType.STOPCONTACT, 7))))
+
+    @Test
+    fun strictProfileTightensLimits() {
+        val arei = RuleEngine.check(Project(root = sevenSockets))
+        assertTrue(arei.none { it.ruleId == "MAX_8_SOCKETS" })
+        val strict = Project(root = sevenSockets, checks = CheckProfile.STRICT)
+        val f = RuleEngine.check(strict).first { it.ruleId == "MAX_8_SOCKETS" }
+        assertTrue(f.message.contains("Strikt"))
+        // the fix splits at the profile's limit
+        val fixed = RuleEngine.autoFix(strict, strict.root)
+        assertTrue(fixed.circuits().all { k -> k.children.sumOf { it.count } <= 6 })
+    }
+
+    @Test
+    fun profileJsonCannotRelaxArei() {
+        val p = CheckProfile.fromJson("""{"name":"los","dropLimitOtherPct":9.0,"maxSocketsPerCircuit":12,"minSocketSection":1.5}""")
+        assertEquals(5.0, p.dropLimitOtherPct)
+        assertEquals(8, p.maxSocketsPerCircuit)
+        assertEquals(2.5, p.minSocketSection)
+        assertEquals(CheckProfile.STRICT, CheckProfile.fromJson(CheckProfile.toJson(CheckProfile.STRICT)))
+    }
+
+    @Test
+    fun dropLimitFollowsProfile() {
+        val root = supply(rcd(300, circuit(20, 2.5, item(BlockType.STOPCONTACT, 4).copy(powerW = 1000)).copy(cableLengthM = 25.0)))
+        val calc = Calculations.analyze(Project(root = root, checks = CheckProfile.STRICT)).single()
+        assertEquals(4.0, calc.dropLimitPct)
+    }
+}
+
+class EarthingTest {
+    private val root = supply(rcd(300, circuit(20, 2.5, item(BlockType.STOPCONTACT, 4)), circuit(16, 1.5, item(BlockType.LICHTPUNT, 3))))
+
+    @Test
+    fun missingResistanceIsReported() {
+        assertTrue(RuleEngine.check(Project(root = root)).any { it.ruleId == "EARTH" && it.severity == Severity.INFO })
+        assertTrue(RuleEngine.check(Project(root = root, earthing = "TN-S")).none { it.ruleId == "EARTH" })
+    }
+
+    @Test
+    fun between30And100OhmNeeds30mAEverywhere() {
+        val p = Project(root = root, earthResistanceOhm = 60.0)
+        val f = RuleEngine.check(p).first { it.ruleId == "EARTH_30MA" }
+        assertEquals(Severity.ERROR, f.severity)
+        val fixed = f.fix!!.apply(p.root)
+        assertTrue(RuleEngine.check(p.copy(root = fixed)).none { it.ruleId == "EARTH_30MA" })
+        assertTrue(RuleEngine.check(p.copy(earthResistanceOhm = 25.0)).none { it.ruleId.startsWith("EARTH") })
+    }
+
+    @Test
+    fun tooHighResistanceAndTouchVoltage() {
+        val p = Project(root = root, earthResistanceOhm = 180.0)
+        val f = RuleEngine.check(p)
+        assertTrue(f.any { it.ruleId == "EARTH" && it.severity == Severity.ERROR })
+        val touch = f.first { it.ruleId == "TOUCH_VOLTAGE" }
+        // 180 Ω × 0.3 A = 54 V; a 100 mA RCD gives 18 V
+        assertTrue(touch.message.contains("54"))
+        assertEquals(100, touch.fix!!.apply(p.root).walk().first { it.type == BlockType.DIFFERENTIEEL }.sensitivityMa)
+    }
+}
+
+class ShortCircuitTest {
+    @Test
+    fun breakingCapacityAgainstIkMax() {
+        val k = circuit(16, 2.5, item(BlockType.STOPCONTACT, 2)).copy(breakingCapacityKa = 3.0)
+        val p = Project(root = supply(rcd(300, k)), ikMaxKa = 6.0)
+        val f = RuleEngine.check(p).first { it.ruleId == "BREAKING_CAPACITY" }
+        assertEquals(Severity.ERROR, f.severity)
+        assertEquals(6.0, f.fix!!.apply(p.root).find(k.id)!!.breakingCapacityKa)
+        // unknown Icn above 3 kA: a warning; at the assumed 3 kA nothing but the note
+        val unknown = p.copy(root = supply(rcd(300, k.copy(breakingCapacityKa = null))))
+        assertEquals(Severity.WARNING, RuleEngine.check(unknown).first { it.ruleId == "BREAKING_CAPACITY" }.severity)
+        val assumed = unknown.copy(ikMaxKa = null)
+        assertTrue(RuleEngine.check(assumed).none { it.ruleId == "BREAKING_CAPACITY" })
+        assertTrue(RuleEngine.check(assumed).any { it.ruleId == "IK_MAX" })
+    }
+
+    @Test
+    fun feederCableLowersIkMaxInSubBoard() {
+        var root = supply(rcd(300, circuit(16, 2.5, item(BlockType.STOPCONTACT))))
+        root = Boards.addSubBoard(root, root.id, "GARAGE", poles = 2, ampere = 25)
+        val feeder = root.circuits().first { k -> k.children.any { it.type == BlockType.VERDEELBORD } }
+        root = root.update(feeder.id) { it.copy(cableLengthM = 30.0) }
+        // give the sub-board a circuit
+        val subRcd = root.walk().last { it.type == BlockType.DIFFERENTIEEL }
+        root = root.update(subRcd.id) { it.copy(children = listOf(circuit(16, 2.5, item(BlockType.STOPCONTACT)))) }
+        val calcs = Calculations.analyze(Project(root = root, ikMaxKa = 6.0))
+        assertEquals(6000.0, calcs.first { it.circuitId == feeder.id }.ikMaxA!!, 1.0)
+        val sub = calcs.first { c -> root.walk().first { it.id == c.circuitId }.children.any { it.type == BlockType.STOPCONTACT } && c.circuitId != root.circuits().first().id }
+        // 6 kA source: Zq = 230/6000 = 0.038 Ω; feeder loop 2 × 0.0225 × 30 / 6 = 0.225 Ω → ≈ 876 A
+        assertEquals(230.0 / (230.0 / 6000.0 + 2 * 0.0225 * 30 / 6.0), sub.ikMaxA!!, 1.0)
+    }
+}
+
+class DeratingTest {
+    @Test
+    fun groupedCablesNeedALargerSection() {
+        val k = circuit(20, 2.5, item(BlockType.STOPCONTACT, 4)).copy(installMethod = "BUIS", bundled = 6)
+        val iz = Standards.izCorrected(k)!!
+        assertEquals(24.0 * 0.57, iz, 0.01)
+        val p = Project(root = supply(rcd(300, k)))
+        val f = RuleEngine.check(p).first { it.ruleId == "CABLE_DERATED" }
+        val s = f.fix!!.apply(p.root).find(k.id)!!.cableSection!!
+        assertTrue(Standards.izCorrected(k.copy(cableSection = s))!! >= 20.0)
+        // without laying conditions no derating is applied
+        assertNull(Standards.izCorrected(k.copy(installMethod = null, bundled = null)))
+    }
+}
+
+class DxfTest {
+    @Test
+    fun writesAllSheetsAsDxf() {
+        val p = Examples.all.first().build()
+        val sheets = EplanLayout().layout(p)
+        val dxf = DxfExporter.toDxf(sheets)
+        assertTrue(dxf.startsWith("0\r\nSECTION\r\n2\r\nHEADER"))
+        assertTrue(dxf.contains("ENTITIES"))
+        assertTrue(dxf.trimEnd().endsWith("EOF"))
+        assertTrue(dxf.contains("OEC_ACCENT"))
+        assertEquals("\\U+0394U 2\\U+00B2", DxfExporter.escape("ΔU 2²"))
+        // every byte is ASCII
+        assertTrue(dxf.all { it.code < 128 })
+        java.io.File("build/dxf").mkdirs()
+        java.io.File("build/dxf/example0.dxf").writeText(dxf)
+    }
+}
+
+class PlanTest {
+    private fun base(): Pair<Project, String> {
+        val k = circuit(16, 1.5)
+        val sockets = circuit(20, 2.5)
+        var p = Project(root = supply(rcd(300, k, sockets)))
+        p = Plans.addLevel(p, "Gelijkvloers")
+        return p to k.id
+    }
+
+    @Test
+    fun roomsArePackedInRows() {
+        var (p, _) = base()
+        val lvl = p.plan.levels.single().id
+        p = Plans.addRoom(p, lvl, "Keuken", 4.0, 3.5).first
+        p = Plans.addRoom(p, lvl, "Living", 6.0, 4.5).first
+        p = Plans.addRoom(p, lvl, "Garage", 12.0, 6.0).first
+        val rooms = p.plan.levels.single().rooms
+        assertEquals(listOf(0.0, 4.0, 0.0), rooms.map { it.x })
+        assertEquals(listOf(0.0, 0.0, 4.5), rooms.map { it.y })
+    }
+
+    @Test
+    fun socketsOfOneRoomJoinOneBlock() {
+        var (p, _) = base()
+        val lvl = p.plan.levels.single().id
+        p = Plans.addRoom(p, lvl, "Keuken", 4.0, 3.5).first
+        val socketCircuit = p.root.circuits()[1].id
+        p = Plans.place(p, lvl, socketCircuit, BlockType.STOPCONTACT, 1.0, 1.0).first
+        p = Plans.place(p, lvl, socketCircuit, BlockType.STOPCONTACT, 3.0, 1.0).first
+        val sockets = p.root.find(socketCircuit)!!.children
+        assertEquals(1, sockets.size)
+        assertEquals(2, sockets[0].count)
+        assertEquals("Keuken", sockets[0].room)
+        assertEquals(2, Plans.placedCount(p, sockets[0].id))
+        // removing one item lowers the count; removing the last removes the block
+        val items = p.plan.levels.single().items
+        p = Plans.removeItem(p, lvl, items[0].id)
+        assertEquals(1, p.root.find(socketCircuit)!!.children.single().count)
+        p = Plans.removeItem(p, lvl, items[1].id)
+        assertTrue(p.root.find(socketCircuit)!!.children.isEmpty())
+    }
+
+    @Test
+    fun twoWayChainIsBuiltFromPlacements() {
+        var (p, k) = base()
+        val lvl = p.plan.levels.single().id
+        p = Plans.addRoom(p, lvl, "Hal", 6.0, 2.0).first
+        fun put(t: BlockType, x: Double) { p = Plans.place(p, lvl, k, t, x, 1.0).first }
+        put(BlockType.WISSELSCHAKELAAR, 0.2)
+        put(BlockType.LICHTPUNT, 2.0)
+        put(BlockType.LICHTPUNT, 4.0)
+        put(BlockType.KRUISSCHAKELAAR, 3.0)
+        put(BlockType.WISSELSCHAKELAAR, 5.8)
+        val first = p.root.find(k)!!.children.single()
+        assertEquals(BlockType.WISSELSCHAKELAAR, first.type)
+        val kruis = first.children.single { it.type.isMultiWay }
+        assertEquals(BlockType.KRUISSCHAKELAAR, kruis.type)
+        val last = kruis.children.single()
+        assertEquals(BlockType.WISSELSCHAKELAAR, last.type)
+        // the lights moved to the last switch of the chain
+        assertEquals(2, last.children.single { it.type == BlockType.LICHTPUNT }.count)
+        assertTrue(first.children.none { it.type == BlockType.LICHTPUNT })
+        val f = RuleEngine.check(p).map { it.ruleId }
+        assertTrue("TWO_WAY_PAIR" !in f && "INTERMEDIATE_SWITCH" !in f && "STRUCT_CHILD" !in f, f.toString())
+        // an intermediate switch without a two-way switch before it is refused
+        val (other, item) = Plans.place(p, lvl, p.root.circuits()[1].id, BlockType.KRUISSCHAKELAAR, 1.0, 1.0)
+        assertNull(item)
+        assertEquals(p, other)
+    }
+
+    @Test
+    fun removingASwitchKeepsItsLights() {
+        var (p, k) = base()
+        val lvl = p.plan.levels.single().id
+        p = Plans.addRoom(p, lvl, "Slaapkamer", 4.0, 4.0).first
+        p = Plans.place(p, lvl, k, BlockType.SCHAKELAAR, 0.2, 2.0).first
+        p = Plans.place(p, lvl, k, BlockType.LICHTPUNT, 2.0, 2.0).first
+        assertEquals(BlockType.LICHTPUNT, p.root.find(k)!!.children.single().children.single().type)
+        val sw = p.plan.levels.single().items.first()
+        p = Plans.removeItem(p, lvl, sw.id)
+        assertEquals(BlockType.LICHTPUNT, p.root.find(k)!!.children.single().type)
+    }
+
+    @Test
+    fun planSheetsAreDrawnAndSaved() {
+        var (p, k) = base()
+        val lvl = p.plan.levels.single().id
+        p = Plans.addRoom(p, lvl, "Keuken", 4.0, 3.5).first
+        p = Plans.place(p, lvl, k, BlockType.LICHTPUNT, 2.0, 1.5).first
+        val (drawing, sheet) = PlanLayout().sheet(p, p.plan.levels.single(), null)
+        assertTrue(drawing.hitBoxes.any { it.blockId.startsWith(PlanLayout.ITEM_PREFIX) })
+        assertTrue(drawing.hitBoxes.any { it.blockId.startsWith(PlanLayout.ROOM_PREFIX) })
+        assertEquals(50, sheet.ratio)
+        val (mx, my) = sheet.toMetres(sheet.toSheet(2.0, 1.5).first, sheet.toSheet(2.0, 1.5).second)
+        assertEquals(2.0, mx, 1e-3); assertEquals(1.5, my, 1e-3)
+        val pages = EplanLayout().layout(p)
+        assertTrue(pages.any { it.title == "Gelijkvloers" })
+        // the plan survives a JSON round trip; items of deleted blocks are pruned
+        val back = ProjectJson.decode(ProjectJson.encode(p))
+        assertEquals(p.plan, back.plan)
+        val blockId = p.plan.levels.single().items.single().blockId
+        val pruned = Plans.prune(p.mapRoots { it.remove(blockId) })
+        assertTrue(pruned.plan.levels.single().items.isEmpty())
+    }
+}
+
+class TwoWayTextTest {
+    @Test
+    fun generatorBuildsTwoWayChainFromText() {
+        val r = TextParser.parse("Hal: 2 wisselschakelaars, kruisschakelaar, 3 lichtpunten")
+        val root = SchemaGenerator.generate(r.spec)
+        val starts = root.walk().filter { it.type == BlockType.WISSELSCHAKELAAR }.toList()
+        assertEquals(2, starts.size)
+        assertNotNull(root.walk().firstOrNull { it.type == BlockType.KRUISSCHAKELAAR })
+        val f = RuleEngine.check(root).map { it.ruleId }
+        assertTrue("TWO_WAY_PAIR" !in f && "INTERMEDIATE_SWITCH" !in f && "STRUCT_CHILD" !in f, f.toString())
+    }
+
+    @Test
+    fun newFieldsSurviveJson() {
+        val p = Project(earthResistanceOhm = 42.0, ikMaxKa = 4.5, checks = CheckProfile.STRICT, earthing = "TT")
+            .let { it.copy(root = it.root.copy(children = it.root.children.map { c -> c.copy(breakingCapacityKa = 6.0, installMethod = "OPBOUW", bundled = 3, ambientC = 40) })) }
+        assertEquals(p, ProjectJson.decode(ProjectJson.encode(p)))
+    }
+}
+
+class ExampleWithPlanTest {
+    @Test
+    fun houseWithPlanIsConsistentAndClean() {
+        val p = Examples.houseWithPlan()
+        val errors = RuleEngine.check(p).filter { it.severity != Severity.INFO }
+        assertTrue(errors.isEmpty(), errors.joinToString("\n") { "${it.ruleId}: ${it.message}" })
+        // every item points to a block, and no block shows more items than its count
+        val items = p.plan.levels.flatMap { it.items }
+        assertTrue(items.all { p.findBlock(it.blockId) != null })
+        assertTrue(items.groupBy { it.blockId }.all { (id, l) -> l.size <= p.findBlock(id)!!.count })
+        val dir = java.io.File("build/visual").apply { mkdirs() }
+        EplanLayout().layout(p).forEachIndexed { i, d ->
+            java.io.File(dir, "plan_house_p${i + 1}.svg").writeText(com.simpleelektrocad.core.render.SvgExporter.toSvg(d))
+        }
+        java.io.File(dir, "plan_house.dxf").writeText(DxfExporter.toDxf(EplanLayout().layout(p)))
+    }
+}

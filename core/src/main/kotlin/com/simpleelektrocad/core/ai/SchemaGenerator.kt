@@ -34,7 +34,7 @@ object SchemaGenerator {
         val dryGroups = mutableListOf<SocketGroup>()
         val wetGroups = mutableListOf<SocketGroup>()
         // --- lights
-        data class LightGroup(val room: String, val lights: Int, val switches: Int)
+        data class LightGroup(val room: String, val lights: Int, val switches: Int, val twoWay: Int = 0, val intermediate: Int = 0)
         val dryLights = mutableListOf<LightGroup>()
         val wetLights = mutableListOf<LightGroup>()
 
@@ -42,12 +42,16 @@ object SchemaGenerator {
             val isWet = Standards.isWetRoom(room.name)
             var lights = 0
             var switches = 0
+            var twoWay = 0
+            var intermediate = 0
             for (item in room.items) {
                 when {
                     item.type == BlockType.STOPCONTACT ->
                         (if (isWet) wetGroups else dryGroups) += SocketGroup(room.name, item.count)
                     item.type == BlockType.LICHTPUNT -> lights += item.count
                     item.type == BlockType.SCHAKELAAR -> switches += item.count
+                    item.type == BlockType.WISSELSCHAKELAAR -> twoWay += item.count
+                    item.type == BlockType.KRUISSCHAKELAAR -> intermediate += item.count
                     item.type.needsDedicatedCircuit -> repeat(item.count) {
                         val app = Block.create(item.type).copy(room = room.name, poles = if (item.type == BlockType.KOOKFORNUIS && spec.threePhase) 4 else 2)
                         val k = Block.dedicatedCircuit(app).let {
@@ -65,8 +69,12 @@ object SchemaGenerator {
                     }
                 }
             }
-            if (lights > 0 || switches > 0) {
-                (if (isWet) wetLights else dryLights) += LightGroup(room.name, maxOf(lights, 1), maxOf(switches, 1))
+            // a single two-way switch is an ordinary switch; intermediate switches need a pair of two-way switches
+            if (twoWay == 1) { switches += 1; twoWay = 0 }
+            if (twoWay == 0) intermediate = 0
+            if (lights > 0 || switches > 0 || twoWay > 0) {
+                val plain = if (twoWay >= 2) switches else maxOf(switches, 1)
+                (if (isWet) wetLights else dryLights) += LightGroup(room.name, maxOf(lights, 1), plain, twoWay, intermediate)
             }
         }
 
@@ -105,9 +113,21 @@ object SchemaGenerator {
             }
             for (g in groups) {
                 if (n + g.lights > Standards.PRACTICAL_LIGHTS_PER_CIRCUIT) flush()
-                // distribute the room's lights over its switches
-                val per = g.lights / g.switches
-                var rest = g.lights % g.switches
+                // a pair of two-way switches (with intermediate switches between them) takes its share of the lights
+                val points = g.switches + if (g.twoWay >= 2) 1 else 0
+                var lightsLeft = g.lights
+                if (g.twoWay >= 2) {
+                    val cnt = (g.lights + points - 1) / points
+                    lightsLeft -= cnt
+                    val lightsBlocks = if (cnt > 0) listOf(Block.create(BlockType.LICHTPUNT).copy(room = g.room, count = cnt)) else emptyList()
+                    var chain = Block.create(BlockType.WISSELSCHAKELAAR).copy(room = g.room, children = lightsBlocks)
+                    repeat(g.intermediate) { chain = Block.create(BlockType.KRUISSCHAKELAAR).copy(room = g.room, children = listOf(chain)) }
+                    current += Block.create(BlockType.WISSELSCHAKELAAR).copy(room = g.room, children = listOf(chain))
+                }
+                if (g.switches == 0) { n += g.lights; continue }
+                // distribute the remaining lights over the ordinary switches
+                val per = lightsLeft / g.switches
+                var rest = lightsLeft % g.switches
                 repeat(g.switches) {
                     val cnt = per + if (rest-- > 0) 1 else 0
                     val lightsBlocks = if (cnt > 0) listOf(Block.create(BlockType.LICHTPUNT).copy(room = g.room, count = cnt)) else emptyList()

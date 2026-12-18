@@ -38,6 +38,8 @@ enum class BlockType(
     AUTOMAAT("Automaat (kring)", "Автомат (линия)", Category.CIRCUIT, "A"),
     VERDEELBORD("Onderverdeelbord", "Подщит (verdeelbord)", Category.SUPPLY, "VB"),
     SCHAKELAAR("Schakelaar", "Выключатель", Category.CONTROL, "S"),
+    WISSELSCHAKELAAR("Wisselschakelaar", "Проходной выключатель", Category.CONTROL, "WS"),
+    KRUISSCHAKELAAR("Kruisschakelaar", "Перекрёстный выключатель", Category.CONTROL, "KS"),
     TELERUPTOR("Teleruptor", "Импульсное реле", Category.CONTROL, "TL"),
     STOPCONTACT("Stopcontact", "Розетка", Category.CONSUMER, "SC", 300),
     LICHTPUNT("Lichtpunt", "Светильник", Category.CONSUMER, "L", 60),
@@ -57,6 +59,12 @@ enum class BlockType(
 
     val isConsumer: Boolean get() = category == Category.CONSUMER
 
+    /** Two-way and intermediate switches: several switching points for the same lights. */
+    val isMultiWay: Boolean get() = this == WISSELSCHAKELAAR || this == KRUISSCHAKELAAR
+
+    /** Switches of any kind (they control the lights hanging below them). */
+    val isSwitch: Boolean get() = this == SCHAKELAAR || isMultiWay
+
     /** Appliances that by good practice / AREI get their own circuit. */
     val needsDedicatedCircuit: Boolean
         get() = this in setOf(KOOKFORNUIS, OVEN, WASMACHINE, DROOGKAST, VAATWASSER, BOILER, VERWARMING, WARMTEPOMP, LAADPAAL)
@@ -73,8 +81,11 @@ enum class BlockType(
             AANSLUITING, VERDEELBORD -> listOf(HOOFDSCHAKELAAR, DIFFERENTIEEL, AUTOMAAT)
             HOOFDSCHAKELAAR -> listOf(DIFFERENTIEEL, AUTOMAAT)
             DIFFERENTIEEL -> listOf(DIFFERENTIEEL, AUTOMAAT)
-            AUTOMAAT -> listOf(SCHAKELAAR, TELERUPTOR, VERDEELBORD) + consumers
+            AUTOMAAT -> listOf(SCHAKELAAR, WISSELSCHAKELAAR, TELERUPTOR, VERDEELBORD) + consumers
             SCHAKELAAR, TELERUPTOR -> listOf(LICHTPUNT, VENTILATIE, STOPCONTACT)
+            // a two-way switch continues to the next switching point (intermediate or the second two-way switch)
+            WISSELSCHAKELAAR -> listOf(KRUISSCHAKELAAR, WISSELSCHAKELAAR, LICHTPUNT, VENTILATIE, STOPCONTACT)
+            KRUISSCHAKELAAR -> listOf(KRUISSCHAKELAAR, WISSELSCHAKELAAR)
             else -> emptyList()
         }
     }

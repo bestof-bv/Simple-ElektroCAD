@@ -9,6 +9,8 @@ import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.render.Drawing
 import com.simpleelektrocad.core.render.EplanLayout
 import com.simpleelektrocad.core.render.SvgExporter
+import com.simpleelektrocad.core.render.DxfExporter
+import com.simpleelektrocad.core.report.Bom
 import com.simpleelektrocad.core.rules.RuleEngine
 import com.simpleelektrocad.core.rules.Severity
 import java.io.File
@@ -29,6 +31,16 @@ object Exporter {
         val d = pages[page.coerceIn(0, pages.lastIndex)]
         return File(dir(ctx), "${safeName(p)}_blad${page + 1}.svg").apply { writeText(SvgExporter.toSvg(d)) }
     }
+
+    /** All sheets side by side in one DXF (AutoCAD R12, millimetres). */
+    fun dxf(ctx: Context, p: Project): File =
+        File(dir(ctx), "${safeName(p)}.dxf").apply { writeText(DxfExporter.toDxf(sheets(p)), Charsets.US_ASCII) }
+
+    /** Bill of materials as CSV (semicolons, UTF-8 with BOM). */
+    fun bomCsv(ctx: Context, p: Project): File =
+        File(dir(ctx), "${safeName(p)}_stuklijst.csv").apply { writeText(Bom.toCsv(Bom.of(p))) }
+
+    fun profileJson(ctx: Context, text: String): File = File(dir(ctx), "profiel.json").apply { writeText(text) }
 
     fun json(ctx: Context, p: Project, text: String): File =
         File(dir(ctx), "${safeName(p)}.json").apply { writeText(text) }

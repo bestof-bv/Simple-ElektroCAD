@@ -20,6 +20,10 @@ fun newId(): String = UUID.randomUUID().toString().substring(0, 8)
  * @param cableCores number of cores incl. PE; null = derived from poles.
  * @param cableLengthM cable length in metres (used for voltage drop and short-circuit calculation).
  * @param tag EPLAN-style device tag override ("-F3"); blank = automatic.
+ * @param breakingCapacityKa rated short-circuit breaking capacity Icn of a breaker (kA); null = not specified.
+ * @param installMethod how the circuit cable is laid: an [InstallMethod] name; null = not specified (no derating).
+ * @param bundled number of loaded circuits laid together with this one (grouping factor); null = 1.
+ * @param ambientC ambient temperature around the cable (°C); null = 30 °C.
  */
 @Serializable
 data class Block(
@@ -39,8 +43,15 @@ data class Block(
     val cableCores: Int? = null,
     val cableLengthM: Double? = null,
     val tag: String = "",
+    val breakingCapacityKa: Double? = null,
+    val installMethod: String? = null,
+    val bundled: Int? = null,
+    val ambientC: Int? = null,
     val children: List<Block> = emptyList(),
 ) {
+    /** True when the user gave any of the conditions that reduce the current-carrying capacity of the cable. */
+    val hasDerating: Boolean get() = installMethod != null || (bundled ?: 1) > 1 || (ambientC ?: 30) != 30
+
     val effectiveCurve: String get() = curve ?: "C"
 
     /** Cores including PE: 2P -> 3G, 3P/4P -> 5G, unless set explicitly. */
@@ -96,6 +107,16 @@ data class Project(
     val drawnBy: String = "",
     val createdOn: String = "",
     val networkImpedanceOhm: Double = 0.3,
+    /** Earthing system: "TT" (usual in Belgium), "TN-S", "TN-C-S" or "IT". */
+    val earthing: String = "TT",
+    /** Measured or expected resistance of the earth electrode Ra (Ω); null = not specified. */
+    val earthResistanceOhm: Double? = null,
+    /** Highest prospective short-circuit current at the connection point (kA); null = not specified. */
+    val ikMaxKa: Double? = null,
+    /** Limits of the check (profile). */
+    val checks: CheckProfile = CheckProfile(),
+    /** Floor plans (situatieschema) with the placed devices. */
+    val plan: FloorPlan = FloorPlan(),
     val root: Block = defaultRoot(),
     /** Further boards of the same project that have their own supply (own meter / netaansluiting). */
     val extraBoards: List<NamedBoard> = emptyList(),
@@ -104,6 +125,9 @@ data class Project(
     val roots: List<Block> get() = listOf(root) + extraBoards.map { it.root }
 
     val hasSeveralSupplies: Boolean get() = extraBoards.isNotEmpty()
+
+    /** Ik max at the connection point used by the calculation: the given value, else the assumed default. */
+    val effectiveIkMaxKa: Double get() = ikMaxKa ?: Standards.ASSUMED_IK_MAX_KA
 
     fun mapRoots(f: (Block) -> Block): Project = copy(root = f(root), extraBoards = extraBoards.map { it.copy(root = f(it.root)) })
 

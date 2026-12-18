@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -47,6 +48,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.simpleelektrocad.app.ui.AiScreen
 import com.simpleelektrocad.app.ui.BlocksScreen
+import com.simpleelektrocad.app.ui.PlanScreen
+import com.simpleelektrocad.app.ui.ProfileDialog
 import com.simpleelektrocad.app.ui.ProjectDialog
 import com.simpleelektrocad.app.ui.SchemaScreen
 import com.simpleelektrocad.app.ui.SettingsDialog
@@ -78,6 +81,7 @@ fun App(vm: AppViewModel) {
     var showSettings by remember { mutableStateOf(false) }
     var showProject by remember { mutableStateOf(false) }
     var showExamples by remember { mutableStateOf(false) }
+    var showProfile by remember { mutableStateOf(false) }
     var page by remember { mutableIntStateOf(0) }
     val version = remember {
         runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
@@ -95,6 +99,14 @@ fun App(vm: AppViewModel) {
         Toast.makeText(ctx, "Ошибка: ${e.message}", Toast.LENGTH_LONG).show()
     }
 
+    val profileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val text = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
+            val ok = text != null && vm.importProfile(text)
+            Toast.makeText(ctx, if (ok) "Профиль проверки загружен" else "Не удалось прочитать профиль", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -110,6 +122,12 @@ fun App(vm: AppViewModel) {
                             DropdownMenuItem(text = { Text("Экспорт PDF (EPLAN A3, все листы)") }, onClick = {
                                 menu = false; safely { Exporter.share(ctx, Exporter.pdf(ctx, project), "application/pdf") }
                             })
+                            DropdownMenuItem(text = { Text("Экспорт DXF (все листы)") }, onClick = {
+                                menu = false; safely { Exporter.share(ctx, Exporter.dxf(ctx, project), "image/vnd.dxf") }
+                            })
+                            DropdownMenuItem(text = { Text("Перечень материалов (CSV)") }, onClick = {
+                                menu = false; safely { Exporter.share(ctx, Exporter.bomCsv(ctx, project), "text/csv") }
+                            })
                             DropdownMenuItem(text = { Text("Экспорт SVG (текущий лист)") }, onClick = {
                                 menu = false; safely { Exporter.share(ctx, Exporter.svg(ctx, project, page), "image/svg+xml") }
                             })
@@ -119,6 +137,7 @@ fun App(vm: AppViewModel) {
                             DropdownMenuItem(text = { Text("Импорт проекта (JSON)") }, onClick = {
                                 menu = false; importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                             })
+                            DropdownMenuItem(text = { Text("Профиль проверки (${project.checks.name})") }, onClick = { menu = false; showProfile = true })
                             DropdownMenuItem(text = { Text("Настройки ИИ") }, onClick = { menu = false; showSettings = true })
                             HorizontalDivider()
                             DropdownMenuItem(text = { Text("Версия $version", style = MaterialTheme.typography.bodySmall) }, onClick = { menu = false }, enabled = false)
@@ -132,9 +151,11 @@ fun App(vm: AppViewModel) {
                 NavigationBarItem(selected = tab == 0, onClick = { tab = 0 },
                     icon = { Icon(Icons.Default.AccountTree, null) }, label = { Text("Схема") })
                 NavigationBarItem(selected = tab == 1, onClick = { tab = 1 },
+                    icon = { Icon(Icons.Default.Map, null) }, label = { Text("План") })
+                NavigationBarItem(selected = tab == 2, onClick = { tab = 2 },
                     icon = { Icon(Icons.Default.Widgets, null) }, label = { Text("Блоки") })
                 val errors = findings.count { it.severity == Severity.ERROR }
-                NavigationBarItem(selected = tab == 2, onClick = { tab = 2 },
+                NavigationBarItem(selected = tab == 3, onClick = { tab = 3 },
                     icon = {
                         BadgedBox(badge = { if (errors > 0) Badge { Text("$errors") } }) { Icon(Icons.Default.AutoAwesome, null) }
                     },
@@ -145,13 +166,20 @@ fun App(vm: AppViewModel) {
         Box(Modifier.padding(padding)) {
             when (tab) {
                 0 -> SchemaScreen(vm, page) { page = it }
-                1 -> BlocksScreen(vm)
+                1 -> PlanScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 })
+                2 -> BlocksScreen(vm)
                 else -> AiScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 }, onOpenSettings = { showSettings = true })
             }
         }
     }
 
     if (showSettings) SettingsDialog(vm) { showSettings = false }
+    if (showProfile) ProfileDialog(
+        project.checks,
+        onSave = vm::setProfile,
+        onExport = { safely { Exporter.share(ctx, Exporter.profileJson(ctx, vm.exportProfile()), "application/json") } },
+        onImport = { showProfile = false; profileLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+    ) { showProfile = false }
     if (showProject) ProjectDialog(project, onSave = vm::updateProjectInfo) { showProject = false }
     if (showExamples) AlertDialog(
         onDismissRequest = { showExamples = false },

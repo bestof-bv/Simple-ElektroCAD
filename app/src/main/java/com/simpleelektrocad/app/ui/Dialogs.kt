@@ -28,6 +28,9 @@ import com.simpleelektrocad.core.model.Boards
 import com.simpleelektrocad.core.model.Category
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.model.Standards
+import com.simpleelektrocad.core.model.CheckProfile
+import com.simpleelektrocad.core.model.PlanRoom
+import androidx.compose.foundation.layout.Row
 
 /** Edits the properties of one block; fields depend on the block type. */
 @Composable
@@ -88,11 +91,25 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
                     ChoiceField("Тип кабеля", listOf("XVB", "VOB", "EXVB", "XGB", "XFVB"), b.cableType ?: "XVB", { it }) { b = b.copy(cableType = it) }
                     ChoiceField("Жилы", listOf(2, 3, 4, 5), b.effectiveCores, { "${it}G" }) { b = b.copy(cableCores = it) }
                     ChoiceField("Кривая", listOf("B", "C", "D"), b.effectiveCurve, { "Кривая $it" }) { b = b.copy(curve = it) }
+                    ChoiceField("Отключающая способность Icn", listOf<Double?>(null) + Standards.standardBreakingCapacities, b.breakingCapacityKa,
+                        { it?.let { v -> "${fmtNum(v)} кА" } ?: "не указана" }) { b = b.copy(breakingCapacityKa = it) }
                     OutlinedTextField(
                         lengthText, { lengthText = it; b = b.copy(cableLengthM = it.replace(',', '.').toDoubleOrNull()?.takeIf { v -> v > 0 }) },
                         label = { Text("Длина кабеля, м (для ΔU и Ik)") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
                     )
+                    Text("Условия прокладки (поправки к Iz, IEC 60364-5-52)", style = MaterialTheme.typography.labelLarge)
+                    ChoiceField("Способ прокладки", listOf<String?>(null) + Standards.InstallMethod.entries.map { it.name }, b.installMethod,
+                        { m -> Standards.InstallMethod.of(m)?.let { "${it.ru} (${it.iec})" } ?: "не указан (без поправок)" }) { b = b.copy(installMethod = it) }
+                    ChoiceField("Линий в одном пучке / трубе", (1..12).toList(), b.bundled ?: 1, { if (it == 1) "1 (отдельно)" else "$it" }) {
+                        b = b.copy(bundled = it.takeIf { n -> n > 1 })
+                    }
+                    ChoiceField("Температура среды", listOf(20, 25, 30, 35, 40, 45, 50), b.ambientC ?: 30, { "$it °C" }) {
+                        b = b.copy(ambientC = it.takeIf { t -> t != 30 })
+                    }
+                    Standards.izCorrected(b)?.let { iz ->
+                        Text("Iz' с поправками ≈ ${fmtNum(Math.round(iz * 10) / 10.0)} A", style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
         },
@@ -131,6 +148,8 @@ fun SettingsDialog(vm: AppViewModel, onDismiss: () -> Unit) {
 fun ProjectDialog(project: Project, onSave: (Project) -> Unit, onDismiss: () -> Unit) {
     var p by remember { mutableStateOf(project) }
     var znet by remember { mutableStateOf(project.networkImpedanceOhm.toString()) }
+    var ra by remember { mutableStateOf(project.earthResistanceOhm?.let { fmtNum(it) } ?: "") }
+    var ik by remember { mutableStateOf(project.ikMaxKa?.let { fmtNum(it) } ?: "") }
     @Composable
     fun field(value: String, label: String, set: (String) -> Unit) =
         OutlinedTextField(value, set, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -152,6 +171,20 @@ fun ProjectDialog(project: Project, onSave: (Project) -> Unit, onDismiss: () -> 
                     label = { Text("Сопротивление сети Zнет, Ом (для Ik)") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
                 )
+                Text("Сеть и заземление", style = MaterialTheme.typography.labelLarge)
+                ChoiceField("Система заземления", listOf("TT", "TN-S", "TN-C-S", "IT"), p.earthing,
+                    { if (it == "TT") "TT (обычно в Бельгии)" else it }) { p = p.copy(earthing = it) }
+                if (p.earthing == "TT") OutlinedTextField(
+                    ra, { ra = it; p = p.copy(earthResistanceOhm = it.replace(',', '.').toDoubleOrNull()?.takeIf { v -> v > 0 }) },
+                    label = { Text("Сопротивление заземления Ra, Ом (≤ 30; до 100 — с УЗО 30 mA)") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    ik, { ik = it; p = p.copy(ikMaxKa = it.replace(',', '.').toDoubleOrNull()?.takeIf { v -> v > 0 }?.coerceAtMost(50.0)) },
+                    label = { Text("Ik max на вводе, кА (пусто = принять ${fmtNum(Standards.ASSUMED_IK_MAX_KA)} кА)") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+                )
+                Text("Значение Ik max даёт сетевая компания (Fluvius, Sibelga, ORES, RESA).", style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = { TextButton(onClick = { onSave(p); onDismiss() }) { Text("Сохранить") } },
@@ -216,6 +249,100 @@ fun RenameDialog(current: String, onSave: (String) -> Unit, onDismiss: () -> Uni
         title = { Text("Название щита") },
         text = { OutlinedTextField(name, { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
         confirmButton = { TextButton(onClick = { onSave(name.trim()); onDismiss() }) { Text("Сохранить") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+    )
+}
+
+
+fun fmtNum(v: Double): String = if (v % 1.0 == 0.0) v.toInt().toString() else v.toString().replace('.', ',')
+
+/** Limits of the check: a preset or own values (never looser than AREI), JSON import / export. */
+@Composable
+fun ProfileDialog(
+    current: CheckProfile,
+    onSave: (CheckProfile) -> Unit,
+    onExport: () -> Unit,
+    onImport: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var c by remember { mutableStateOf(current) }
+    var light by remember { mutableStateOf(fmtNum(current.dropLimitLightPct)) }
+    var other by remember { mutableStateOf(fmtNum(current.dropLimitOtherPct)) }
+    @Composable
+    fun num(value: String, label: String, set: (String) -> Unit) = OutlinedTextField(
+        value, set, label = { Text(label) }, singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Профиль проверки") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Профиль может только ужесточить требования AREI, но не ослабить их.", style = MaterialTheme.typography.bodySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CheckProfile.presets.forEach { pr ->
+                        androidx.compose.material3.FilterChip(selected = c == pr, onClick = {
+                            c = pr; light = fmtNum(pr.dropLimitLightPct); other = fmtNum(pr.dropLimitOtherPct)
+                        }, label = { Text(pr.name) })
+                    }
+                }
+                OutlinedTextField(c.name, { c = c.copy(name = it) }, label = { Text("Название") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                num(light, "ΔU свет, % (AREI ≤ 3)") { light = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> c = c.copy(dropLimitLightPct = v) } }
+                num(other, "ΔU прочее, % (AREI ≤ 5)") { other = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> c = c.copy(dropLimitOtherPct = v) } }
+                ChoiceField("Розеток на линию", (4..8).toList(), c.maxSocketsPerCircuit, { "$it" }) { c = c.copy(maxSocketsPerCircuit = it) }
+                ChoiceField("Автомат розеточной линии, макс.", listOf(16, 20), c.maxSocketAmpere, { "$it A" }) { c = c.copy(maxSocketAmpere = it) }
+                ChoiceField("Сечение розеточной линии, мин.", listOf(2.5, 4.0), c.minSocketSection, { "${fmtNum(it)} мм²" }) { c = c.copy(minSocketSection = it) }
+                ChoiceField("Запас мощности ввода", listOf(0, 10, 20, 30), c.loadReservePct, { "$it %" }) { c = c.copy(loadReservePct = it) }
+                ChoiceField("Резерв модулей в щите", listOf(0, 10, 20, 30, 40), c.spareModulesPct, { "$it %" }) { c = c.copy(spareModulesPct = it) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onExport) { Text("Экспорт JSON") }
+                    TextButton(onClick = onImport) { Text("Импорт JSON") }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(c.sanitized()); onDismiss() }) { Text("Сохранить") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+    )
+}
+
+/** A new room (size only) or an existing one (name, position and size, delete). */
+@Composable
+fun RoomDialog(room: PlanRoom?, onSave: (name: String, x: Double, y: Double, w: Double, h: Double) -> Unit, onDelete: (() -> Unit)?, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf(room?.name ?: "") }
+    var x by remember { mutableStateOf(room?.let { fmtNum(it.x) } ?: "") }
+    var y by remember { mutableStateOf(room?.let { fmtNum(it.y) } ?: "") }
+    var w by remember { mutableStateOf(room?.let { fmtNum(it.w) } ?: "4") }
+    var h by remember { mutableStateOf(room?.let { fmtNum(it.h) } ?: "3") }
+    fun d(s: String) = s.replace(',', '.').toDoubleOrNull()
+    @Composable
+    fun num(value: String, label: String, set: (String) -> Unit) = OutlinedTextField(
+        value, set, label = { Text(label) }, singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (room == null) "Новая комната" else "Комната") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it }, label = { Text("Название (Keuken, Badkamer…)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text("Название комнаты попадает в поле «Помещение» аппаратов: ванная (Badkamer) требует УЗО 30 mA.", style = MaterialTheme.typography.bodySmall)
+                num(w, "Ширина, м") { w = it }
+                num(h, "Глубина, м") { h = it }
+                if (room != null) {
+                    num(x, "X от левого края, м") { x = it }
+                    num(y, "Y от верхнего края, м") { y = it }
+                }
+                if (onDelete != null) TextButton(onClick = { onDelete(); onDismiss() }) { Text("Удалить комнату") }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val ww = d(w); val hh = d(h)
+                if (ww != null && hh != null && ww > 0 && hh > 0) {
+                    onSave(name.trim(), d(x) ?: room?.x ?: 0.0, d(y) ?: room?.y ?: 0.0, ww, hh); onDismiss()
+                }
+            }) { Text("Сохранить") }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
     )
 }

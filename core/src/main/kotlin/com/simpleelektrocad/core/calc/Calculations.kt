@@ -16,7 +16,9 @@ import kotlin.math.sqrt
  *  - design current Ib from the connected load,
  *  - Ib ≤ In ≤ Iz check,
  *  - voltage drop ΔU (cumulative from the origin, through sub-board feeders),
- *  - minimum fault current at the end of the cable and magnetic tripping of the breaker (curve B/C/D).
+ *  - minimum fault current at the end of the cable and magnetic tripping of the breaker (curve B/C/D),
+ *  - maximum fault current where the breaker is installed against its breaking capacity Icn,
+ *  - corrected current-carrying capacity Iz' when the laying conditions are given (method, grouping, ambient).
  *
  * Simplified textbook formulas (copper, ρ = 0.0225 Ω·mm²/m, cos φ = 1, U0 = 230 V).
  */
@@ -46,10 +48,29 @@ object Calculations {
         val curve: String,
         val threePhase: Boolean,
         val ul: Double = UL,
+        /** Highest prospective fault current at the breaker (A), from Ik max of the supply through the feeders. */
+        val ikMaxA: Double? = null,
+        /** Breaking capacity of the breaker (kA), null = not specified. */
+        val icnKa: Double? = null,
+        /** Capacity corrected for the laying conditions (A), null when none are given. */
+        val izCorrected: Double? = null,
     ) {
         val dropOk: Boolean get() = cumulativeDropPct == null || cumulativeDropPct <= dropLimitPct
         val tripOk: Boolean get() = ikMinA == null || ikRequiredA == null || ikMinA >= ikRequiredA
         val loadOk: Boolean get() = inA == null || ib <= inA + 0.01
+        val breakingOk: Boolean get() = ikMaxA == null || icnKa == null || icnKa * 1000 >= ikMaxA - 0.5
+        val deratedOk: Boolean get() = izCorrected == null || inA == null || inA <= izCorrected + 0.01
+    }
+
+    /**
+     * Highest fault current (A) after the given upstream feeder cables: the source impedance follows from
+     * Ik max at the connection point, the loops of the feeders are added.
+     */
+    fun ikMaxAfter(project: Project, feeders: List<Block>): Double {
+        val ik0 = project.effectiveIkMaxKa * 1000
+        val zq = U0 / ik0
+        val feederR = feeders.sumOf { f -> val l = f.cableLengthM; val s = f.cableSection; if (l != null && s != null) loopResistance(l, s) else 0.0 }
+        return U0 / (zq + feederR)
     }
 
     fun magneticFactor(curve: String): Double = when (curve.uppercase()) {
@@ -119,13 +140,16 @@ object Calculations {
                 lengthM = k.cableLengthM,
                 dropPct = own,
                 cumulativeDropPct = cumulative,
-                dropLimitPct = if (onlyLights) DROP_LIMIT_LIGHT else DROP_LIMIT_OTHER,
+                dropLimitPct = if (onlyLights) project.checks.dropLimitLightPct else project.checks.dropLimitOtherPct,
                 zsOhm = zs,
                 ikMinA = ikMin,
                 ikRequiredA = required,
                 curve = k.effectiveCurve,
                 threePhase = isThreePhase(k),
                 ul = lineVoltage(k),
+                ikMaxA = ikMaxAfter(project, feeders),
+                icnKa = k.breakingCapacityKa,
+                izCorrected = Standards.izCorrected(k),
             )
         }
     }

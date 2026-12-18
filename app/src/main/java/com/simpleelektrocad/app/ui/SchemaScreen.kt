@@ -224,6 +224,7 @@ private fun QuickEdit(vm: AppViewModel, b: Block) {
         if (b.type == BlockType.AUTOMAAT) {
             Stepper("${b.cableSection ?: "?"} мм²", { vm.stepSection(b.id, -1) }, { vm.stepSection(b.id, +1) })
             AssistChip(onClick = { vm.cycleCurve(b.id) }, label = { Text("кривая ${b.effectiveCurve}") })
+            AssistChip(onClick = { vm.cycleBreakingCapacity(b.id) }, label = { Text("Icn ${b.breakingCapacityKa?.let { fmtNum(it) + " кА" } ?: "?"}") })
         }
         if (hasAmpere) AssistChip(onClick = { vm.cyclePoles(b.id) }, label = { Text("${b.poles}P") })
         if (b.type == BlockType.DIFFERENTIEEL) AssistChip(onClick = { vm.cycleSensitivity(b.id) }, label = { Text("${b.sensitivityMa ?: "?"} mA") })
@@ -259,5 +260,9 @@ fun CalcLine(c: Calculations.CircuitCalc) {
         Text("Iz ${c.iz ?: "?"} A", style = MaterialTheme.typography.labelMedium)
         Text(c.cumulativeDropPct?.let { "ΔU ${fmt1(it)} %" } ?: "ΔU — (нет длины)", color = if (c.dropOk) ok else bad, style = MaterialTheme.typography.labelMedium)
         Text(c.ikMinA?.let { "Ik ${it.toInt()} A ≥ ${c.ikRequiredA?.toInt()} A" } ?: "Ik —", color = if (c.tripOk) ok else bad, style = MaterialTheme.typography.labelMedium)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        c.izCorrected?.let { Text("Iz' ${fmt1(it)} A", color = if (c.deratedOk) ok else bad, style = MaterialTheme.typography.labelMedium) }
+        c.ikMaxA?.let { Text("Ik,max ${fmt1(it / 1000)} кА / Icn ${c.icnKa?.let { v -> fmtNum(v) } ?: "?"}", color = if (c.breakingOk) ok else bad, style = MaterialTheme.typography.labelMedium) }
     }
 }

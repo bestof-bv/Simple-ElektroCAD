@@ -22,6 +22,8 @@ import com.simpleelektrocad.core.model.rooms
 import com.simpleelektrocad.core.model.socketCount
 import com.simpleelektrocad.core.model.update
 import com.simpleelektrocad.core.model.walk
+import com.simpleelektrocad.core.model.localDescendants
+import com.simpleelektrocad.core.model.Boards
 
 enum class Severity { ERROR, WARNING, INFO }
 
@@ -46,13 +48,18 @@ object RuleEngine {
 
     /** Checks every supply tree; with several supplies each message is prefixed with its board name. */
     fun check(project: Project): List<Finding> = project.roots.flatMap { r ->
-        check(r, project.networkImpedanceOhm).map { f ->
+        check(project, r).map { f ->
             f.copy(rootId = r.id, message = if (project.hasSeveralSupplies) "[${project.titleOf(r)}] ${f.message}" else f.message)
         }
     }
 
-    fun check(root: Block, networkImpedanceOhm: Double = 0.3): List<Finding> {
-        val ctx = Ctx(root, networkImpedanceOhm)
+    /** Checks one tree with the settings of [project] (profile, earthing, Ik max, grid impedance). */
+    fun check(root: Block, networkImpedanceOhm: Double = 0.3): List<Finding> =
+        check(Project(root = root, networkImpedanceOhm = networkImpedanceOhm), root)
+
+    /** Checks supply tree [root] with the settings of [project]. */
+    fun check(project: Project, root: Block): List<Finding> {
+        val ctx = Ctx(root, project.copy(root = root, extraBoards = emptyList()))
         val out = mutableListOf<Finding>()
         out += structure(ctx)
         out += mainRcd(ctx)
@@ -67,6 +74,10 @@ object RuleEngine {
         out += empty(ctx)
         out += load(ctx)
         out += calculations(ctx)
+        out += earthing(ctx)
+        out += breakingCapacity(ctx)
+        out += derated(ctx)
+        out += twoWay(ctx)
         return out.sortedBy { it.severity.ordinal }
     }
 
@@ -74,11 +85,15 @@ object RuleEngine {
      * Applies fixes one at a time (re-checking after each) until no fixable ERROR/WARNING remains.
      * Each (rule, block) pair is tried a bounded number of times, so the loop always terminates.
      */
-    fun autoFix(root: Block, includeWarnings: Boolean = true, maxSteps: Int = 200, networkImpedanceOhm: Double = 0.3): Block {
+    fun autoFix(root: Block, includeWarnings: Boolean = true, maxSteps: Int = 200, networkImpedanceOhm: Double = 0.3): Block =
+        autoFix(Project(root = root, networkImpedanceOhm = networkImpedanceOhm), root, includeWarnings, maxSteps)
+
+    /** Fixes supply tree [root] using the settings of [project]. */
+    fun autoFix(project: Project, root: Block, includeWarnings: Boolean = true, maxSteps: Int = 200): Block {
         var current = root
         val attempts = HashMap<String, Int>()
         repeat(maxSteps) {
-            val next = check(current, networkImpedanceOhm).firstOrNull { f ->
+            val next = check(project, current).firstOrNull { f ->
                 f.fix != null &&
                     (f.severity == Severity.ERROR || (includeWarnings && f.severity == Severity.WARNING)) &&
                     (attempts["${f.ruleId}/${f.blockId}"] ?: 0) < 3
@@ -101,7 +116,9 @@ object RuleEngine {
 
     // ------------------------------------------------------------------ context
 
-    private class Ctx(val root: Block, val zNet: Double) {
+    private class Ctx(val root: Block, val settings: Project) {
+        val zNet: Double get() = settings.networkImpedanceOhm
+        val profile = settings.checks
         val names = Numbering.compute(root)
         fun name(b: Block): String {
             val n = names[b.id]
@@ -275,47 +292,51 @@ object RuleEngine {
         val n = k.socketCount()
         if (n == 0) return@flatMap emptyList()
         val out = mutableListOf<Finding>()
-        if (n > Standards.MAX_SOCKETS_PER_CIRCUIT) {
+        val maxSockets = c.profile.maxSocketsPerCircuit
+        if (n > maxSockets) {
+            val who = if (maxSockets < Standards.MAX_SOCKETS_PER_CIRCUIT) "профиль «${c.profile.name}» допускает" else "AREI допускает"
             out += Finding(
                 "MAX_8_SOCKETS", Severity.ERROR,
-                "${c.name(k).replaceFirstChar { it.uppercase() }}: $n розеток — AREI допускает максимум ${Standards.MAX_SOCKETS_PER_CIRCUIT} на линию.",
-                k.id, Fix("Разделить на несколько линий") { r -> splitSockets(r, k.id) },
+                "${c.name(k).replaceFirstChar { it.uppercase() }}: $n розеток — $who максимум $maxSockets на линию.",
+                k.id, Fix("Разделить на несколько линий") { r -> splitSockets(r, k.id, maxSockets) },
             )
         }
         val s = k.cableSection
-        if (s != null && s < Standards.MIN_SOCKET_SECTION) {
+        val minS = c.profile.minSocketSection
+        if (s != null && s < minS) {
             out += Finding(
                 "SOCKET_SECTION", Severity.ERROR,
-                "${c.name(k).replaceFirstChar { it.uppercase() }}: линия с розетками должна иметь сечение не менее 2,5 мм².",
-                k.id, Fix("Установить 2,5 мм²") { r -> r.update(k.id) { it.copy(cableSection = 2.5) } },
+                "${c.name(k).replaceFirstChar { it.uppercase() }}: линия с розетками должна иметь сечение не менее $minS мм².",
+                k.id, Fix("Установить $minS мм²") { r -> r.update(k.id) { it.copy(cableSection = minS) } },
             )
         }
         val a = k.ampere
-        if (a != null && a > Standards.MAX_SOCKET_AMPERE && k.consumers().all { it.type == BlockType.STOPCONTACT }) {
+        val maxA = c.profile.maxSocketAmpere
+        if (a != null && a > maxA && k.consumers().all { it.type == BlockType.STOPCONTACT }) {
             out += Finding(
                 "SOCKET_AMPERE", Severity.ERROR,
-                "${c.name(k).replaceFirstChar { it.uppercase() }}: розеточная линия — максимум 20 A (сейчас $a A).",
-                k.id, Fix("Установить 20 A") { r -> r.update(k.id) { it.copy(ampere = 20) } },
+                "${c.name(k).replaceFirstChar { it.uppercase() }}: розеточная линия — максимум $maxA A (сейчас $a A).",
+                k.id, Fix("Установить $maxA A") { r -> r.update(k.id) { it.copy(ampere = maxA) } },
             )
         }
         out
     }
 
     /** Moves sockets beyond the 8th into a new circuit placed right after the original one. */
-    fun splitSockets(root: Block, kringId: String): Block {
+    fun splitSockets(root: Block, kringId: String, maxSockets: Int = Standards.MAX_SOCKETS_PER_CIRCUIT): Block {
         val k = root.find(kringId) ?: return root
         var total = 0
         val keep = mutableListOf<Block>()
         val moved = mutableListOf<Block>()
         for (ch in k.children) {
             if (ch.type != BlockType.STOPCONTACT) { keep += ch; continue }
-            val free = Standards.MAX_SOCKETS_PER_CIRCUIT - total
+            val free = maxSockets - total
             when {
                 ch.count <= free -> { keep += ch; total += ch.count }
                 free > 0 -> {
                     keep += ch.copy(count = free)
                     moved += ch.copy(id = newId(), count = ch.count - free)
-                    total = Standards.MAX_SOCKETS_PER_CIRCUIT
+                    total = maxSockets
                 }
                 else -> moved += ch
             }
@@ -418,6 +439,15 @@ object RuleEngine {
         val capacity = when (c.root.poles) { 4 -> a * 400 * 1.732; 3 -> a * 230 * 1.732; else -> a * 230.0 }
         val pct = (demand / capacity * 100).toInt()
         val kw = { w: Double -> String.format(java.util.Locale.ROOT, "%.1f", w / 1000) }
+        val reserve = c.profile.loadReservePct
+        val usable = capacity * (100 - reserve) / 100.0
+        if (reserve > 0 && demand <= capacity && demand > usable) return listOf(
+            Finding(
+                "LOAD", Severity.WARNING,
+                "Расчётная нагрузка ≈ ${kw(demand)} кВт — $pct % от ввода ${kw(capacity)} кВт: профиль «${c.profile.name}» требует запас $reserve %.",
+                c.root.id,
+            )
+        )
         return if (demand > capacity) listOf(
             Finding(
                 "LOAD", Severity.WARNING,
@@ -434,7 +464,7 @@ object RuleEngine {
     }
 
     private fun calculations(c: Ctx): List<Finding> {
-        val project = Project(root = c.root, networkImpedanceOhm = c.zNet)
+        val project = c.settings
         val calcs = Calculations.analyze(project)
         val out = mutableListOf<Finding>()
         val f1 = { v: Double -> String.format(java.util.Locale.ROOT, "%.1f", v) }
@@ -494,6 +524,153 @@ object RuleEngine {
                 "Распределение по фазам (предложение): $txt. Разница ${f1(max - min)} A.",
                 c.root.id,
             )
+        }
+        return out
+    }
+
+    // ------------------------------------------------------------------ earthing, short circuit, derating, switches
+
+    private fun f1(v: Double) = String.format(java.util.Locale.ROOT, "%.1f", v)
+    private fun f0(v: Double) = if (v % 1.0 == 0.0) v.toInt().toString() else f1(v)
+
+    /** Moves circuit [kringId] below a 30 mA RCD of its own board (found or created there). */
+    private fun moveInto30InBoard(root: Block, kringId: String): Block {
+        val board = root.ancestorsOf(kringId).lastOrNull { it.type == BlockType.VERDEELBORD } ?: root
+        val existing = board.localDescendants().firstOrNull { it.type == BlockType.DIFFERENTIEEL && (it.sensitivityMa ?: 1000) <= 30 }
+        if (existing != null) return root.move(kringId, existing.id)
+        val d = Block.create(BlockType.DIFFERENTIEEL).copy(label = "Differentieel 30mA", ampere = 40, sensitivityMa = 30, rcdType = "A")
+        return root.insert(Boards.busNode(board).id, d).move(kringId, d.id)
+    }
+
+    /** TT network: resistance of the earth electrode and the touch voltage of every RCD. */
+    private fun earthing(c: Ctx): List<Finding> {
+        if (c.settings.earthing != "TT") return emptyList()
+        val ra = c.settings.earthResistanceOhm ?: return listOf(
+            Finding(
+                "EARTH", Severity.INFO,
+                "Сеть TT: укажите сопротивление заземления Ra (Свойства проекта) — от него зависят требования к УЗО.",
+                null,
+            )
+        )
+        val out = mutableListOf<Finding>()
+        when {
+            ra > Standards.EARTH_MAX_OHM -> out += Finding(
+                "EARTH", Severity.ERROR,
+                "Сопротивление заземления Ra = ${f0(ra)} Ω больше ${f0(Standards.EARTH_MAX_OHM)} Ω: заземлитель нужно улучшить " +
+                    "(дополнительные электроды, кольцевой заземлитель) и измерить снова.",
+                c.root.id,
+            )
+            ra > Standards.EARTH_OK_OHM -> {
+                val bad = c.root.circuits().filter { !it.feedsBoardDirectly() && !c.has30(it) }
+                if (bad.isNotEmpty()) {
+                    val ids = bad.map { it.id }
+                    out += Finding(
+                        "EARTH_30MA", Severity.ERROR,
+                        "Ra = ${f0(ra)} Ω (от ${f0(Standards.EARTH_OK_OHM)} до ${f0(Standards.EARTH_MAX_OHM)} Ω): все линии должны быть под УЗО 30 mA. " +
+                            "Без 30 mA: ${bad.joinToString { c.names[it.id] ?: "?" }}.",
+                        bad.first().id,
+                        Fix("Перенести линии под УЗО 30 mA") { r -> ids.fold(r) { acc, id -> moveInto30InBoard(acc, id) } },
+                    )
+                }
+            }
+        }
+        for (d in c.root.walk().filter { it.type == BlockType.DIFFERENTIEEL }) {
+            val ma = d.sensitivityMa ?: continue
+            val u = ra * ma / 1000.0
+            if (u <= Standards.TOUCH_VOLTAGE_V) continue
+            val ok = listOf(300, 100, 30).firstOrNull { ra * it / 1000.0 <= Standards.TOUCH_VOLTAGE_V && it < ma }
+            out += Finding(
+                "TOUCH_VOLTAGE", Severity.ERROR,
+                "УЗО $ma mA: напряжение прикосновения Ra · IΔn = ${f0(ra)} Ω × ${ma / 1000.0} A = ${f1(u)} В больше ${f0(Standards.TOUCH_VOLTAGE_V)} В.",
+                d.id,
+                ok?.let { v -> Fix("Установить УЗО $v mA") { r -> r.update(d.id) { it.copy(sensitivityMa = v) } } },
+            )
+        }
+        return out
+    }
+
+    private fun Block.feedsBoardDirectly() = children.any { it.type == BlockType.VERDEELBORD }
+
+    /** Breaking capacity of every breaker against the highest fault current where it is installed. */
+    private fun breakingCapacity(c: Ctx): List<Finding> {
+        val calcs = Calculations.analyze(c.settings)
+        if (calcs.isEmpty()) return emptyList()
+        val out = mutableListOf<Finding>()
+        for (r in calcs) {
+            val k = c.root.find(r.circuitId) ?: continue
+            val ikKa = (r.ikMaxA ?: continue) / 1000.0
+            val need = Standards.breakingCapacityFor(ikKa)
+            val fix = need?.let { v -> Fix("Автомат с Icn ${f0(v)} кА") { root -> root.update(k.id) { it.copy(breakingCapacityKa = v) } } }
+            val name = c.name(k).replaceFirstChar { it.uppercase() }
+            if (r.icnKa != null) {
+                if (!r.breakingOk) out += Finding(
+                    "BREAKING_CAPACITY", Severity.ERROR,
+                    "$name: отключающая способность автомата Icn ${f0(r.icnKa)} кА меньше максимального тока КЗ в месте установки Ik,max ≈ ${f1(ikKa)} кА.",
+                    k.id, fix,
+                )
+            } else if (ikKa > Standards.standardBreakingCapacities.first() + 1e-9) {
+                out += Finding(
+                    "BREAKING_CAPACITY", Severity.WARNING,
+                    "$name: Ik,max ≈ ${f1(ikKa)} кА больше 3 кА — укажите отключающую способность автомата (нужно не менее ${need?.let { f0(it) } ?: "?"} кА).",
+                    k.id, fix,
+                )
+            }
+        }
+        if (c.settings.ikMaxKa == null) out += Finding(
+            "IK_MAX", Severity.INFO,
+            "Максимальный ток КЗ на вводе не указан: принято ${f0(Standards.ASSUMED_IK_MAX_KA)} кА. Уточните у сетевой компании и укажите в свойствах проекта.",
+            null,
+        )
+        return out
+    }
+
+    /** Breaker against the capacity of the cable corrected for its laying conditions. */
+    private fun derated(c: Ctx): List<Finding> = Calculations.analyze(c.settings).mapNotNull { r ->
+        if (r.deratedOk) return@mapNotNull null
+        val k = c.root.find(r.circuitId) ?: return@mapNotNull null
+        val method = Standards.InstallMethod.of(k.installMethod) ?: Standards.InstallMethod.BUIS
+        val conditions = listOfNotNull(
+            method.ru,
+            (k.bundled ?: 1).takeIf { it > 1 }?.let { "в пучке: $it" },
+            (k.ambientC ?: 30).takeIf { it != 30 }?.let { "$it °C" },
+        ).joinToString(", ")
+        val sec = Standards.sectionForDerated(k, r.inA ?: return@mapNotNull null)
+        Finding(
+            "CABLE_DERATED", Severity.ERROR,
+            "${c.name(k).replaceFirstChar { it.uppercase() }}: автомат ${r.inA} A больше допустимого тока кабеля ${k.cableSection} мм² " +
+                "с поправками Iz' ≈ ${f1(r.izCorrected!!)} A ($conditions).",
+            k.id,
+            sec?.let { s -> Fix("Увеличить сечение до $s мм²") { root -> root.update(k.id) { it.copy(cableSection = s) } } },
+        )
+    }
+
+    /** A two-way switch needs a partner; an intermediate switch must sit between two two-way switches. */
+    private fun twoWay(c: Ctx): List<Finding> {
+        val out = mutableListOf<Finding>()
+        for (sw in c.root.walk()) {
+            if (!sw.type.isMultiWay) continue
+            val parent = c.root.parentOf(sw.id)
+            val circuit = c.ancestors(sw).lastOrNull { it.type == BlockType.AUTOMAAT }
+            val where = circuit?.let { " (${c.name(it)})" } ?: ""
+            if (sw.type == BlockType.WISSELSCHAKELAAR && parent?.type?.isMultiWay != true &&
+                sw.descendants().none { it.type == BlockType.WISSELSCHAKELAAR }
+            ) {
+                out += Finding(
+                    "TWO_WAY_PAIR", Severity.WARNING,
+                    "Проходной выключатель$where без второго проходного выключателя: добавьте второй или замените на обычный.",
+                    sw.id,
+                    if (sw.children.none { it.type.isMultiWay }) Fix("Заменить на обычный выключатель") { r ->
+                        r.update(sw.id) { it.copy(type = BlockType.SCHAKELAAR) }
+                    } else null,
+                )
+            }
+            if (sw.type == BlockType.KRUISSCHAKELAAR && sw.descendants().none { it.type == BlockType.WISSELSCHAKELAAR }) {
+                out += Finding(
+                    "INTERMEDIATE_SWITCH", Severity.WARNING,
+                    "Перекрёстный выключатель$where должен стоять между двумя проходными: после него нужен проходной выключатель.",
+                    sw.id,
+                )
+            }
         }
         return out
     }

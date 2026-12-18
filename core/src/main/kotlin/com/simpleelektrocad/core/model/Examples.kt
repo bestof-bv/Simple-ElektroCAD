@@ -13,6 +13,7 @@ object Examples {
             Example("Квартирный дом: общий щит + щит квартиры", "ALGEMEEN BORD 3x230V с фидерами на щиты квартир, подщит APP_ZOLDER") { apartmentBuilding() },
             Example("Частный дом (сгенерирован ИИ)", "Кухня, ванная, гостиная, спальни, гараж с зарядкой") { house() },
             Example("Ошибки для проверки", "Схема с типичными ошибками: 10 розеток, тонкий кабель, нет 30 mA, длинная линия") { withErrors() },
+            Example("Дом с планом помещений", "Situatieschema этажа: комнаты, розетки, свет, проходные выключатели в коридоре; заземление TT 22 Ω") { houseWithPlan() },
         )
     }
 
@@ -25,6 +26,66 @@ object Examples {
     private fun sw(vararg c: Block) = Block.create(BlockType.SCHAKELAAR).copy(children = c.toList())
     private fun tl(vararg c: Block) = Block.create(BlockType.TELERUPTOR).copy(children = c.toList())
     private fun dev(t: BlockType, room: String = "") = Block.create(t).copy(room = room)
+
+    /**
+     * A ground floor drawn on the plan: the circuits exist first (empty), every device is then placed on the plan,
+     * so schema and plan describe the same installation.
+     */
+    fun houseWithPlan(): Project {
+        val keuken = k(20, 2, "XVB", 2.5, 3, 14.0, "Keuken").copy(breakingCapacityKa = 3.0)
+        val living = k(20, 2, "XVB", 2.5, 3, 18.0, "Living").copy(breakingCapacityKa = 3.0)
+        val licht = k(16, 2, "XVB", 1.5, 3, 22.0, "Verlichting").copy(breakingCapacityKa = 3.0)
+        val oven = k(20, 2, "XVB", 2.5, 3, 12.0, "", dev(BlockType.OVEN, "Keuken")).copy(breakingCapacityKa = 3.0)
+        val bad = k(16, 2, "XVB", 2.5, 3, 16.0, "Badkamer").copy(breakingCapacityKa = 3.0, installMethod = "BUIS", bundled = 2)
+        val was = k(20, 2, "XVB", 2.5, 3, 10.0, "", dev(BlockType.WASMACHINE, "Badkamer")).copy(breakingCapacityKa = 3.0)
+        val root = Block.create(BlockType.AANSLUITING).copy(
+            label = "TELLER", ampere = 40, cableType = "EXVB", cableSection = 10.0,
+            children = listOf(
+                Block.create(BlockType.DIFFERENTIEEL).copy(label = "Hoofddifferentieel", ampere = 40, sensitivityMa = 300, rcdType = "A", children = listOf(
+                    keuken, living, licht, oven,
+                    Block.create(BlockType.DIFFERENTIEEL).copy(label = "Differentieel 30mA", ampere = 40, sensitivityMa = 30, rcdType = "A",
+                        children = listOf(bad, was)),
+                )),
+            ),
+        )
+        var p = Project(
+            name = "Woning met situatieschema", address = "Voorbeeldstraat 1, 9000 Gent", client = "Fictieve klant",
+            earthResistanceOhm = 22.0, ikMaxKa = 3.0, root = root,
+        )
+        p = Plans.addLevel(p, "Gelijkvloers")
+        val lvl = p.plan.levels.single().id
+        for ((name, w, h) in listOf(Triple("Keuken", 4.0, 3.5), Triple("Living", 6.0, 4.5), Triple("Hal", 2.0, 4.5), Triple("Badkamer", 3.0, 2.5))) {
+            p = Plans.addRoom(p, lvl, name, w, h).first
+        }
+        // the bedroom lies behind the kitchen, in a second row
+        val (withBed, bed) = Plans.addRoom(p, lvl, "Slaapkamer", 4.0, 3.5)
+        p = Plans.updateRoom(withBed, lvl, bed!!.copy(x = 0.0, y = 4.5))
+        fun put(circuit: Block, t: BlockType, x: Double, y: Double) { p = Plans.place(p, lvl, circuit.id, t, x, y).first }
+        // kitchen (0..4 × 0..3.5)
+        put(keuken, BlockType.STOPCONTACT, 0.4, 1.2); put(keuken, BlockType.STOPCONTACT, 1.6, 0.3); put(keuken, BlockType.STOPCONTACT, 3.0, 0.3)
+        put(keuken, BlockType.STOPCONTACT, 3.7, 2.4)
+        // living (4..10 × 0..4.5)
+        put(living, BlockType.STOPCONTACT, 4.4, 1.0); put(living, BlockType.STOPCONTACT, 7.0, 0.3); put(living, BlockType.STOPCONTACT, 9.6, 1.5)
+        put(living, BlockType.STOPCONTACT, 9.6, 3.8); put(living, BlockType.STOPCONTACT, 6.0, 4.2)
+        // slaapkamer (0..4 × 4.5..8)
+        put(living, BlockType.STOPCONTACT, 0.4, 5.5); put(living, BlockType.STOPCONTACT, 3.6, 7.5)
+        // lights: kitchen and living with a switch each, hall with two two-way switches
+        put(licht, BlockType.SCHAKELAAR, 3.7, 3.2); put(licht, BlockType.LICHTPUNT, 2.0, 1.75)
+        put(licht, BlockType.SCHAKELAAR, 4.3, 4.1); put(licht, BlockType.LICHTPUNT, 6.0, 2.25); put(licht, BlockType.LICHTPUNT, 8.5, 2.25)
+        put(licht, BlockType.WISSELSCHAKELAAR, 10.3, 4.2); put(licht, BlockType.LICHTPUNT, 11.0, 1.2); put(licht, BlockType.LICHTPUNT, 11.0, 3.2)
+        put(licht, BlockType.WISSELSCHAKELAAR, 11.7, 0.3)
+        put(licht, BlockType.SCHAKELAAR, 3.7, 5.0); put(licht, BlockType.LICHTPUNT, 2.0, 6.25)
+        // bathroom (12..15 × 0..2.5)
+        put(bad, BlockType.STOPCONTACT, 12.4, 2.2); put(bad, BlockType.LICHTPUNT, 13.5, 1.25)
+        p = p.copy(plan = p.plan.copy(levels = p.plan.levels.map { l ->
+            // the oven and the washing machine stand in their rooms too
+            l.copy(items = l.items + listOfNotNull(
+                p.root.walk().firstOrNull { it.type == BlockType.OVEN }?.let { PlanItem(blockId = it.id, x = 2.2, y = 3.1) },
+                p.root.walk().firstOrNull { it.type == BlockType.WASMACHINE }?.let { PlanItem(blockId = it.id, x = 14.5, y = 0.6) },
+            ))
+        }))
+        return p
+    }
 
     fun apartmentBuilding(): Project {
         val zolder = Block.create(BlockType.VERDEELBORD).copy(

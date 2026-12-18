@@ -48,6 +48,9 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import java.util.Locale
+import com.simpleelektrocad.app.Exporter
+import com.simpleelektrocad.core.calc.BoardSize
+import com.simpleelektrocad.core.report.Bom
 
 private const val EXAMPLE = """Ввод 40A.
 Кухня: 8 розеток, варочная панель, духовка, посудомойка, 3 светильника
@@ -185,8 +188,10 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Расчёт линий", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Ib — расчётный ток, In — автомат, Iz — допустимый ток кабеля, ΔU — падение напряжения от ввода " +
-                            "(лимит 3 % свет / 5 % прочее), Ik — минимальный ток КЗ в конце линии (Zнет = ${project.networkImpedanceOhm} Ом).",
+                        "Ib — расчётный ток, In — автомат, Iz — допустимый ток кабеля (Iz' — с поправками на прокладку), ΔU — падение напряжения от ввода " +
+                            "(лимит ${fmtNum(project.checks.dropLimitLightPct)} % свет / ${fmtNum(project.checks.dropLimitOtherPct)} % прочее, профиль ${project.checks.name}), " +
+                            "Ik — минимальный ток КЗ в конце линии (Zнет = ${project.networkImpedanceOhm} Ом), Ik,max — максимальный ток КЗ у автомата " +
+                            "(ввод ${fmtNum(project.effectiveIkMaxKa)} кА${if (project.ikMaxKa == null) ", принято" else ""}) против его Icn.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                     if (calcs.isEmpty()) Text("Нет линий.")
@@ -214,6 +219,35 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
             }
         }
 
+        // ---------------------------------------------------------- boards and materials
+        item {
+            val sizes = remember(project) { BoardSize.of(project) }
+            val bom = remember(project) { Bom.of(project) }
+            Card {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Щиты и материалы", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Модули DIN по 17,5 мм: автомат 1P+N = 1, УЗО 2P = 2, 3P/4P = 4. Резерв — по профилю проверки (${project.checks.spareModulesPct} %).",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    sizes.forEach { r ->
+                        Text(
+                            "${r.title}: ${r.modules} мод., с резервом ${r.withReserve} → " + r.rows.entries.joinToString(" или ") { (w, n) -> "$n ряд(а) по $w" },
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    HorizontalDividerCompat()
+                    bom.groupBy { it.group }.forEach { (g, lines) ->
+                        Text(g.ru, style = MaterialTheme.typography.labelLarge)
+                        lines.forEach { l -> Text("${l.qtyText} ${l.unit} — ${l.description}", style = MaterialTheme.typography.bodySmall) }
+                    }
+                    OutlinedButton(onClick = {
+                        runCatching { Exporter.share(ctx, Exporter.bomCsv(ctx, project), "text/csv") }
+                    }) { Text("Перечень материалов (CSV)") }
+                }
+            }
+        }
+
         // ---------------------------------------------------------- Claude review
         item {
             Card {
@@ -232,3 +266,6 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
         }
     }
 }
+
+@Composable
+private fun HorizontalDividerCompat() = androidx.compose.material3.HorizontalDivider()

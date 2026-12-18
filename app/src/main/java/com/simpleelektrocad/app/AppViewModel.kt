@@ -23,6 +23,9 @@ import com.simpleelektrocad.core.model.update
 import com.simpleelektrocad.core.calc.Calculations
 import com.simpleelektrocad.core.model.Examples
 import com.simpleelektrocad.core.model.Standards
+import com.simpleelektrocad.core.model.CheckProfile
+import com.simpleelektrocad.core.model.PlanRoom
+import com.simpleelektrocad.core.model.Plans
 import com.simpleelektrocad.core.rules.Finding
 import com.simpleelektrocad.core.rules.RuleEngine
 import kotlinx.coroutines.Dispatchers
@@ -79,7 +82,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) { runCatching { file.writeText(ProjectJson.encode(p)) } }
     }
 
-    private fun commit(p: Project) {
+    private fun commit(p0: Project) {
+        // plan items of blocks deleted in the tree disappear with them
+        val p = Plans.prune(p0)
         undoStack.addLast(_project.value)
         while (undoStack.size > 50) undoStack.removeFirst()
         _canUndo.value = true
@@ -212,7 +217,57 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (n != p) commit(n)
     }
 
-    fun autoFixAll() = editRoot { RuleEngine.autoFix(it, networkImpedanceOhm = _project.value.networkImpedanceOhm) }
+    fun autoFixAll() {
+        val p = _project.value
+        val n = p.mapRoots { RuleEngine.autoFix(p, it) }
+        if (n != p) commit(n)
+    }
+
+    // ------------------------------------------------------------------ check profile
+
+    fun setProfile(c: CheckProfile) {
+        val p = _project.value
+        val n = p.copy(checks = c.sanitized())
+        if (n != p) commit(n)
+    }
+
+    fun importProfile(text: String): Boolean = runCatching { setProfile(CheckProfile.fromJson(text)) }.isSuccess
+
+    fun exportProfile(): String = CheckProfile.toJson(_project.value.checks)
+
+    // ------------------------------------------------------------------ floor plan (situatieschema)
+
+    /** Adds a level and returns its id. */
+    fun addLevel(name: String): String {
+        val n = Plans.addLevel(_project.value, name)
+        commit(n)
+        return n.plan.levels.last().id
+    }
+
+    fun renameLevel(id: String, name: String) = commit(Plans.renameLevel(_project.value, id, name))
+
+    fun removeLevel(id: String) = commit(Plans.removeLevel(_project.value, id))
+
+    fun addRoom(levelId: String, name: String, w: Double, h: Double) {
+        val (n, room) = Plans.addRoom(_project.value, levelId, name, w, h)
+        if (room != null) commit(n)
+    }
+
+    fun updateRoom(levelId: String, room: PlanRoom) = commit(Plans.updateRoom(_project.value, levelId, room))
+
+    fun removeRoom(levelId: String, roomId: String) = commit(Plans.removeRoom(_project.value, levelId, roomId))
+
+    /** Places a device; returns false when it cannot be placed there (an intermediate switch without a two-way switch). */
+    fun placeItem(levelId: String, circuitId: String, type: BlockType, x: Double, y: Double): Boolean {
+        val (n, item) = Plans.place(_project.value, levelId, circuitId, type, x, y)
+        if (item == null) return false
+        commit(n)
+        return true
+    }
+
+    fun removeItem(levelId: String, itemId: String) = commit(Plans.removeItem(_project.value, levelId, itemId))
+
+    fun moveItem(levelId: String, itemId: String, x: Double, y: Double) = commit(Plans.moveItem(_project.value, levelId, itemId, x, y))
 
     // ------------------------------------------------------------------ AI: generation
 
@@ -278,6 +333,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     "\n\nПроверьте значения на схеме — их можно поправить касанием.",
             )
         }
+    }
+
+    /** Breaking capacity of a breaker: steps through "not given" and the standard values. */
+    fun cycleBreakingCapacity(id: String) = edit(id) { b ->
+        val list = listOf<Double?>(null) + Standards.standardBreakingCapacities
+        b.copy(breakingCapacityKa = list[(list.indexOf(b.breakingCapacityKa) + 1) % list.size])
     }
 
     fun reviewWithClaude(question: String) = withAssistant { a ->

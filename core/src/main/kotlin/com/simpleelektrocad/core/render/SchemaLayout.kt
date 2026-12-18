@@ -240,6 +240,17 @@ class SchemaLayout(
             shapes += Line(cx + 14, cy - 14, cx + 18, cy - 10)
             cy + 5
         }
+        BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR -> {
+            val cy = y + 30
+            shapes += Line(cx, y, cx, cy - 5)
+            shapes += Circle(cx, cy, 5f)
+            val strokes = if (b.type == BlockType.WISSELSCHAKELAAR) listOf(1f to -1f, -1f to 1f) else listOf(1f to -1f, -1f to 1f, 1f to 1f, -1f to -1f)
+            for ((dx, dy) in strokes) {
+                shapes += Line(cx + 3.5f * dx, cy + 3.5f * dy, cx + 14 * dx, cy + 14 * dy)
+                shapes += Line(cx + 14 * dx, cy + 14 * dy, cx + 14 * dx + 4 * dy, cy + 14 * dy - 4 * dx)
+            }
+            cy + 5
+        }
         else -> {
             shapes += Line(cx, y, cx, y + 16)
             shapes += Rect(cx - 17, y + 16, 34f, 24f)
