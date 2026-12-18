@@ -92,7 +92,8 @@ Android-приложение на Kotlin (Jetpack Compose) для сборки �
 | Модуль | Содержимое |
 |---|---|
 | `core/` | Чистый Kotlin/JVM: модель блоков, `RuleEngine` (AREI + автоисправления), `TextParser`, `SchemaGenerator`, `ClaudeAssistant` (Anthropic Java SDK), `Calculations` (ΔU, Zs, Ik, фазы), `BoardImport` (фото → дерево), `EplanLayout` / `SchemaLayout` + `SvgExporter`, `Examples`. Тесты. |
-| `app/` | Android-приложение (Compose, Material 3): экраны «Схема», «Блоки», «ИИ», экспорт PDF/SVG/JSON. |
+| `app/` | Android-приложение (Compose, Material 3): экраны «Схема», «План», «Щит», «Блоки», «ИИ», экспорт PDF/DXF/SVG/CSV/JSON. Платформенное — только `PlatformAndroid.kt`, `ShapeRenderer.kt`, `MainActivity.kt`. |
+| `desktop/` | Windows 10/11 (и Linux/macOS): Compose Desktop. Компилирует экраны, `AppViewModel` и ИИ из `app/` как есть; своё — только окно, Skia-рендер, диалоги файлов, настройки и PDF (OpenPDF). |
 
 ## ElektroCAD Nano (Gemini Nano на телефоне)
 
@@ -106,6 +107,16 @@ Android-приложение на Kotlin (Jetpack Compose) для сборки �
   на фото читает хуже Claude; результат всегда проходит проверку правил AREI и расчёт.
 - Запросы выполняются только пока приложение на экране.
 - Без Gemini Nano приложение работает как обычно: офлайн-сборка из текста, проверка, расчёты, план, экспорт.
+
+## Версия для Windows 10/11
+
+То же приложение на компьютере: те же вкладки, схема, план, щит, проверка AREI, расчёты, экспорт
+и ИИ через Claude (ключ API в «Настройки ИИ»). Масштаб — колесом мыши, сдвиг — перетаскиванием.
+Экспорт открывает окно «Сохранить как»; фото щита — «Открыть фото» (JPG/PNG). Проект и настройки
+хранятся в `%APPDATA%\SimpleElektroCAD`. Gemini Nano и камера есть только на телефоне.
+
+Установщик (MSI и setup.exe, Java внутри) собирает workflow **Windows app** на GitHub: при каждом пуше
+с изменениями — во вкладке Actions (артефакт *SimpleElektroCAD-Windows-…*), при релизе — прикрепляется к нему.
 
 ## Скачать APK
 
@@ -128,3 +139,11 @@ Android-приложение на Kotlin (Jetpack Compose) для сборки �
 ```
 
 Или откройте проект в Android Studio.
+
+Desktop (Android SDK не нужен):
+
+```bash
+./gradlew :desktop:run                     # запустить на этом компьютере
+./gradlew :desktop:test                    # PDF и отрисовка экрана щита
+./gradlew :desktop:packageMsi -PversionName=0.9.0   # установщик, только на Windows
+```

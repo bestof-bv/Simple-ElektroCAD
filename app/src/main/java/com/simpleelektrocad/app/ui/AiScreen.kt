@@ -38,17 +38,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.simpleelektrocad.app.AppViewModel
 import com.simpleelektrocad.core.rules.RuleEngine
 import com.simpleelektrocad.core.calc.Calculations
-import com.simpleelektrocad.app.Photos
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
+import com.simpleelektrocad.app.LocalPlatform
+import com.simpleelektrocad.app.Photo
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import java.util.Locale
-import com.simpleelektrocad.app.Exporter
+import com.simpleelektrocad.app.Exports.bomCsv
 import com.simpleelektrocad.core.calc.BoardSize
 import com.simpleelektrocad.core.report.Bom
 import com.simpleelektrocad.core.ai.DescSource
@@ -130,16 +126,10 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
     val summary = RuleEngine.summary(findings)
     val project by vm.project.collectAsStateWithLifecycle()
     val calcs by vm.calcs.collectAsStateWithLifecycle()
-    val ctx = LocalContext.current
+    val ui = LocalPlatform.current
     var hint by rememberSaveable { mutableStateOf("") }
     var asNewBoard by rememberSaveable { mutableStateOf(false) }
-    var pendingUri by remember { mutableStateOf<Uri?>(null) }
-    fun read(uri: Uri) = withAi { vm.readPhoto(uri, hint, asNewBoard) }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        val u = pendingUri
-        if (ok && u != null) read(u)
-    }
-    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) read(uri) }
+    fun read(photo: Photo) = withAi { vm.readPhoto(photo, hint, asNewBoard) }
 
     LazyColumn(
         Modifier.fillMaxWidth(),
@@ -231,12 +221,12 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
                         Text("Добавить как ещё один щит проекта (иначе заменить основной)", style = MaterialTheme.typography.bodySmall)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = {
-                            val u = Photos.newCaptureUri(ctx); pendingUri = u; camera.launch(u)
-                        }, enabled = !ai.busy) { Icon(Icons.Default.PhotoCamera, null); Text(" Камера") }
-                        OutlinedButton(onClick = {
-                            gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        }, enabled = !ai.busy) { Icon(Icons.Default.PhotoLibrary, null); Text(" Галерея") }
+                        ui.takePhoto?.let { take ->
+                            Button(onClick = { take(::read) }, enabled = !ai.busy) { Icon(Icons.Default.PhotoCamera, null); Text(" Камера") }
+                        }
+                        OutlinedButton(onClick = { ui.pickPhoto(::read) }, enabled = !ai.busy) {
+                            Icon(Icons.Default.PhotoLibrary, null); Text(if (ui.takePhoto == null) " Открыть фото" else " Галерея")
+                        }
                     }
                 }
             }
@@ -342,7 +332,7 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
                         lines.forEach { l -> Text("${l.qtyText} ${l.unit} — ${l.description}", style = MaterialTheme.typography.bodySmall) }
                     }
                     OutlinedButton(onClick = {
-                        runCatching { Exporter.share(ctx, Exporter.bomCsv(ctx, project), "text/csv") }
+                        runCatching { ui.bomCsv(project) }
                     }) { Text("Перечень материалов (CSV)") }
                 }
             }

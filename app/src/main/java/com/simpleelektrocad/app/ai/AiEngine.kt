@@ -1,7 +1,6 @@
 package com.simpleelektrocad.app.ai
 
-import android.content.Context
-import android.net.Uri
+import com.simpleelektrocad.app.Photo
 import com.simpleelektrocad.core.ai.CompactAi
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.rules.Finding
@@ -28,7 +27,7 @@ interface AiEngine {
     fun download(scope: CoroutineScope) {}
 
     suspend fun design(description: String): CompactAi.Design
-    suspend fun readPhoto(context: Context, uri: Uri, hint: String): CompactAi.PhotoResult
+    suspend fun readPhoto(photo: Photo, hint: String): CompactAi.PhotoResult
     suspend fun review(project: Project, findings: List<Finding>, question: String): String
 }
 

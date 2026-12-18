@@ -3,7 +3,6 @@ package com.simpleelektrocad.app.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -119,12 +118,10 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
             Modifier
                 .fillMaxSize()
                 .onSizeChanged { viewSize = it }
-                .pointerInput(Unit) {
-                    detectTransformGestures { centroid, pan, zoom, _ ->
+                .zoomAndPan { centroid, pan, zoom ->
                         val newScale = (scale * zoom).coerceIn(0.08f, 8f)
                         offset = (offset - centroid) * (newScale / scale) + centroid + pan
                         scale = newScale
-                    }
                 }
                 .pointerInput(drawing) {
                     detectTapGestures { p ->

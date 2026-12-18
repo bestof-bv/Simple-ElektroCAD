@@ -1,12 +1,8 @@
 package com.simpleelektrocad.app
 
-import android.app.Application
-import android.content.Context
-import android.net.Uri
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.simpleelektrocad.app.ai.AiEngine
-import com.simpleelektrocad.app.ai.Engines
 import com.simpleelektrocad.core.ai.DescLine
 import com.simpleelektrocad.core.ai.DescSource
 import com.simpleelektrocad.core.ai.Description
@@ -45,10 +41,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-class AppViewModel(app: Application) : AndroidViewModel(app) {
+/**
+ * @param dataDir where project.json lives
+ * @param newEngine Claude (main app, desktop) or Gemini Nano (Nano app); gets the API key supplier
+ */
+class AppViewModel(
+    dataDir: File,
+    private val prefs: Settings,
+    newEngine: (apiKey: () -> String) -> AiEngine,
+) : ViewModel() {
 
-    private val file = File(app.filesDir, "project.json")
-    private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val file = File(dataDir, "project.json")
 
     private val _project = MutableStateFlow(load())
     val project: StateFlow<Project> = _project.asStateFlow()
@@ -64,7 +67,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** true = EPLAN sheets, false = compact overview. */
     private val _eplan = MutableStateFlow(prefs.getBoolean("eplan", true))
     val eplan: StateFlow<Boolean> = _eplan.asStateFlow()
-    fun setEplan(v: Boolean) { _eplan.value = v; prefs.edit().putBoolean("eplan", v).apply() }
+    fun setEplan(v: Boolean) { _eplan.value = v; prefs.putBoolean("eplan", v) }
 
     private val _selected = MutableStateFlow<String?>(null)
     val selected: StateFlow<String?> = _selected.asStateFlow()
@@ -73,7 +76,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _canUndo = MutableStateFlow(false)
     val canUndo: StateFlow<Boolean> = _canUndo.asStateFlow()
 
-    private val _apiKey = MutableStateFlow(prefs.getString("anthropic_api_key", "") ?: "")
+    private val _apiKey = MutableStateFlow(prefs.getString("anthropic_api_key"))
     val apiKey: StateFlow<String> = _apiKey.asStateFlow()
 
     data class AiState(val busy: Boolean = false, val message: String = "", val isError: Boolean = false)
@@ -352,11 +355,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setApiKey(key: String) {
         _apiKey.value = key.trim()
-        prefs.edit().putString("anthropic_api_key", key.trim()).apply()
+        prefs.putString("anthropic_api_key", key.trim())
     }
 
     /** Claude (main app) or Gemini Nano (Nano app); chosen by the build flavor. */
-    val engine: AiEngine = Engines.create(getApplication()) { _apiKey.value }
+    val engine: AiEngine = newEngine { _apiKey.value }
 
     init { engine.refresh(viewModelScope) }
 
@@ -391,9 +394,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Photo of a distribution board or of a paper schema -> block tree, then error evaluation. */
     /** @param asNewBoard add the recognised board to the project instead of replacing the main board */
-    fun readPhoto(uri: Uri, hint: String, asNewBoard: Boolean = false) =
+    fun readPhoto(photo: Photo, hint: String, asNewBoard: Boolean = false) =
         withEngine("${engine.name} читает фото… (это может занять до минуты)") { a ->
-            val r = a.readPhoto(getApplication(), uri, hint)
+            val r = a.readPhoto(photo, hint)
             val cur = _project.value
             val p = if (asNewBoard) cur.copy(extraBoards = cur.extraBoards + NamedBoard(r.boardName.ifBlank { "BORD ${cur.extraBoards.size + 2}" }, r.root))
             else cur.copy(name = r.boardName.ifBlank { cur.name }, root = r.root)

@@ -1,10 +1,8 @@
 package com.simpleelektrocad.app.ui
 
-import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,7 +51,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
+import com.simpleelektrocad.app.LocalPlatform
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,7 +91,7 @@ private enum class Mode { SELECT, PLACE, MOVE }
  */
 @Composable
 fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
-    val ctx = LocalContext.current
+    val ui = LocalPlatform.current
     val project by vm.project.collectAsStateWithLifecycle()
     var levelId by rememberSaveable { mutableStateOf<String?>(null) }
     val level = Plans.level(project, levelId)
@@ -145,10 +143,10 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
         val (x, y) = sheet.toMetres(px, py)
         when (mode) {
             Mode.PLACE -> {
-                val c = circuit ?: run { Toast.makeText(ctx, "Сначала добавьте линию (automaat) в схему", Toast.LENGTH_SHORT).show(); return }
+                val c = circuit ?: run { ui.toast("Сначала добавьте линию (automaat) в схему"); return }
                 if (x < -0.5 || y < -0.5) return
                 if (!vm.placeItem(level.id, c.id, type, x, y)) {
-                    Toast.makeText(ctx, "Перекрёстный выключатель ставится после проходного в той же линии", Toast.LENGTH_LONG).show()
+                    ui.toast("Перекрёстный выключатель ставится после проходного в той же линии", long = true)
                 }
             }
             Mode.MOVE -> {
@@ -164,12 +162,10 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
             Modifier
                 .fillMaxSize()
                 .onSizeChanged { viewSize = it }
-                .pointerInput(Unit) {
-                    detectTransformGestures { centroid, pan, zoom, _ ->
+                .zoomAndPan { centroid, pan, zoom ->
                         val newScale = (scale * zoom).coerceIn(0.08f, 8f)
                         offset = (offset - centroid) * (newScale / scale) + centroid + pan
                         scale = newScale
-                    }
                 }
                 .pointerInput(drawing, mode, circuit, type) {
                     detectTapGestures { p -> onTap((p.x - offset.x) / scale, (p.y - offset.y) / scale) }

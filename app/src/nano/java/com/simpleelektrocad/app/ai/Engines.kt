@@ -1,8 +1,6 @@
 package com.simpleelektrocad.app.ai
 
 import android.app.Application
-import android.content.Context
-import android.net.Uri
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.common.GenAiException
@@ -12,7 +10,7 @@ import com.google.mlkit.genai.prompt.GenerativeModel
 import com.google.mlkit.genai.prompt.ImagePart
 import com.google.mlkit.genai.prompt.TextPart
 import com.google.mlkit.genai.prompt.generateContentRequest
-import com.simpleelektrocad.app.Photos
+import com.simpleelektrocad.app.Photo
 import com.simpleelektrocad.core.ai.CompactAi
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.rules.Finding
@@ -118,8 +116,8 @@ private class NanoEngine : AiEngine {
     override suspend fun design(description: String): CompactAi.Design =
         CompactAi.parseDesign(run(CompactAi.designPrompt(description)))
 
-    override suspend fun readPhoto(context: Context, uri: Uri, hint: String): CompactAi.PhotoResult {
-        val bmp = withContext(Dispatchers.IO) { Photos.toBitmap(context, uri, maxSide = 1024) }
+    override suspend fun readPhoto(photo: Photo, hint: String): CompactAi.PhotoResult {
+        val bmp = withContext(Dispatchers.IO) { photo.bitmap(maxSide = 1024) }
         return CompactAi.parsePhoto(run(CompactAi.photoPrompt(hint), bmp, temperature = 0.1f))
     }
 
