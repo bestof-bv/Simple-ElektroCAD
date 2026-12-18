@@ -11,6 +11,9 @@ import com.simpleelektrocad.core.model.Boards
 import com.simpleelektrocad.core.model.CheckProfile
 import com.simpleelektrocad.core.model.Examples
 import com.simpleelektrocad.core.model.Plans
+import com.simpleelektrocad.core.model.PlanOpening
+import com.simpleelektrocad.core.model.OpeningKind
+import com.simpleelektrocad.core.model.WallSide
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.model.Standards
 import com.simpleelektrocad.core.model.circuits
@@ -292,6 +295,34 @@ class PlanTest {
     }
 
     @Test
+    fun boardMarkAndOpenings() {
+        var (p, k) = base()
+        val lvl = p.plan.levels.single().id
+        val (p1, room) = Plans.addRoom(p, lvl, "Hal", 2.0, 4.0)
+        p = Plans.updateRoom(p1, lvl, room!!.copy(openings = listOf(
+            PlanOpening(side = WallSide.S, offset = 1.8, width = 0.9),          // too far: fitted into the wall
+            PlanOpening(kind = OpeningKind.WINDOW, side = WallSide.W, offset = 1.0, width = 1.0),
+        )))
+        val fitted = p.plan.levels.single().rooms.single().openings.first().fitted(p.plan.levels.single().rooms.single())
+        assertEquals(1.1, fitted.offset, 1e-9)
+        // the board of the circuit is placed once; placing it again moves it; removing it keeps the schema
+        p = Plans.place(p, lvl, k, BlockType.VERDEELBORD, 1.9, 1.0).first
+        p = Plans.place(p, lvl, k, BlockType.VERDEELBORD, 1.9, 2.0).first
+        val items = p.plan.levels.single().items
+        assertEquals(1, items.size)
+        assertEquals(p.root.id, items.single().blockId)
+        val before = p.root
+        p = Plans.removeItem(p, lvl, items.single().id)
+        assertEquals(before, p.root)
+        // a socket next to the window is not put into it: the sheet still draws, with the board in the legend
+        p = Plans.place(p, lvl, k, BlockType.STOPCONTACT, 0.2, 1.5).first
+        p = Plans.place(p, lvl, k, BlockType.VERDEELBORD, 1.9, 2.0).first
+        val (drawing, _) = PlanLayout().sheet(p, p.plan.levels.single(), null)
+        assertTrue(drawing.shapes.any { it is com.simpleelektrocad.core.render.Shape.Text && it.text == "Verdeelbord" })
+        assertEquals(p.plan, ProjectJson.decode(ProjectJson.encode(p)).plan)
+    }
+
+    @Test
     fun planSheetsAreDrawnAndSaved() {
         var (p, k) = base()
         val lvl = p.plan.levels.single().id
@@ -349,5 +380,10 @@ class ExampleWithPlanTest {
             java.io.File(dir, "plan_house_p${i + 1}.svg").writeText(com.simpleelektrocad.core.render.SvgExporter.toSvg(d))
         }
         java.io.File(dir, "plan_house.dxf").writeText(DxfExporter.toDxf(EplanLayout().layout(p)))
+        Examples.all.forEachIndexed { e, ex ->
+            EplanLayout().layout(ex.build()).forEachIndexed { i, d ->
+                java.io.File(dir, "ex${e + 1}_p${i + 1}.svg").writeText(com.simpleelektrocad.core.render.SvgExporter.toSvg(d))
+            }
+        }
     }
 }

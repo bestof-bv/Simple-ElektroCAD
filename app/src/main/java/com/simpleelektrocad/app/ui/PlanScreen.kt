@@ -216,7 +216,8 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                         if (circuits.isEmpty()) Text("В схеме нет линий (automaat): добавьте их на вкладке «Блоки».", style = MaterialTheme.typography.bodySmall)
                         else {
                             ChoiceField("Линия", circuits, circuit!!, { it.name }) { circuitId = it.id }
-                            ChoiceField("Аппарат", Plans.placeable, type, { "${it.ru} · ${it.nl}" }) { type = it }
+                            ChoiceField("Аппарат", Plans.placeable + BlockType.VERDEELBORD, type,
+                                { if (it == BlockType.VERDEELBORD) "Щит этой линии · verdeelbord" else "${it.ru} · ${it.nl}" }) { type = it }
                             Text("Коснитесь плана, чтобы поставить. Розетки и светильники одной комнаты объединяются в один блок схемы; свет вешается на последний выключатель комнаты.", style = MaterialTheme.typography.bodySmall)
                         }
                     }
@@ -257,9 +258,9 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
         val r = selRoom
         RoomDialog(
             room = r,
-            onSave = { name, x, y, w, h ->
-                if (r == null) vm.addRoom(level.id, name, w, h)
-                else vm.updateRoom(level.id, r.copy(name = name.ifBlank { r.name }, x = x, y = y, w = w, h = h))
+            onSave = { name, x, y, w, h, openings ->
+                if (r == null) vm.addRoom(level.id, name, w, h, openings)
+                else vm.updateRoom(level.id, r.copy(name = name.ifBlank { r.name }, x = x, y = y, w = w, h = h, openings = openings))
             },
             onDelete = r?.let { room -> { vm.removeRoom(level.id, room.id); selected = null } },
         ) { addingRoom = false }

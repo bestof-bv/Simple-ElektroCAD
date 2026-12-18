@@ -30,6 +30,11 @@ import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.model.Standards
 import com.simpleelektrocad.core.model.CheckProfile
 import com.simpleelektrocad.core.model.PlanRoom
+import com.simpleelektrocad.core.model.PlanOpening
+import com.simpleelektrocad.core.model.OpeningKind
+import com.simpleelektrocad.core.model.WallSide
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.foundation.layout.Row
 
 /** Edits the properties of one block; fields depend on the block type. */
@@ -307,18 +312,23 @@ fun ProfileDialog(
 
 /** A new room (size only) or an existing one (name, position and size, delete). */
 @Composable
-fun RoomDialog(room: PlanRoom?, onSave: (name: String, x: Double, y: Double, w: Double, h: Double) -> Unit, onDelete: (() -> Unit)?, onDismiss: () -> Unit) {
+fun RoomDialog(room: PlanRoom?, onSave: (name: String, x: Double, y: Double, w: Double, h: Double, openings: List<PlanOpening>) -> Unit, onDelete: (() -> Unit)?, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(room?.name ?: "") }
     var x by remember { mutableStateOf(room?.let { fmtNum(it.x) } ?: "") }
     var y by remember { mutableStateOf(room?.let { fmtNum(it.y) } ?: "") }
     var w by remember { mutableStateOf(room?.let { fmtNum(it.w) } ?: "4") }
     var h by remember { mutableStateOf(room?.let { fmtNum(it.h) } ?: "3") }
+    var openings by remember { mutableStateOf(room?.openings ?: emptyList()) }
+    // texts of the offset / width fields per opening id, so a half-typed number is not lost
+    val offsetText = remember { mutableStateMapOf<String, String>() }
+    val widthText = remember { mutableStateMapOf<String, String>() }
     fun d(s: String) = s.replace(',', '.').toDoubleOrNull()
     @Composable
-    fun num(value: String, label: String, set: (String) -> Unit) = OutlinedTextField(
+    fun num(value: String, label: String, modifier: Modifier = Modifier.fillMaxWidth(), set: (String) -> Unit) = OutlinedTextField(
         value, set, label = { Text(label) }, singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = modifier,
     )
+    fun change(id: String, f: (PlanOpening) -> PlanOpening) { openings = openings.map { if (it.id == id) f(it) else it } }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (room == null) "Новая комната" else "Комната") },
@@ -332,6 +342,35 @@ fun RoomDialog(room: PlanRoom?, onSave: (name: String, x: Double, y: Double, w: 
                     num(x, "X от левого края, м") { x = it }
                     num(y, "Y от верхнего края, м") { y = it }
                 }
+                Text("Двери и окна", style = MaterialTheme.typography.titleSmall)
+                Text("Отступ — от левого конца стены (верхняя/нижняя) или от верхнего (левая/правая). Дверь открывается внутрь комнаты.",
+                    style = MaterialTheme.typography.bodySmall)
+                for (o in openings) {
+                    androidx.compose.material3.OutlinedCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ChoiceField("Тип", OpeningKind.entries.toList(), o.kind, { "${it.ru} · ${it.nl}" }) { k -> change(o.id) { it.copy(kind = k) } }
+                            ChoiceField("Стена", WallSide.entries.toList(), o.side, { "${it.ru} · ${it.nl}" }) { sd -> change(o.id) { it.copy(side = sd) } }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                num(offsetText[o.id] ?: fmtNum(o.offset), "Отступ, м", Modifier.weight(1f)) { t ->
+                                    offsetText[o.id] = t; d(t)?.let { v -> change(o.id) { it.copy(offset = v) } }
+                                }
+                                num(widthText[o.id] ?: fmtNum(o.width), "Ширина, м", Modifier.weight(1f)) { t ->
+                                    widthText[o.id] = t; d(t)?.let { v -> change(o.id) { it.copy(width = v) } }
+                                }
+                            }
+                            Row {
+                                if (o.kind == OpeningKind.DOOR) TextButton(onClick = { change(o.id) { it.copy(flip = !it.flip) } }) {
+                                    Text(if (o.flip) "Петли: в конце ↔" else "Петли: в начале ↔")
+                                }
+                                TextButton(onClick = { openings = openings.filter { it.id != o.id } }) { Text("Удалить") }
+                            }
+                        }
+                    }
+                }
+                Row {
+                    TextButton(onClick = { openings = openings + PlanOpening(kind = OpeningKind.DOOR) }) { Text("+ Дверь") }
+                    TextButton(onClick = { openings = openings + PlanOpening(kind = OpeningKind.WINDOW, side = WallSide.N, width = 1.2) }) { Text("+ Окно") }
+                }
                 if (onDelete != null) TextButton(onClick = { onDelete(); onDismiss() }) { Text("Удалить комнату") }
             }
         },
@@ -339,7 +378,9 @@ fun RoomDialog(room: PlanRoom?, onSave: (name: String, x: Double, y: Double, w: 
             TextButton(onClick = {
                 val ww = d(w); val hh = d(h)
                 if (ww != null && hh != null && ww > 0 && hh > 0) {
-                    onSave(name.trim(), d(x) ?: room?.x ?: 0.0, d(y) ?: room?.y ?: 0.0, ww, hh); onDismiss()
+                    val rx = d(x) ?: room?.x ?: 0.0; val ry = d(y) ?: room?.y ?: 0.0
+                    val box = PlanRoom(name = name, x = rx, y = ry, w = ww, h = hh)
+                    onSave(name.trim(), rx, ry, ww, hh, openings.map { it.fitted(box) }); onDismiss()
                 }
             }) { Text("Сохранить") }
         },

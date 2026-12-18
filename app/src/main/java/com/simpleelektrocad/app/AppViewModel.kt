@@ -25,6 +25,7 @@ import com.simpleelektrocad.core.model.Examples
 import com.simpleelektrocad.core.model.Standards
 import com.simpleelektrocad.core.model.CheckProfile
 import com.simpleelektrocad.core.model.PlanRoom
+import com.simpleelektrocad.core.model.PlanOpening
 import com.simpleelektrocad.core.model.Plans
 import com.simpleelektrocad.core.rules.Finding
 import com.simpleelektrocad.core.rules.RuleEngine
@@ -248,9 +249,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun removeLevel(id: String) = commit(Plans.removeLevel(_project.value, id))
 
-    fun addRoom(levelId: String, name: String, w: Double, h: Double) {
+    fun addRoom(levelId: String, name: String, w: Double, h: Double, openings: List<PlanOpening> = emptyList()) {
         val (n, room) = Plans.addRoom(_project.value, levelId, name, w, h)
-        if (room != null) commit(n)
+        if (room != null) commit(if (openings.isEmpty()) n else Plans.updateRoom(n, levelId, room.copy(openings = openings.map { it.fitted(room) })))
     }
 
     fun updateRoom(levelId: String, room: PlanRoom) = commit(Plans.updateRoom(_project.value, levelId, room))

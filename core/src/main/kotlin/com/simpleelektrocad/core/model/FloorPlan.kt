@@ -26,8 +26,39 @@ data class PlanRoom(
     val y: Double,
     val w: Double,
     val h: Double,
+    /** Doors and windows in the walls of the room. */
+    val openings: List<PlanOpening> = emptyList(),
 ) {
     fun contains(px: Double, py: Double) = px >= x && px <= x + w && py >= y && py <= y + h
+
+    /** Length of the wall on [side]. */
+    fun wallLength(side: WallSide) = if (side == WallSide.N || side == WallSide.S) w else h
+}
+
+/** Wall of a rectangular room: top (N), right (E), bottom (S), left (W) as drawn on the sheet. */
+enum class WallSide(val nl: String, val ru: String) { N("boven", "верхняя"), E("rechts", "правая"), S("onder", "нижняя"), W("links", "левая") }
+
+enum class OpeningKind(val nl: String, val ru: String) { DOOR("deur", "дверь"), WINDOW("raam", "окно") }
+
+/**
+ * A door or window in a wall of a room: [offset] metres from the left (top/bottom walls) or top (side walls)
+ * end of the wall, [width] metres wide. A door opens into the room; [flip] puts its hinge on the other side.
+ */
+@Serializable
+data class PlanOpening(
+    val id: String = newId(),
+    val kind: OpeningKind = OpeningKind.DOOR,
+    val side: WallSide = WallSide.S,
+    val offset: Double = 0.5,
+    val width: Double = 0.9,
+    val flip: Boolean = false,
+) {
+    /** The opening kept inside its wall of [room]. */
+    fun fitted(room: PlanRoom): PlanOpening {
+        val len = room.wallLength(side)
+        val ww = width.coerceIn(0.3, maxOf(0.3, len))
+        return copy(width = ww, offset = offset.coerceIn(0.0, maxOf(0.0, len - ww)))
+    }
 }
 
 /** One physical device on the plan; [blockId] is its block in the schema (a block with count n has up to n items). */
@@ -87,6 +118,15 @@ object Plans {
 
     fun roomAt(level: PlanLevel, x: Double, y: Double): PlanRoom? = level.rooms.lastOrNull { it.contains(x, y) }
 
+    /** Board (sub-board or the supply of a root) that feeds [circuitId]: what a "verdeelbord" item on the plan shows. */
+    fun boardOf(p: Project, circuitId: String): Block? {
+        val root = p.rootOf(circuitId) ?: return null
+        return root.ancestorsOf(circuitId).lastOrNull { it.type == BlockType.VERDEELBORD } ?: root
+    }
+
+    /** True for an item that shows a board rather than a device. */
+    fun isBoard(b: Block) = b.type == BlockType.VERDEELBORD || b.type == BlockType.AANSLUITING
+
     /** Number of plan items that show block [blockId], on all levels. */
     fun placedCount(p: Project, blockId: String): Int = p.plan.levels.sumOf { l -> l.items.count { it.blockId == blockId } }
 
@@ -117,6 +157,13 @@ object Plans {
         val lvl = level(p, levelId) ?: return p to null
         val root = p.rootOf(circuitId) ?: return p to null
         val circuit = root.find(circuitId)?.takeIf { it.type == BlockType.AUTOMAAT } ?: return p to null
+        if (type == BlockType.VERDEELBORD) {
+            // the board of this circuit: one mark per board in the whole project, placing it again moves it
+            val board = boardOf(p, circuitId) ?: return p to null
+            val item = PlanItem(blockId = board.id, x = x, y = y)
+            val cleared = p.copy(plan = p.plan.copy(levels = p.plan.levels.map { l -> l.copy(items = l.items.filter { it.blockId != board.id }) }))
+            return cleared.withLevel(lvl.id) { it.copy(items = it.items + item) } to item
+        }
         val room = roomAt(lvl, x, y)?.name ?: ""
         val local = circuit.localDescendants().toList()
 
@@ -175,6 +222,7 @@ object Plans {
         val item = lvl.items.firstOrNull { it.id == itemId } ?: return p
         val n = p.withLevel(lvl.id) { l -> l.copy(items = l.items.filter { it.id != itemId }) }
         val block = n.findBlock(item.blockId) ?: return n
+        if (isBoard(block)) return n
         return if (block.count > 1) n.mapRoots { it.update(block.id) { b -> b.copy(count = b.count - 1) } }
         else n.mapRoots { r -> removeKeepingChildren(r, block.id) }
     }
@@ -199,7 +247,7 @@ object Plans {
         var n = p.withLevel(lvl.id) { l -> l.copy(items = l.items.map { if (it.id == itemId) it.copy(x = x, y = y) else it }) }
         val room = roomAt(lvl, x, y)?.name ?: return n
         val block = n.findBlock(item.blockId) ?: return n
-        if (block.count == 1 && block.room != room) n = n.mapRoots { it.update(block.id) { b -> b.copy(room = room) } }
+        if (!isBoard(block) && block.count == 1 && block.room != room) n = n.mapRoots { it.update(block.id) { b -> b.copy(room = room) } }
         return n
     }
 

@@ -59,22 +59,39 @@ object Examples {
         }
         // the bedroom lies behind the kitchen, in a second row
         val (withBed, bed) = Plans.addRoom(p, lvl, "Slaapkamer", 4.0, 3.5)
-        p = Plans.updateRoom(withBed, lvl, bed!!.copy(x = 0.0, y = 4.5))
+        p = Plans.updateRoom(withBed, lvl, bed!!.copy(x = 0.0, y = 3.5))
+        // doors and windows
+        fun open(room: String, vararg o: PlanOpening) {
+            val r = p.plan.levels.single().rooms.first { it.name == room }
+            p = Plans.updateRoom(p, lvl, r.copy(openings = r.openings + o))
+        }
+        open("Keuken", PlanOpening(kind = OpeningKind.WINDOW, side = WallSide.N, offset = 1.2, width = 1.6),
+            PlanOpening(side = WallSide.E, offset = 1.6, width = 0.9))
+        open("Living", PlanOpening(kind = OpeningKind.WINDOW, side = WallSide.N, offset = 1.6, width = 2.4),
+            PlanOpening(kind = OpeningKind.WINDOW, side = WallSide.S, offset = 2.5, width = 2.4))
+        open("Hal", PlanOpening(side = WallSide.S, offset = 0.9, width = 0.9),
+            PlanOpening(side = WallSide.W, offset = 1.6, width = 0.9))
+        open("Badkamer", PlanOpening(side = WallSide.W, offset = 0.9, width = 0.8),
+            PlanOpening(kind = OpeningKind.WINDOW, side = WallSide.E, offset = 0.8, width = 0.9))
+        open("Slaapkamer", PlanOpening(side = WallSide.E, offset = 0.1, width = 0.8),
+            PlanOpening(kind = OpeningKind.WINDOW, side = WallSide.W, offset = 1.0, width = 1.4))
         fun put(circuit: Block, t: BlockType, x: Double, y: Double) { p = Plans.place(p, lvl, circuit.id, t, x, y).first }
         // kitchen (0..4 × 0..3.5)
         put(keuken, BlockType.STOPCONTACT, 0.4, 1.2); put(keuken, BlockType.STOPCONTACT, 1.6, 0.3); put(keuken, BlockType.STOPCONTACT, 3.0, 0.3)
-        put(keuken, BlockType.STOPCONTACT, 3.7, 2.4)
+        put(keuken, BlockType.STOPCONTACT, 3.2, 3.3)
         // living (4..10 × 0..4.5)
         put(living, BlockType.STOPCONTACT, 4.4, 1.0); put(living, BlockType.STOPCONTACT, 7.0, 0.3); put(living, BlockType.STOPCONTACT, 9.6, 1.5)
         put(living, BlockType.STOPCONTACT, 9.6, 3.8); put(living, BlockType.STOPCONTACT, 6.0, 4.2)
-        // slaapkamer (0..4 × 4.5..8)
-        put(living, BlockType.STOPCONTACT, 0.4, 5.5); put(living, BlockType.STOPCONTACT, 3.6, 7.5)
+        // slaapkamer (0..4 × 3.5..7)
+        put(living, BlockType.STOPCONTACT, 0.4, 6.4); put(living, BlockType.STOPCONTACT, 3.6, 6.7)
         // lights: kitchen and living with a switch each, hall with two two-way switches
         put(licht, BlockType.SCHAKELAAR, 3.7, 3.2); put(licht, BlockType.LICHTPUNT, 2.0, 1.75)
-        put(licht, BlockType.SCHAKELAAR, 4.3, 4.1); put(licht, BlockType.LICHTPUNT, 6.0, 2.25); put(licht, BlockType.LICHTPUNT, 8.5, 2.25)
-        put(licht, BlockType.WISSELSCHAKELAAR, 10.3, 4.2); put(licht, BlockType.LICHTPUNT, 11.0, 1.2); put(licht, BlockType.LICHTPUNT, 11.0, 3.2)
+        put(licht, BlockType.SCHAKELAAR, 4.6, 4.3); put(licht, BlockType.LICHTPUNT, 6.0, 2.25); put(licht, BlockType.LICHTPUNT, 8.5, 2.25)
+        put(licht, BlockType.WISSELSCHAKELAAR, 10.2, 4.3); put(licht, BlockType.LICHTPUNT, 11.0, 1.2); put(licht, BlockType.LICHTPUNT, 11.0, 3.2)
         put(licht, BlockType.WISSELSCHAKELAAR, 11.7, 0.3)
-        put(licht, BlockType.SCHAKELAAR, 3.7, 5.0); put(licht, BlockType.LICHTPUNT, 2.0, 6.25)
+        put(licht, BlockType.SCHAKELAAR, 3.7, 5.0); put(licht, BlockType.LICHTPUNT, 2.0, 5.25)
+        // the board hangs in the hall
+        put(licht, BlockType.VERDEELBORD, 11.9, 3.4)
         // bathroom (12..15 × 0..2.5)
         put(bad, BlockType.STOPCONTACT, 12.4, 2.2); put(bad, BlockType.LICHTPUNT, 13.5, 1.25)
         p = p.copy(plan = p.plan.copy(levels = p.plan.levels.map { l ->

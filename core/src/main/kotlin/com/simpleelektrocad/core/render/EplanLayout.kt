@@ -63,6 +63,8 @@ class EplanLayout {
     private class Page(val board: Block, val title: String, val kind: String = "Eendraadschema", val info: String = "") {
         val shapes = mutableListOf<Shape>()
         val hits = mutableListOf<HitBox>()
+        /** Shapes before this index (sheet title) stay where they are when the content is centred. */
+        var fixed = 0
     }
 
     private val pages = mutableListOf<Page>()
@@ -81,6 +83,7 @@ class EplanLayout {
         run()
         boardPage = pages.withIndex().groupBy { it.value.board.id }.mapValues { it.value.first().index + 1 }
         run()
+        pages.forEach(::centre)
         if (extras) extraPages()
         val total = pages.size
         return pages.mapIndexed { i, p ->
@@ -164,8 +167,27 @@ class EplanLayout {
             val from = feeder?.let { f -> "Gevoed vanuit ${tags[f.id] ?: ""} ${names[f.id] ?: ""} — ${f.cableDescription() ?: ""} — blad /${feederPage(feeder)}" }
             if (from != null) p.shapes += Text(areaR, areaT - 14, from, 9f, anchor = Anchor.END, color = Color.MUTED)
         }
+        p.fixed = p.shapes.size
         pages += p
         return p
+    }
+
+    /**
+     * Moves the content of a schema sheet up so it sits in the middle of the drawing area instead of on the
+     * title block (a sheet with few circuits or a continuation sheet would otherwise hang at the bottom).
+     */
+    private fun centre(p: Page) {
+        val content = p.shapes.drop(p.fixed)
+        if (content.isEmpty()) return
+        val top = content.minOf { it.yRange().first }
+        val bottom = content.maxOf { it.yRange().second }
+        val dy = minOf(0f, (areaT + 10f + areaB - top - bottom) / 2f).coerceAtLeast(areaT + 10f - top).coerceAtMost(0f)
+        if (dy > -1f) return
+        val moved = content.map { it.translate(0f, dy) }
+        while (p.shapes.size > p.fixed) p.shapes.removeAt(p.shapes.size - 1)
+        p.shapes += moved
+        val hits = p.hits.map { it.copy(y = it.y + dy) }
+        p.hits.clear(); p.hits += hits
     }
 
     /** Height of the vertical incoming stack below the main bus: supply + main switch + RCDs. */
@@ -209,7 +231,8 @@ class EplanLayout {
                 val h = if (row.isEmpty()) 72f else maxOf(row.maxOf { circuitHeight(it) }, if (ri == 0) 100f else 60f) + 10f
                 val below = if (vertical && ri == 0) stackHeight(band) + 4f else 10f
                 if (bottom - below - h < areaT && bottom < areaB - 20f) {
-                    page = newPage(board); bottom = areaB
+                    // a bus fed from another sheet needs room below it for the "van …" reference
+                    page = newPage(board); bottom = areaB - if (ri == 0 && band.parent != null) 44f else 0f
                 }
                 val busY = bottom - below
                 if (ri == 0) {

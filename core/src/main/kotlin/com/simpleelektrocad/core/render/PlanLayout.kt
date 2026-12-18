@@ -1,10 +1,15 @@
 package com.simpleelektrocad.core.render
 
+import com.simpleelektrocad.core.model.Block
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.Numbering
+import com.simpleelektrocad.core.model.OpeningKind
 import com.simpleelektrocad.core.model.PlanItem
 import com.simpleelektrocad.core.model.PlanLevel
+import com.simpleelektrocad.core.model.PlanRoom
+import com.simpleelektrocad.core.model.Plans
 import com.simpleelektrocad.core.model.Project
+import com.simpleelektrocad.core.model.WallSide
 import com.simpleelektrocad.core.model.ancestorsOf
 import com.simpleelektrocad.core.render.Shape.Anchor
 import com.simpleelektrocad.core.render.Shape.Circle
@@ -15,13 +20,16 @@ import com.simpleelektrocad.core.render.Shape.Rect
 import com.simpleelektrocad.core.render.Shape.Text
 import java.util.Locale
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Situatieschema of one level: the rooms to scale, every placed device with its installation-plan symbol
- * (IEC 60617-11) and its reference in the eendraadschema (circuit letter and number, "A.3"), a legend
- * and a scale bar. The scale is the largest of the usual ones (1:50 … 1:500) at which the level fits.
+ * Situatieschema of one level, drawn like an installer's plan: the rooms to scale with outer and inner walls,
+ * doors with their swing and windows, dimension chains, every placed device with its installation-plan
+ * symbol (IEC 60617-11) against its wall and its reference in the eendraadschema ("A.3"), and on the right
+ * an overview of the points per circuit, the legend and remarks. The scale is the largest of the usual ones
+ * (1:50 … 1:500) at which the level fits.
  */
 class PlanLayout {
     /** Result: the shapes of the drawing area and how plan metres map to sheet points. */
@@ -43,10 +51,20 @@ class PlanLayout {
         /** Usual drawing scales, most detailed first. */
         val ratios = listOf(50, 75, 100, 150, 200, 250, 300, 500)
         private const val PT_PER_M_AT_1_1 = 72f / 0.0254f
-        private const val LEGEND_W = 190f
+        private const val PANEL_W = 300f
+        /** Room around the plan for the dimension chains. */
+        private const val DIM = 40f
+        /** Stroke of outer and inner walls, in sheet points. */
+        const val OUTER_WALL = 4.6f
+        const val INNER_WALL = 2.6f
 
         const val ROOM_PREFIX = "room:"
         const val ITEM_PREFIX = "item:"
+
+        /** Devices drawn against the nearest wall of their room. */
+        private val wallMounted = setOf(
+            BlockType.STOPCONTACT, BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR,
+        )
 
         /** Draws the plan symbol of [type] centred at (x, y). */
         fun symbol(type: BlockType, x: Float, y: Float, out: MutableList<Shape>, color: Color = Color.INK) {
@@ -87,13 +105,59 @@ class PlanLayout {
                     out += Rect(x - 8f, y - 6f, 16f, 12f, 1.3f)
                     out += Line(x - 8f, y + 6f, x + 8f, y - 6f, 1f)
                 }
+                BlockType.VERDEELBORD, BlockType.AANSLUITING -> boardSymbol(x, y, true, out)
                 else -> {
                     out += Rect(x - 10f, y - 6.5f, 20f, 13f, 1.3f)
                     out += Text(x, y + 3f, type.short, 7f, bold = true, anchor = Anchor.MIDDLE, color = color)
                 }
             }
         }
+
+        /** Distribution board: a hatched rectangle along a wall. */
+        private fun boardSymbol(x: Float, y: Float, horizontal: Boolean, out: MutableList<Shape>) {
+            val w = if (horizontal) 30f else 10f
+            val h = if (horizontal) 10f else 30f
+            out += Rect(x - w / 2, y - h / 2, w, h, 1.3f)
+            var t = -h
+            while (t < w) {
+                // 45° hatch clipped to the rectangle
+                val x1 = maxOf(0f, t); val y1 = x1 - t
+                val x2 = minOf(w, t + h); val y2 = x2 - t
+                if (x2 > x1) out += Line(x - w / 2 + x1, y + h / 2 - y1, x - w / 2 + x2, y + h / 2 - y2, 0.6f)
+                t += 4f
+            }
+        }
+
+        /** Rotates a shape by [quarter] × 90° (clockwise on the sheet) around (cx, cy); text keeps reading left to right. */
+        private fun Shape.turn(quarter: Int, cx: Float, cy: Float): Shape {
+            val q = ((quarter % 4) + 4) % 4
+            if (q == 0) return this
+            fun r(x: Float, y: Float): Pair<Float, Float> {
+                val dx = x - cx; val dy = y - cy
+                return when (q) { 1 -> cx - dy to cy + dx; 2 -> cx - dx to cy - dy; else -> cx + dy to cy - dx }
+            }
+            return when (this) {
+                is Line -> { val (a, b) = r(x1, y1); val (c, d) = r(x2, y2); copy(x1 = a, y1 = b, x2 = c, y2 = d) }
+                is Polyline -> copy(points = points.map { (x, y) -> r(x, y) })
+                is Circle -> { val (a, b) = r(cx, cy); copy(cx = a, cy = b) }
+                is Rect -> {
+                    val (a, b) = r(x, y); val (c, d) = r(x + w, y + h)
+                    copy(x = minOf(a, c), y = minOf(b, d), w = abs(c - a), h = abs(d - b))
+                }
+                is Text -> { val (a, b) = r(x, y); copy(x = a, y = b) }
+            }
+        }
+
+        private fun m(v: Double) = String.format(Locale.ROOT, "%.2f", v).trimEnd('0').trimEnd('.').replace('.', ',')
     }
+
+    /** A straight piece of wall in plan metres: horizontal at y = [c] from [a] to [b], or vertical at x = [c]. */
+    private data class Wall(val horizontal: Boolean, val c: Double, val a: Double, val b: Double, val outer: Boolean,
+                            val cutA: Boolean = false, val cutB: Boolean = false)
+
+    /** Where an item is drawn: sheet position, quarter turns of its symbol and the inward normal of its wall. */
+    private class Placed(val item: PlanItem, val block: Block, val x: Float, val y: Float, val quarter: Int,
+                         val nx: Float, val ny: Float, val onWall: Boolean)
 
     /**
      * @param area drawing area (left, top, right, bottom) in sheet points
@@ -112,41 +176,250 @@ class PlanLayout {
         val (aL, aT, aR, aB) = area
         val shapes = mutableListOf<Shape>()
         val hits = mutableListOf<HitBox>()
-        val planR = aR - LEGEND_W - 16f
-        val planT = aT + 6f
-        val planB = aB - 34f
+        val planL = aL + DIM
+        val planR = aR - PANEL_W - 16f - DIM
+        val planT = aT + 6f + DIM
+        val planB = aB - 26f - DIM
 
-        // extents of rooms and items, at least 10 × 6 m
+        // extents of rooms and items
         val xs = level.rooms.flatMap { listOf(it.x, it.x + it.w) } + level.items.map { it.x }
         val ys = level.rooms.flatMap { listOf(it.y, it.y + it.h) } + level.items.map { it.y }
-        val minX = minOf(0.0, xs.minOrNull() ?: 0.0); val minY = minOf(0.0, ys.minOrNull() ?: 0.0)
-        val bw = maxOf(10.0, (xs.maxOrNull() ?: 0.0) - minX) + 1.0
-        val bh = maxOf(6.0, (ys.maxOrNull() ?: 0.0) - minY) + 1.0
-        val availW = planR - aL; val availH = planB - planT
+        val minX = xs.minOrNull() ?: 0.0; val minY = ys.minOrNull() ?: 0.0
+        val bw = maxOf(4.0, (xs.maxOrNull() ?: 10.0) - minX) + 0.4
+        val bh = maxOf(3.0, (ys.maxOrNull() ?: 6.0) - minY) + 0.4
+        val availW = planR - planL; val availH = planB - planT
         val ratio = ratios.firstOrNull { r -> bw * PT_PER_M_AT_1_1 / r <= availW && bh * PT_PER_M_AT_1_1 / r <= availH }
         val scale = if (ratio != null) PT_PER_M_AT_1_1 / ratio else minOf(availW / bw, availH / bh).toFloat()
-        val ox = aL + 0.5f * scale - (minX * scale).toFloat()
-        val oy = planT + 0.5f * scale - (minY * scale).toFloat()
+        // centre the level in the space left of the panel
+        val ox = planL + ((availW - bw * scale) / 2).toFloat() + 0.2f * scale - (minX * scale).toFloat()
+        val oy = planT + ((availH - bh * scale) / 2).toFloat() + 0.2f * scale - (minY * scale).toFloat()
         fun sx(x: Double) = (ox + x * scale).toFloat()
         fun sy(y: Double) = (oy + y * scale).toFloat()
-        fun m(v: Double) = String.format(Locale.ROOT, "%.2f", v).trimEnd('0').trimEnd('.').replace('.', ',')
 
         shapes += Text(aL + 6, aT - 14, "SITUATIESCHEMA — ${level.name.uppercase()}", 14f, bold = true, underline = true)
 
-        // rooms
+        val boxes = mutableListOf<FloatArray>() // occupied boxes (x, y, w, h): symbols, labels, door swings
+        drawWalls(level, scale, ::sx, ::sy, shapes, boxes)
         for (r in level.rooms) {
-            val x = sx(r.x); val y = sy(r.y); val w = (r.w * scale).toFloat(); val h = (r.h * scale).toFloat()
-            val sel = selected == ROOM_PREFIX + r.id
-            shapes += Rect(x, y, w, h, 2.4f, if (sel) Color.ACCENT else Color.INK)
-            shapes += Text(x + 5f, y + 13f, r.name, 9.5f, bold = true, color = if (sel) Color.ACCENT else Color.INK)
-            shapes += Text(x + 5f, y + 24f, "${m(r.w)} × ${m(r.h)} m", 7f, color = Color.MUTED)
-            if (roomHits) hits += HitBox(ROOM_PREFIX + r.id, x, y, w, h)
+            if (selected == ROOM_PREFIX + r.id) {
+                shapes += Rect(sx(r.x) + 4f, sy(r.y) + 4f, (r.w * scale).toFloat() - 8f, (r.h * scale).toFloat() - 8f, 1.6f, Color.ACCENT)
+            }
+            if (roomHits) hits += HitBox(ROOM_PREFIX + r.id, sx(r.x), sy(r.y), (r.w * scale).toFloat(), (r.h * scale).toFloat())
         }
         if (level.rooms.isEmpty()) {
-            shapes += Text((aL + planR) / 2, (planT + planB) / 2, "Nog geen kamers — voeg kamers toe", 11f, anchor = Anchor.MIDDLE, color = Color.MUTED)
+            shapes += Text((planL + planR) / 2, (planT + planB) / 2, "Nog geen kamers — voeg kamers toe", 11f, anchor = Anchor.MIDDLE, color = Color.MUTED)
         }
+        dimensions(level, ::sx, ::sy, shapes)
 
         // devices with their reference in the schema
+        val names = references(project)
+        val placed = level.items.mapNotNull { item ->
+            val block = project.findBlock(item.blockId) ?: return@mapNotNull null
+            place(level, item, block, scale, ::sx, ::sy)
+        }
+        for (pl in placed) boxes += floatArrayOf(pl.x - 9f, pl.y - 9f, 18f, 18f)
+        for (pl in placed) {
+            val type = pl.block.type
+            val sym = mutableListOf<Shape>()
+            if (Plans.isBoard(pl.block)) boardSymbol(pl.x, pl.y, pl.ny != 0f || !pl.onWall, sym)
+            else symbol(type, pl.x, pl.y, sym)
+            shapes += if (type in wallMounted) sym.map { it.turn(pl.quarter, pl.x, pl.y) } else sym
+            val sel = selected != null && (selected == pl.item.blockId || selected == ITEM_PREFIX + pl.item.id)
+            if (sel) shapes += Rect(pl.x - 13f, pl.y - 13f, 26f, 26f, 1.6f, Color.ACCENT)
+            hits += HitBox(itemHitId(pl.item), pl.x - 13f, pl.y - 13f, 26f, 26f)
+            val label = if (Plans.isBoard(pl.block)) boardName(project, pl.block) else names[pl.block.id] ?: continue
+            val room = Plans.roomAt(level, pl.item.x, pl.item.y)
+            val bounds = room?.let { floatArrayOf(sx(it.x) + 3f, sy(it.y) + 3f, sx(it.x + it.w) - 3f, sy(it.y + it.h) - 3f) }
+            shapes += label(label, pl, boxes, bounds)
+        }
+
+        // room names in the free middle of each room, with the floor area
+        for (r in level.rooms) {
+            val cx = sx(r.x + r.w / 2); val cy = sy(r.y + r.h / 2)
+            val w = maxOf(r.name.length * 9.5f * 0.72f, 50f)
+            val steps = listOf(0f, 0.12f, -0.12f, 0.24f, -0.24f, 0.34f, -0.34f)
+            val candidates = steps.flatMap { fy -> steps.map { fx -> fx to fy } }.sortedBy { (fx, fy) -> fx * fx + fy * fy }
+            val bounds = floatArrayOf(sx(r.x) + 4f, sy(r.y) + 4f, sx(r.x + r.w) - 4f, sy(r.y + r.h) - 4f)
+            val (fx, fy) = candidates.minBy { (fx, fy) ->
+                val x = cx + fx * (r.w * scale).toFloat(); val y = cy + fy * (r.h * scale).toFloat()
+                cost(x - w / 2, y - 12f, w, 24f, boxes, bounds) + (fx * fx + fy * fy) * 40f
+            }
+            val x = cx + fx * (r.w * scale).toFloat(); val y = cy + fy * (r.h * scale).toFloat()
+            val sel = selected == ROOM_PREFIX + r.id
+            boxes += floatArrayOf(x - w / 2, y - 12f, w, 24f)
+            shapes += Text(x, y - 2f, r.name.uppercase(), 9.5f, bold = true, anchor = Anchor.MIDDLE, color = if (sel) Color.ACCENT else Color.INK)
+            shapes += Text(x, y + 9f, "≈ ${String.format(Locale.ROOT, "%.1f", r.w * r.h).replace('.', ',')} m²", 7f, anchor = Anchor.MIDDLE, color = Color.MUTED)
+        }
+
+        // scale bar: 0 – 1 – 5 m (or 0 – 1 m when 5 m does not fit)
+        val barY = aB - 10f
+        val five = if (5 * scale < planR - aL - 120f) 5 else 1
+        shapes += Line(aL + 6f, barY, aL + 6f + five * scale, barY, 1.6f)
+        for (i in 0..five) {
+            val tx = aL + 6f + i * scale
+            shapes += Line(tx, barY - 4f, tx, barY + 4f, 1f)
+            if (i == 0 || i == 1 || i == five) shapes += Text(tx, barY - 7f, "$i", 7f, anchor = Anchor.MIDDLE, color = Color.MUTED)
+        }
+        shapes += Text(aL + 14f + five * scale, barY + 3f, "m" + (ratio?.let { "    Schaal 1:$it (A3)" } ?: ""), 8f, color = Color.MUTED)
+
+        panel(project, level, placed, names, aR - PANEL_W, aT, aR, aB, shapes)
+        return Sheet(shapes, hits, scale, ox, oy, ratio ?: 0)
+    }
+
+    // ------------------------------------------------------------------ walls, doors, windows
+
+    private fun drawWalls(level: PlanLevel, scale: Float, sx: (Double) -> Float, sy: (Double) -> Float, out: MutableList<Shape>, boxes: MutableList<FloatArray>) {
+        val eps = 1e-6
+        val rooms = level.rooms
+        // every room edge, split into the parts shared with another room (inner wall) and the rest (outer wall)
+        val raw = mutableListOf<Wall>()
+        for (r in rooms) {
+            val edges = listOf(
+                Triple(true, r.y, r.x to r.x + r.w), Triple(true, r.y + r.h, r.x to r.x + r.w),
+                Triple(false, r.x, r.y to r.y + r.h), Triple(false, r.x + r.w, r.y to r.y + r.h),
+            )
+            for ((hor, c, ab) in edges) {
+                val shared = rooms.filter { it !== r }.flatMap { o ->
+                    val oe = if (hor) listOf(o.y to (o.x to o.x + o.w), o.y + o.h to (o.x to o.x + o.w))
+                    else listOf(o.x to (o.y to o.y + o.h), o.x + o.w to (o.y to o.y + o.h))
+                    oe.filter { abs(it.first - c) < eps }.map { it.second }
+                }
+                var outer = listOf(ab)
+                for (s in shared) outer = outer.flatMap { subtract(it, s) }
+                for (s in shared) {
+                    val a = maxOf(ab.first, s.first); val b = minOf(ab.second, s.second)
+                    if (b - a > eps) raw += Wall(hor, c, a, b, outer = false)
+                }
+                for (o in outer) raw += Wall(hor, c, o.first, o.second, outer = true)
+            }
+        }
+        // openings cut every wall piece on their line
+        val cuts = rooms.flatMap { r -> r.openings.map { o -> val f = o.fitted(r); Triple(r, f, opening(r, f)) } }
+        var walls = raw.toList()
+        for ((_, _, g) in cuts) {
+            walls = walls.flatMap { w ->
+                if (w.horizontal != g.horizontal || abs(w.c - g.c) > eps) listOf(w)
+                else subtract(w.a to w.b, g.a to g.b).map { (a, b) ->
+                    w.copy(a = a, b = b, cutA = w.cutA || abs(a - g.b) < eps, cutB = w.cutB || abs(b - g.a) < eps)
+                }
+            }
+        }
+        // inner walls under outer ones are not drawn twice
+        walls = walls.filter { w -> w.outer || walls.none { o -> o.outer && o.horizontal == w.horizontal && abs(o.c - w.c) < eps && o.a <= w.a + eps && o.b >= w.b - eps } }
+        for (w in walls.sortedBy { it.outer }) {
+            val width = if (w.outer) OUTER_WALL else INNER_WALL
+            // run on by half the wall thickness so corners close; not into a door or window
+            val ext = width / 2 / scale
+            val a = if (w.cutA) w.a else w.a - ext
+            val b = if (w.cutB) w.b else w.b + ext
+            out += if (w.horizontal) Line(sx(a), sy(w.c), sx(b), sy(w.c), width) else Line(sx(w.c), sy(a), sx(w.c), sy(b), width)
+        }
+        for ((_, o, g) in cuts) {
+            val outerWall = raw.any { it.outer && it.horizontal == g.horizontal && abs(it.c - g.c) < eps && it.a < g.b && it.b > g.a }
+            val half = (if (outerWall) OUTER_WALL else INNER_WALL) / 2
+            if (o.kind == OpeningKind.WINDOW) window(g, half, sx, sy, out) else door(o.side, g, o.flip, sx, sy, out)
+            // the swing (or the window frame) is not a place for labels
+            val ww = ((g.b - g.a) * scale).toFloat()
+            val d = if (o.kind == OpeningKind.DOOR) ww else half * 2
+            boxes += when (o.side) {
+                WallSide.N -> floatArrayOf(sx(g.a), sy(g.c) - half, ww, d + half)
+                WallSide.S -> floatArrayOf(sx(g.a), sy(g.c) - d, ww, d + half)
+                WallSide.W -> floatArrayOf(sx(g.c) - half, sy(g.a), d + half, ww)
+                WallSide.E -> floatArrayOf(sx(g.c) - d, sy(g.a), d + half, ww)
+            }
+        }
+    }
+
+    /** The wall line of an opening in plan metres. */
+    private fun opening(r: PlanRoom, o: com.simpleelektrocad.core.model.PlanOpening): Wall = when (o.side) {
+        WallSide.N -> Wall(true, r.y, r.x + o.offset, r.x + o.offset + o.width, false)
+        WallSide.S -> Wall(true, r.y + r.h, r.x + o.offset, r.x + o.offset + o.width, false)
+        WallSide.W -> Wall(false, r.x, r.y + o.offset, r.y + o.offset + o.width, false)
+        WallSide.E -> Wall(false, r.x + r.w, r.y + o.offset, r.y + o.offset + o.width, false)
+    }
+
+    private fun subtract(s: Pair<Double, Double>, cut: Pair<Double, Double>): List<Pair<Double, Double>> {
+        val eps = 1e-6
+        if (cut.second <= s.first + eps || cut.first >= s.second - eps) return listOf(s)
+        return listOfNotNull(
+            (s.first to cut.first).takeIf { it.second - it.first > eps },
+            (cut.second to s.second).takeIf { it.second - it.first > eps },
+        )
+    }
+
+    /** Window: the frame across the wall and the glass line in the middle. */
+    private fun window(g: Wall, half: Float, sx: (Double) -> Float, sy: (Double) -> Float, out: MutableList<Shape>) {
+        if (g.horizontal) {
+            val y = sy(g.c); val a = sx(g.a); val b = sx(g.b)
+            out += Line(a, y - half, b, y - half, 0.8f); out += Line(a, y + half, b, y + half, 0.8f)
+            out += Line(a, y, b, y, 0.8f)
+            out += Line(a, y - half, a, y + half, 1f); out += Line(b, y - half, b, y + half, 1f)
+        } else {
+            val x = sx(g.c); val a = sy(g.a); val b = sy(g.b)
+            out += Line(x - half, a, x - half, b, 0.8f); out += Line(x + half, a, x + half, b, 0.8f)
+            out += Line(x, a, x, b, 0.8f)
+            out += Line(x - half, a, x + half, a, 1f); out += Line(x - half, b, x + half, b, 1f)
+        }
+    }
+
+    /** Door: the leaf standing open into the room and its swing as a dashed quarter circle. */
+    private fun door(side: WallSide, g: Wall, flip: Boolean, sx: (Double) -> Float, sy: (Double) -> Float, out: MutableList<Shape>) {
+        // inward normal of the wall, in plan metres (y downwards)
+        val (nx, ny) = when (side) { WallSide.N -> 0.0 to 1.0; WallSide.S -> 0.0 to -1.0; WallSide.W -> 1.0 to 0.0; WallSide.E -> -1.0 to 0.0 }
+        val start = if (g.horizontal) g.a to g.c else g.c to g.a
+        val end = if (g.horizontal) g.b to g.c else g.c to g.b
+        val (hinge, jamb) = if (flip) end to start else start to end
+        val width = g.b - g.a
+        val ux = (jamb.first - hinge.first) / width; val uy = (jamb.second - hinge.second) / width
+        val leaf = hinge.first + nx * width to hinge.second + ny * width
+        out += Line(sx(hinge.first), sy(hinge.second), sx(leaf.first), sy(leaf.second), 1.4f)
+        // dashed swing from the leaf to the other jamb
+        val n = 14
+        val pts = (0..n).map { i ->
+            val t = PI / 2 * i / n
+            sx(hinge.first + width * (cos(t) * nx + sin(t) * ux)) to sy(hinge.second + width * (cos(t) * ny + sin(t) * uy))
+        }
+        for (i in 0 until n step 2) out += Line(pts[i].first, pts[i].second, pts[i + 1].first, pts[i + 1].second, 0.7f)
+    }
+
+    // ------------------------------------------------------------------ dimensions
+
+    /** Dimension chains: room edges along the bottom and the left, overall sizes on top and right when the chain has parts. */
+    private fun dimensions(level: PlanLevel, sx: (Double) -> Float, sy: (Double) -> Float, out: MutableList<Shape>) {
+        if (level.rooms.isEmpty()) return
+        fun edges(v: List<Double>) = v.map { Math.round(it * 100) / 100.0 }.distinct().sorted()
+        val xe = edges(level.rooms.flatMap { listOf(it.x, it.x + it.w) })
+        val ye = edges(level.rooms.flatMap { listOf(it.y, it.y + it.h) })
+        val top = sy(ye.first()); val bottom = sy(ye.last()); val left = sx(xe.first()); val right = sx(xe.last())
+        chain(xe, true, bottom + 22f, bottom + 4f, sx, out)
+        if (xe.size > 2) chain(listOf(xe.first(), xe.last()), true, top - 22f, top - 4f, sx, out)
+        chain(ye, false, left - 22f, left - 4f, sy, out)
+        if (ye.size > 2) chain(listOf(ye.first(), ye.last()), false, right + 22f, right + 4f, sy, out)
+    }
+
+    private fun chain(at: List<Double>, horizontal: Boolean, line: Float, from: Float, s: (Double) -> Float, out: MutableList<Shape>) {
+        if (at.size < 2) return
+        val dir = if (line > from) 1f else -1f
+        val a = s(at.first()); val b = s(at.last())
+        out += if (horizontal) Line(a, line, b, line, 0.7f) else Line(line, a, line, b, 0.7f)
+        for (v in at) {
+            val p = s(v)
+            // extension line from near the wall to just past the dimension line, and a 45° tick
+            out += if (horizontal) Line(p, from, p, line + 3f * dir, 0.5f) else Line(from, p, line + 3f * dir, p, 0.5f)
+            out += if (horizontal) Line(p - 3f, line + 3f, p + 3f, line - 3f, 1f) else Line(line - 3f, p + 3f, line + 3f, p - 3f, 1f)
+        }
+        for ((p, q) in at.zipWithNext()) {
+            val mid = (s(p) + s(q)) / 2
+            val t = "${m(q - p)} m"
+            out += if (horizontal) Text(mid, line - 3f, t, 7.5f, anchor = Anchor.MIDDLE)
+            else Text(line - 3f, mid, t, 7.5f, anchor = Anchor.MIDDLE, rotation = -90f)
+        }
+    }
+
+    // ------------------------------------------------------------------ devices
+
+    /** Schema reference of every block: "A.3", with the sub-board's name in front for sub-boards. */
+    private fun references(project: Project): Map<String, String> {
         val names = HashMap<String, String>()
         for (root in project.roots) {
             val num = Numbering.compute(root)
@@ -160,45 +433,212 @@ class PlanLayout {
                 names[id] = prefix + n
             }
         }
-        val used = LinkedHashMap<BlockType, Int>()
-        for (item in level.items) {
-            val block = project.findBlock(item.blockId) ?: continue
-            used.merge(block.type, 1, Int::plus)
-            val x = sx(item.x); val y = sy(item.y)
-            val sel = selected != null && (selected == item.blockId || selected == ITEM_PREFIX + item.id)
-            symbol(block.type, x, y, shapes)
-            names[block.id]?.let { shapes += Text(x + 10f, y + 13f, it, 7.5f, bold = true, color = Color.ACCENT) }
-            if (sel) shapes += Rect(x - 13f, y - 13f, 26f, 26f, 1.6f, Color.ACCENT)
-            hits += HitBox(itemHitId(item), x - 13f, y - 13f, 26f, 26f)
-        }
+        return names
+    }
 
-        // scale bar: 0 – 1 – 5 m (or 0 – 1 m when 5 m does not fit)
-        val barY = aB - 14f
-        val five = if (5 * scale < planR - aL - 120f) 5 else 1
-        shapes += Line(aL + 6f, barY, aL + 6f + five * scale, barY, 1.6f)
-        for (i in 0..five) {
-            val tx = aL + 6f + i * scale
-            shapes += Line(tx, barY - 4f, tx, barY + 4f, 1f)
-            if (i == 0 || i == 1 || i == five) shapes += Text(tx, barY - 7f, "$i", 7f, anchor = Anchor.MIDDLE, color = Color.MUTED)
+    private fun boardName(project: Project, b: Block): String =
+        if (b.type == BlockType.VERDEELBORD) b.label.ifBlank { "VB" }
+        else if (project.hasSeveralSupplies) project.titleOf(b) else "BORD"
+
+    /** Puts a wall device against the nearest wall of its room (within 0.8 m), turned to face into the room. */
+    private fun place(level: PlanLevel, item: PlanItem, block: Block, scale: Float, sx: (Double) -> Float, sy: (Double) -> Float): Placed {
+        val free = Placed(item, block, sx(item.x), sy(item.y), 0, 0f, 0f, false)
+        val board = Plans.isBoard(block)
+        if (block.type !in wallMounted && !board) return free
+        val room = Plans.roomAt(level, item.x, item.y) ?: return free
+        // nearest wall that has no door or window where the device would sit
+        fun inOpening(side: WallSide): Boolean {
+            val along = if (side == WallSide.N || side == WallSide.S) item.x - room.x else item.y - room.y
+            return room.openings.any { o -> val f = o.fitted(room); f.side == side && along > f.offset - 0.15 && along < f.offset + f.width + 0.15 }
         }
-        shapes += Text(aL + 14f + five * scale, barY + 3f, "m" + (ratio?.let { "    Schaal 1:$it (A3)" } ?: ""), 8f, color = Color.MUTED)
+        val d = listOf(
+            WallSide.N to item.y - room.y, WallSide.S to room.y + room.h - item.y,
+            WallSide.W to item.x - room.x, WallSide.E to room.x + room.w - item.x,
+        ).sortedBy { it.second }.firstOrNull { !inOpening(it.first) } ?: return free
+        if (d.second > 0.8 && !board) return free
+        // distance of the symbol centre from the wall line: half the wall plus the part of the symbol behind its centre
+        val back = when (block.type) { BlockType.STOPCONTACT -> 9.5f; else -> if (board) 5f else 4.5f } + OUTER_WALL / 2
+        val along = when (d.first) { WallSide.N, WallSide.S -> sx(item.x); else -> sy(item.y) }
+        // sockets have their back (earth bar) up, switches their lever up: turn so the back is against the wall
+        val (nx, ny, q) = when (d.first) {
+            WallSide.N -> Triple(0f, 1f, 0); WallSide.E -> Triple(-1f, 0f, 1)
+            WallSide.S -> Triple(0f, -1f, 2); WallSide.W -> Triple(1f, 0f, 3)
+        }
+        val quarter = if (block.type == BlockType.STOPCONTACT) q else q + 2
+        val (x, y) = when (d.first) {
+            WallSide.N -> along to sy(room.y) + back
+            WallSide.S -> along to sy(room.y + room.h) - back
+            WallSide.W -> sx(room.x) + back to along
+            WallSide.E -> sx(room.x + room.w) - back to along
+        }
+        return Placed(item, block, x, y, quarter, nx, ny, true)
+    }
+
+    /** Label of a device on the room side of its symbol, moved along the wall when it would cover another label. */
+    /** Overlap area of a box with the occupied boxes, plus a large penalty for leaving [bounds] (l, t, r, b). */
+    private fun cost(x: Float, y: Float, w: Float, h: Float, boxes: List<FloatArray>, bounds: FloatArray?, skip: FloatArray? = null): Float {
+        var c = 0f
+        for (b in boxes) {
+            if (b === skip) continue
+            val ox = minOf(x + w, b[0] + b[2]) - maxOf(x, b[0]); val oy = minOf(y + h, b[1] + b[3]) - maxOf(y, b[1])
+            if (ox > 0 && oy > 0) c += ox * oy + 20f
+        }
+        if (bounds != null && (x < bounds[0] || y < bounds[1] || x + w > bounds[2] || y + h > bounds[3])) c += 10_000f
+        return c
+    }
+
+    private fun label(text: String, pl: Placed, boxes: MutableList<FloatArray>, bounds: FloatArray?): Shape {
+        val w = text.length * 7.5f * 0.6f + 2f
+        val h = 9f
+        val candidates: List<Pair<Float, Float>> = if (pl.onWall) {
+            // centre of the label box: into the room, then shifted along the wall
+            val d = 17f
+            val bx = pl.x + pl.nx * (d + if (pl.nx != 0f) w / 2 - 6f else 0f)
+            val by = pl.y + pl.ny * d
+            val ax = if (pl.nx == 0f) 1f else 0f; val ay = 1f - ax
+            listOf(0f, 1f, -1f, 2f, -2f).flatMap { k ->
+                // along the wall, then a little further into the room
+                listOf(0f, 12f).map { deeper ->
+                    bx + ax * k * (w / 2 + 8f) + pl.nx * deeper to by + ay * k * 12f + pl.ny * deeper
+                }
+            }
+        } else listOf(
+            pl.x + 10f + w / 2 to pl.y + 12f, pl.x + 10f + w / 2 to pl.y - 10f,
+            pl.x - 10f - w / 2 to pl.y + 12f, pl.x - 10f - w / 2 to pl.y - 10f,
+            pl.x to pl.y + 17f, pl.x to pl.y - 15f,
+        )
+        val own = boxes.firstOrNull { abs(it[0] + 9f - pl.x) < 0.5f && abs(it[1] + 9f - pl.y) < 0.5f && it[2] == 18f }
+        val (cx, cy) = candidates.withIndex().minBy { (i, c) -> cost(c.first - w / 2, c.second - h / 2, w, h, boxes, bounds, own) + i * 0.5f }.value
+        boxes += floatArrayOf(cx - w / 2, cy - h / 2, w, h)
+        return Text(cx, cy + 3f, text, 7.5f, bold = true, anchor = Anchor.MIDDLE, color = Color.ACCENT)
+    }
+
+    // ------------------------------------------------------------------ panel: overview, legend, remarks
+
+    private fun panel(project: Project, level: PlanLevel, placed: List<Placed>, names: Map<String, String>,
+                      l: Float, t: Float, r: Float, b: Float, out: MutableList<Shape>) {
+        val w = r - l
+        // overview of the points per circuit
+        val circuitOf = HashMap<String, Block?>()
+        fun circuit(id: String) = circuitOf.getOrPut(id) {
+            project.roots.firstNotNullOfOrNull { root -> root.ancestorsOf(id).lastOrNull { it.type == BlockType.AUTOMAAT } }
+        }
+        val devices = placed.filter { !Plans.isBoard(it.block) }
+        val byCircuit = devices.groupBy { circuit(it.block.id) }.entries
+            .sortedBy { (k, _) -> k?.let { names[it.id] } ?: "~" }
+        val rows = byCircuit.map { (k, list) ->
+            val rooms = list.mapNotNull { Plans.roomAt(level, it.item.x, it.item.y)?.name }.distinct().joinToString(", ").ifBlank { "—" }
+            val types = list.groupBy { it.block.type }.entries.joinToString(", ") { (ty, l2) -> "${l2.size}× ${ty.nl.lowercase()}" }
+            val refs = list.mapNotNull { names[it.block.id] }.distinct().sortedWith(compareBy({ it.length }, { it }))
+            val range = if (refs.size > 2) "${refs.first()}–${refs.last()}" else refs.joinToString(", ")
+            Triple(k?.let { names[it.id] } ?: "?", rooms, "$types ($range)")
+        }
+        val colK = 46f; val colR = 86f
+        val textW = w - colK - colR - 12f
+        var y = t
+        out += Text(l + 6f, y + 13f, "Overzicht punten", 9.5f, bold = true)
+        val headTop = y + 18f
+        out += Line(l, headTop, r, headTop, 0.8f)
+        out += Text(l + 6f, headTop + 11f, "Kring", 7.5f, bold = true)
+        out += Text(l + colK, headTop + 11f, "Ruimte", 7.5f, bold = true)
+        out += Text(l + colK + colR, headTop + 11f, "Punten", 7.5f, bold = true)
+        y = headTop + 15f
+        out += Line(l, y, r, y, 0.8f)
+        val maxTableY = t + (b - t) * 0.48f
+        var shown = 0
+        for ((k, rooms, pts) in rows) {
+            val lines = wrap(pts, textW, 7f)
+            val roomLines = wrap(rooms, colR - 6f, 7f)
+            val h = maxOf(lines.size, roomLines.size) * 9f + 5f
+            if (y + h > maxTableY) break
+            out += Text(l + 6f, y + 10f, k, 7.5f, bold = true)
+            roomLines.forEachIndexed { i, s -> out += Text(l + colK, y + 10f + i * 9f, s, 7f) }
+            lines.forEachIndexed { i, s -> out += Text(l + colK + colR, y + 10f + i * 9f, s, 7f) }
+            y += h
+            out += Line(l, y, r, y, 0.4f)
+            shown++
+        }
+        if (rows.isEmpty()) { out += Text(l + 6f, y + 11f, "Nog geen punten geplaatst", 7.5f, color = Color.MUTED); y += 16f }
+        else if (shown < rows.size) { out += Text(l + 6f, y + 10f, "… nog ${rows.size - shown} kring(en): zie eendraadschema", 7f, color = Color.MUTED); y += 14f }
+        out += Rect(l, t, w, y - t, 1f)
 
         // legend
-        val lx = aR - LEGEND_W
-        shapes += Rect(lx, aT, LEGEND_W, aB - aT, 1f)
-        shapes += Text(lx + 8f, aT + 16f, "LEGENDE", 10f, bold = true)
-        var ly = aT + 38f
+        y += 12f
+        val legendTop = y
+        out += Text(l + 6f, y + 13f, "Legende situatieschema (AREI)", 9.5f, bold = true)
+        y += 26f
+        val used = LinkedHashMap<BlockType, Int>()
+        for (p in placed) used.merge(if (Plans.isBoard(p.block)) BlockType.VERDEELBORD else p.block.type, 1, Int::plus)
+        val hasDoor = level.rooms.any { r -> r.openings.any { it.kind == OpeningKind.DOOR } }
+        val hasWindow = level.rooms.any { r -> r.openings.any { it.kind == OpeningKind.WINDOW } }
+        val remarksH = 66f
         for ((type, n) in used) {
-            symbol(type, lx + 20f, ly, shapes)
-            shapes += Text(lx + 40f, ly + 3.5f, "${type.nl} ($n)", 8.5f)
-            ly += 26f
-            if (ly > aB - 60f) break
+            if (y > b - remarksH - 30f) break
+            if (type == BlockType.VERDEELBORD) {
+                boardSymbol(l + 22f, y, true, out)
+                out += Text(l + 46f, y + 3f, "Verdeelbord", 8f)
+            } else {
+                symbol(type, l + 22f, y, out)
+                out += Text(l + 46f, y + 3f, "${legendText(type)} ($n)", 8f)
+            }
+            y += 22f
         }
-        if (used.isEmpty()) shapes += Text(lx + 8f, ly, "Geen toestellen geplaatst", 8f, color = Color.MUTED)
-        shapes += Text(lx + 8f, aB - 26f, "A.3 = kring A, punt 3", 7.5f, color = Color.MUTED)
-        shapes += Text(lx + 8f, aB - 14f, "van het eendraadschema", 7.5f, color = Color.MUTED)
+        if (hasDoor && y < b - remarksH - 30f) {
+            out += Line(l + 14f, y + 6f, l + 14f, y - 8f, 1.4f)
+            out += Polyline((0..8).map { i -> val a = PI / 2 * i / 8; (l + 14f + 14f * sin(a)).toFloat() to (y + 6f - 14f * cos(a)).toFloat() }, 0.7f)
+            out += Line(l + 6f, y + 6f, l + 14f, y + 6f, 2.6f); out += Line(l + 28f, y + 6f, l + 36f, y + 6f, 2.6f)
+            out += Text(l + 46f, y + 3f, "Deur (draairichting)", 8f)
+            y += 22f
+        }
+        if (hasWindow && y < b - remarksH - 30f) {
+            out += Line(l + 10f, y - 2f, l + 34f, y - 2f, 0.8f); out += Line(l + 10f, y + 2f, l + 34f, y + 2f, 0.8f)
+            out += Line(l + 10f, y, l + 34f, y, 0.8f)
+            out += Text(l + 46f, y + 3f, "Raam", 8f)
+            y += 22f
+        }
+        out += Text(l + 10f, y + 3f, "A.3", 8f, bold = true, color = Color.ACCENT)
+        out += Text(l + 46f, y + 3f, "Kringletter + puntnummer (eendraadschema)", 8f)
+        y += 14f
+        out += Rect(l, legendTop, w, y - legendTop, 1f)
 
-        return Sheet(shapes, hits, scale, ox, oy, ratio ?: 0)
+        // remarks at the bottom of the panel
+        val notes = listOf(
+            "Maten indicatief — ter plaatse te bevestigen.",
+            "Hoogtes (richtwaarden): schakelaars 1,10 m, stopcontacten 0,25 m (keuken boven werkblad).",
+            "Punten met dezelfde referentie horen bij één toestel/groep in het eendraadschema.",
+        )
+        var ny = b - remarksH + 10f
+        out += Text(l, ny, "Opmerkingen", 8f, bold = true)
+        ny += 10f
+        for (n in notes) for ((i, s) in wrap(n, w - 10f, 7f).withIndex()) {
+            if (ny > b) break
+            out += Text(l + if (i == 0) 0f else 7f, ny, (if (i == 0) "• " else "") + s, 7f)
+            ny += 9f
+        }
+    }
+
+    private fun legendText(type: BlockType): String = when (type) {
+        BlockType.STOPCONTACT -> "Stopcontact met aarding"
+        BlockType.LICHTPUNT -> "Lichtpunt"
+        BlockType.SCHAKELAAR -> "Schakelaar enkelpolig"
+        BlockType.WISSELSCHAKELAAR -> "Wisselschakelaar"
+        BlockType.KRUISSCHAKELAAR -> "Kruisschakelaar"
+        BlockType.TELERUPTOR -> "Teleruptor"
+        else -> "Aansluitpunt ${type.nl.lowercase()}"
+    }
+
+    /** Splits [text] into lines that fit [width] points at font [size] (approximate glyph width). */
+    private fun wrap(text: String, width: Float, size: Float): List<String> {
+        val max = maxOf(8, (width / (size * 0.52f)).toInt())
+        val lines = mutableListOf<String>()
+        var cur = StringBuilder()
+        for (word in text.split(' ')) {
+            if (cur.isNotEmpty() && cur.length + 1 + word.length > max) { lines += cur.toString(); cur = StringBuilder() }
+            if (cur.isNotEmpty()) cur.append(' ')
+            cur.append(word)
+        }
+        if (cur.isNotEmpty()) lines += cur.toString()
+        return lines
     }
 
     /** A whole sheet for the plan screen: frame, title block and the plan of [level]. */
