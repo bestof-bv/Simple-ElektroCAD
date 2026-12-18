@@ -44,7 +44,7 @@ jobs:
         run: ./gradlew :core:test --console=plain
 
       - name: Build APKs (main app and Nano app)
-        run: ./gradlew :app:assembleClaudeRelease :app:assembleNanoRelease --console=plain -PversionName=${{ steps.v.outputs.name }} -PversionCode=$((100 + ${{ github.run_number }}))
+        run: ./gradlew :app:assembleClaudeRelease :app:assembleNanoRelease --console=plain -PversionName=${{ steps.v.outputs.name }} -PversionCode=$(echo ${{ steps.v.outputs.name }} | awk -F. '{print $1*10000 + $2*100 + $3}')
 
       - name: Attach to release
         env:
@@ -56,6 +56,6 @@ jobs:
           cp app/build/outputs/apk/nano/release/app-nano-release.apk "$NANO"
           if ! gh release view "${{ steps.v.outputs.tag }}" >/dev/null 2>&1; then
             gh release create "${{ steps.v.outputs.tag }}" --target "${{ github.sha }}" \
-              --title "Simple ElektroCAD ${{ steps.v.outputs.name }}" --notes "Android APK (Android 8.0+). SimpleElektroCAD: AI via Claude (API key). SimpleElektroCAD-Nano: AI via Gemini Nano on supported phones, no key."
+              --title "Simple ElektroCAD ${{ steps.v.outputs.name }}" --notes "Android APK (Android 8.0+) and Windows 10/11 installer. SimpleElektroCAD: AI via Claude (API key). SimpleElektroCAD-Nano: AI via Gemini Nano on supported phones, no key."
           fi
           gh release upload "${{ steps.v.outputs.tag }}" "$APK" "$NANO" --clobber
