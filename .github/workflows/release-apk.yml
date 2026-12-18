@@ -43,17 +43,19 @@ jobs:
       - name: Test core
         run: ./gradlew :core:test --console=plain
 
-      - name: Build APK
-        run: ./gradlew :app:assembleRelease --console=plain -PversionName=${{ steps.v.outputs.name }} -PversionCode=$((100 + ${{ github.run_number }}))
+      - name: Build APKs (main app and Nano app)
+        run: ./gradlew :app:assembleClaudeRelease :app:assembleNanoRelease --console=plain -PversionName=${{ steps.v.outputs.name }} -PversionCode=$((100 + ${{ github.run_number }}))
 
       - name: Attach to release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           APK="SimpleElektroCAD-${{ steps.v.outputs.name }}.apk"
-          cp app/build/outputs/apk/release/app-release.apk "$APK"
+          NANO="SimpleElektroCAD-Nano-${{ steps.v.outputs.name }}.apk"
+          cp app/build/outputs/apk/claude/release/app-claude-release.apk "$APK"
+          cp app/build/outputs/apk/nano/release/app-nano-release.apk "$NANO"
           if ! gh release view "${{ steps.v.outputs.tag }}" >/dev/null 2>&1; then
             gh release create "${{ steps.v.outputs.tag }}" --target "${{ github.sha }}" \
-              --title "Simple ElektroCAD ${{ steps.v.outputs.name }}" --notes "Android APK (Android 8.0+)."
+              --title "Simple ElektroCAD ${{ steps.v.outputs.name }}" --notes "Android APK (Android 8.0+). SimpleElektroCAD: AI via Claude (API key). SimpleElektroCAD-Nano: AI via Gemini Nano on supported phones, no key."
           fi
-          gh release upload "${{ steps.v.outputs.tag }}" "$APK" --clobber
+          gh release upload "${{ steps.v.outputs.tag }}" "$APK" "$NANO" --clobber

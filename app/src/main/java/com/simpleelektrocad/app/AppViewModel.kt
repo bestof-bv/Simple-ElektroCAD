@@ -5,7 +5,8 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.simpleelektrocad.core.ai.ClaudeAssistant
+import com.simpleelektrocad.app.ai.AiEngine
+import com.simpleelektrocad.app.ai.Engines
 import com.simpleelektrocad.core.ai.SchemaGenerator
 import com.simpleelektrocad.core.ai.TextParser
 import com.simpleelektrocad.core.io.ProjectJson
@@ -290,37 +291,40 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putString("anthropic_api_key", key.trim()).apply()
     }
 
-    private fun withAssistant(block: (ClaudeAssistant) -> Unit) {
-        val key = _apiKey.value
-        if (key.isBlank()) {
+    /** Claude (main app) or Gemini Nano (Nano app); chosen by the build flavor. */
+    val engine: AiEngine = Engines.create(getApplication()) { _apiKey.value }
+
+    init { engine.refresh(viewModelScope) }
+
+    fun refreshEngine() = engine.refresh(viewModelScope)
+    fun downloadModel() = engine.download(viewModelScope)
+
+    private fun withEngine(busyText: String, block: suspend (AiEngine) -> Unit) {
+        if (engine.needsKey && _apiKey.value.isBlank()) {
             _ai.value = AiState(message = "Укажите ключ Anthropic API в настройках.", isError = true); return
         }
-        _ai.value = AiState(busy = true, message = "Claude думает…")
+        _ai.value = AiState(busy = true, message = busyText)
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) { ClaudeAssistant(key).use(block) }
+                block(engine)
             } catch (e: Exception) {
-                _ai.value = AiState(message = "Ошибка Claude: ${e.message ?: e.javaClass.simpleName}", isError = true)
+                _ai.value = AiState(message = "Ошибка ${engine.name}: ${e.message ?: e.javaClass.simpleName}", isError = true)
             }
         }
     }
 
-    fun generateWithClaude(text: String) = withAssistant { a ->
-        val d = a.designFromDescription(text)
+    fun generateWithAi(text: String) = withEngine("${engine.name} думает…") { a ->
+        val d = a.design(text)
         val root = SchemaGenerator.generate(d.spec)
-        viewModelScope.launch {
-            commit(_project.value.copy(root = root))
-            _ai.value = AiState(message = "Схема собрана с помощью Claude.\n${d.notes}".trim())
-        }
+        commit(_project.value.copy(root = root))
+        _ai.value = AiState(message = "Схема собрана с помощью ${a.name}.\n${d.notes}".trim())
     }
 
     /** Photo of a distribution board or of a paper schema -> block tree, then error evaluation. */
     /** @param asNewBoard add the recognised board to the project instead of replacing the main board */
-    fun readPhoto(uri: Uri, hint: String, asNewBoard: Boolean = false) = withAssistant { a ->
-        _ai.value = AiState(busy = true, message = "Claude читает фото… (это может занять до минуты)")
-        val jpeg = Photos.toBase64Jpeg(getApplication(), uri)
-        val r = a.readBoardPhoto(jpeg, "image/jpeg", hint)
-        viewModelScope.launch {
+    fun readPhoto(uri: Uri, hint: String, asNewBoard: Boolean = false) =
+        withEngine("${engine.name} читает фото… (это может занять до минуты)") { a ->
+            val r = a.readPhoto(getApplication(), uri, hint)
             val cur = _project.value
             val p = if (asNewBoard) cur.copy(extraBoards = cur.extraBoards + NamedBoard(r.boardName.ifBlank { "BORD ${cur.extraBoards.size + 2}" }, r.root))
             else cur.copy(name = r.boardName.ifBlank { cur.name }, root = r.root)
@@ -334,7 +338,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     "\n\nПроверьте значения на схеме — их можно поправить касанием.",
             )
         }
-    }
 
     /** Breaking capacity of a breaker: steps through "not given" and the standard values. */
     fun cycleBreakingCapacity(id: String) = edit(id) { b ->
@@ -342,8 +345,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         b.copy(breakingCapacityKa = list[(list.indexOf(b.breakingCapacityKa) + 1) % list.size])
     }
 
-    fun reviewWithClaude(question: String) = withAssistant { a ->
-        val text = a.review(_project.value, findings.value, question)
-        _ai.value = AiState(message = text)
+    fun reviewWithAi(question: String) = withEngine("${engine.name} думает…") { a ->
+        _ai.value = AiState(message = a.review(_project.value, findings.value, question))
     }
 }

@@ -24,6 +24,13 @@ object Photos {
      * (enough to read labels, small enough for the API), then returns base64 JPEG.
      */
     fun toBase64Jpeg(ctx: Context, uri: Uri, maxSide: Int = 1800): String {
+        val out = ByteArrayOutputStream()
+        toBitmap(ctx, uri, maxSide).compress(Bitmap.CompressFormat.JPEG, 88, out)
+        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    }
+
+    /** Loads an image upright (EXIF rotation applied) with the long side at most [maxSide] px. */
+    fun toBitmap(ctx: Context, uri: Uri, maxSide: Int): Bitmap {
         val cr = ctx.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
@@ -36,9 +43,6 @@ object Photos {
         }.getOrDefault(0)
         val scale = minOf(1f, maxSide.toFloat() / maxOf(bmp0.width, bmp0.height))
         val m = Matrix().apply { if (rotation != 0) postRotate(rotation.toFloat()); postScale(scale, scale) }
-        val bmp = Bitmap.createBitmap(bmp0, 0, 0, bmp0.width, bmp0.height, m, true)
-        val out = ByteArrayOutputStream()
-        bmp.compress(Bitmap.CompressFormat.JPEG, 88, out)
-        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        return Bitmap.createBitmap(bmp0, 0, 0, bmp0.width, bmp0.height, m, true)
     }
 }

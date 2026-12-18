@@ -64,6 +64,16 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
     val findings by vm.findings.collectAsStateWithLifecycle()
     val ai by vm.ai.collectAsStateWithLifecycle()
     val apiKey by vm.apiKey.collectAsStateWithLifecycle()
+    val engine = vm.engine
+    val engineStatus by engine.status.collectAsStateWithLifecycle()
+    /** Runs [action] when the engine can be used; otherwise opens the key settings (Claude) or explains (Nano). */
+    fun withAi(action: () -> Unit) {
+        when {
+            engine.needsKey && apiKey.isBlank() -> onOpenSettings()
+            !engine.needsKey && !engineStatus.ready -> vm.refreshEngine()
+            else -> action()
+        }
+    }
     var description by rememberSaveable { mutableStateOf("") }
     var question by rememberSaveable { mutableStateOf("") }
     val summary = RuleEngine.summary(findings)
@@ -73,7 +83,7 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
     var hint by rememberSaveable { mutableStateOf("") }
     var asNewBoard by rememberSaveable { mutableStateOf(false) }
     var pendingUri by remember { mutableStateOf<Uri?>(null) }
-    fun read(uri: Uri) { if (apiKey.isBlank()) onOpenSettings() else vm.readPhoto(uri, hint, asNewBoard) }
+    fun read(uri: Uri) = withAi { vm.readPhoto(uri, hint, asNewBoard) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val u = pendingUri
         if (ok && u != null) read(u)
@@ -85,6 +95,25 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
         contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // ---------------------------------------------------------- on-device model state (Nano app)
+        if (!engine.needsKey && !engineStatus.ready) item {
+            Card {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(engine.name, style = MaterialTheme.typography.titleMedium)
+                    Text(engineStatus.text, style = MaterialTheme.typography.bodySmall)
+                    if (engineStatus.downloading) {
+                        val pr = engineStatus.progress
+                        if (pr != null) androidx.compose.material3.LinearProgressIndicator(progress = { pr }, modifier = Modifier.fillMaxWidth())
+                        else androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (engineStatus.canDownload) Button(onClick = { vm.downloadModel() }) { Text("Скачать модель") }
+                        OutlinedButton(onClick = { vm.refreshEngine() }) { Text("Проверить снова") }
+                    }
+                }
+            }
+        }
+
         // ---------------------------------------------------------- generator
         item {
             Card {
@@ -107,9 +136,9 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
                             Text("Собрать (офлайн)")
                         }
                         OutlinedButton(
-                            onClick = { if (apiKey.isBlank()) onOpenSettings() else vm.generateWithClaude(description) },
-                            enabled = description.isNotBlank() && !ai.busy,
-                        ) { Text("Собрать с Claude") }
+                            onClick = { withAi { vm.generateWithAi(description) } },
+                            enabled = description.isNotBlank() && !ai.busy && (engine.needsKey || engineStatus.ready),
+                        ) { Text("Собрать с ${engine.name}") }
                     }
                 }
             }
@@ -121,7 +150,7 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Схема щита по фото", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Сфотографируйте открытый щит (маркировку автоматов и УЗО) или бумажную схему. Claude распознает аппараты, " +
+                        "Сфотографируйте открытый щит (маркировку автоматов и УЗО) или бумажную схему. ${engine.name} распознает аппараты, " +
                             "номиналы и кабели, соберёт дерево блоков и запустит проверку с расчётом. Личные данные со штампа не переносятся.",
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -252,14 +281,14 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
         item {
             Card {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Спросить Claude о схеме", style = MaterialTheme.typography.titleMedium)
+                    Text("Спросить ${engine.name} о схеме", style = MaterialTheme.typography.titleMedium)
                     OutlinedTextField(
                         question, { question = it }, modifier = Modifier.fillMaxWidth(),
                         label = { Text("Вопрос (необязательно)") },
                     )
                     OutlinedButton(
-                        onClick = { if (apiKey.isBlank()) onOpenSettings() else vm.reviewWithClaude(question) },
-                        enabled = !ai.busy,
+                        onClick = { withAi { vm.reviewWithAi(question) } },
+                        enabled = !ai.busy && (engine.needsKey || engineStatus.ready),
                     ) { Text("Анализ схемы") }
                 }
             }

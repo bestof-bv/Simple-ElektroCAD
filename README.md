@@ -69,6 +69,19 @@ Android-приложение на Kotlin (Jetpack Compose) для сборки �
 | `core/` | Чистый Kotlin/JVM: модель блоков, `RuleEngine` (AREI + автоисправления), `TextParser`, `SchemaGenerator`, `ClaudeAssistant` (Anthropic Java SDK), `Calculations` (ΔU, Zs, Ik, фазы), `BoardImport` (фото → дерево), `EplanLayout` / `SchemaLayout` + `SvgExporter`, `Examples`. Тесты. |
 | `app/` | Android-приложение (Compose, Material 3): экраны «Схема», «Блоки», «ИИ», экспорт PDF/SVG/JSON. |
 
+## ElektroCAD Nano (Gemini Nano на телефоне)
+
+Отдельное приложение из того же кода (`nano`-вариант сборки, `com.simpleelektrocad.app.nano`), ставится рядом
+с основным. Вместо Claude использует **Gemini Nano прямо на телефоне** (ML Kit GenAI Prompt API, системный
+сервис Android AICore): ключ API не нужен, запросы не уходят в интернет.
+
+- Работает только на телефонах с Gemini Nano (часть новых моделей: Pixel 9/10, Galaxy S25/S26 и др.).
+  Модель один раз скачивается системой (кнопка «Скачать модель» на вкладке ИИ).
+- Те же функции: схема из описания, щит по фото, разбор схемы. Модель маленькая: ответы проще,
+  на фото читает хуже Claude; результат всегда проходит проверку правил AREI и расчёт.
+- Запросы выполняются только пока приложение на экране.
+- Без Gemini Nano приложение работает как обычно: офлайн-сборка из текста, проверка, расчёты, план, экспорт.
+
 ## Скачать APK
 
 Готовые APK — в разделе **Releases** репозитория. Новый релиз: GitHub → Releases → *Draft a new release*,
@@ -84,8 +97,9 @@ Android-приложение на Kotlin (Jetpack Compose) для сборки �
 
 ```bash
 ./gradlew :core:test          # тесты ядра (Android SDK не нужен)
-./gradlew :app:assembleDebug  # APK: app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:assembleRelease -PversionName=0.3.0 -PversionCode=3
+./gradlew :app:assembleClaudeDebug  # APK: app/build/outputs/apk/claude/debug/app-claude-debug.apk
+./gradlew :app:assembleNanoDebug    # ElektroCAD Nano: app/build/outputs/apk/nano/debug/app-nano-debug.apk
+./gradlew :app:assembleClaudeRelease :app:assembleNanoRelease -PversionName=0.4.0 -PversionCode=103
 ```
 
 Или откройте проект в Android Studio.

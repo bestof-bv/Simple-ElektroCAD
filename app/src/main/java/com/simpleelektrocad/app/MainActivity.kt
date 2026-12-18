@@ -138,7 +138,7 @@ fun App(vm: AppViewModel) {
                                 menu = false; importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                             })
                             DropdownMenuItem(text = { Text("Профиль проверки (${project.checks.name})") }, onClick = { menu = false; showProfile = true })
-                            DropdownMenuItem(text = { Text("Настройки ИИ") }, onClick = { menu = false; showSettings = true })
+                            if (vm.engine.needsKey) DropdownMenuItem(text = { Text("Настройки ИИ") }, onClick = { menu = false; showSettings = true })
                             HorizontalDivider()
                             DropdownMenuItem(text = { Text("Версия $version", style = MaterialTheme.typography.bodySmall) }, onClick = { menu = false }, enabled = false)
                         }

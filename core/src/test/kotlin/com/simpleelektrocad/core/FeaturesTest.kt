@@ -387,3 +387,45 @@ class ExampleWithPlanTest {
         }
     }
 }
+
+class CompactAiTest {
+    @Test
+    fun designAnswerWithNoiseIsParsed() {
+        val answer = """Sure! Here is the JSON:
+            ```json
+            {"items":[{"room":"Keuken","type":"STOPCONTACT","count":6},{"room":"Keuken","type":"oven","count":1},
+            {"room":"Badkamer","type":"LICHTPUNT","count":"2"},{"room":"Badkamer","type":"TOASTER","count":1},],
+            "mainAmpere":"40 A","threePhase":false,"notes":"Принято: ввод 40 A"}
+            ```"""
+        val d = com.simpleelektrocad.core.ai.CompactAi.parseDesign(answer)
+        assertEquals(listOf("Keuken", "Badkamer"), d.spec.rooms.map { it.name })
+        assertEquals(BlockType.OVEN, d.spec.rooms[0].items[1].type)
+        assertEquals(2, d.spec.rooms[1].items.single().count)
+        assertEquals(40, d.spec.mainAmpere)
+        assertTrue(d.notes.contains("40"))
+    }
+
+    @Test
+    fun cutOffPhotoAnswerKeepsCompleteDevices() {
+        val answer = """{"board":"BORD","mainAmpere":40,"threePhase":false,"devices":[
+            {"ref":"d1","parent":"","kind":"AANSLUITING","A":40},
+            {"ref":"d2","parent":"d1","kind":"DIFFERENTIEEL","A":40,"mA":300,"rcd":"A"},
+            {"ref":"d3","parent":"d2","kind":"AUTOMAAT","A":20,"poles":2,"curve":"C","cable":"XVB 3G2,5"},
+            {"ref":"d4","parent":"d3","kind":"STOPCONTACT","count":4,"room":"Keuken"},
+            {"ref":"d5","parent":"d2","kind":"AUTOMA"""
+        val r = com.simpleelektrocad.core.ai.CompactAi.parsePhoto(answer)
+        assertEquals(4, r.deviceCount)
+        assertTrue(r.notes.contains("обрезан"))
+        val k = r.root.walk().first { it.type == BlockType.AUTOMAAT }
+        assertEquals(20, k.ampere)
+        assertEquals(4, k.walk().first { it.type == BlockType.STOPCONTACT }.count)
+    }
+
+    @Test
+    fun reviewPromptStaysSmall() {
+        val p = Examples.all.first().build()
+        val prompt = com.simpleelektrocad.core.ai.CompactAi.reviewPrompt(p, RuleEngine.check(p), "Что с ванной?")
+        assertTrue(prompt.length < 6000, "prompt length ${prompt.length}")
+        assertTrue(prompt.contains("ЛИНИИ"))
+    }
+}
