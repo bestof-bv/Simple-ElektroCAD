@@ -326,6 +326,27 @@ class PlanTest {
     }
 
     @Test
+    fun outdoorDevicesNeed30mA() {
+        var (p, light) = base()
+        val lvl = p.plan.levels.single().id
+        p = Plans.addRoom(p, lvl, "Living", 5.0, 4.0).first
+        val sockets = p.root.circuits()[1].id
+        // 0,6 m in front of the facade: on the outside of the wall; 5 m out in the garden: where it was put
+        p = Plans.place(p, lvl, sockets, BlockType.STOPCONTACT, 2.0, 4.6).first
+        p = Plans.place(p, lvl, light, BlockType.LICHTPUNT, 2.0, 9.0).first
+        val (onWall, inGarden) = p.plan.levels.single().items
+        assertEquals(4.05, onWall.y, 1e-9)
+        assertEquals(9.0, inGarden.y, 1e-9)
+        assertEquals(Plans.OUTDOOR, p.root.find(onWall.blockId)!!.room)
+        // both circuits are outdoors now and not under 30 mA
+        val f = RuleEngine.check(p).filter { it.ruleId == "WET_30MA" }.map { it.blockId }
+        assertTrue(sockets in f && light in f, f.toString())
+        // a room named terrace counts too, without a plan
+        assertTrue(com.simpleelektrocad.core.model.Standards.isOutdoor("Terras"))
+        PlanLayout().sheet(p, p.plan.levels.single(), null)
+    }
+
+    @Test
     fun bathroomVolumesAreChecked() {
         var (p, _) = base()
         val lvl = p.plan.levels.single().id

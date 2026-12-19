@@ -25,6 +25,7 @@ import com.simpleelektrocad.core.model.walk
 import com.simpleelektrocad.core.model.localDescendants
 import com.simpleelektrocad.core.model.Boards
 import com.simpleelektrocad.core.model.WetZones
+import com.simpleelektrocad.core.model.Plans
 
 enum class Severity { ERROR, WARNING, INFO }
 
@@ -243,12 +244,16 @@ object RuleEngine {
             wet.isNotEmpty() && l.items.any { i -> k.find(i.blockId) != null && wet.any { it.contains(i.x, i.y) } }
         }
         val wetRoom = inPlanWetRoom || k.rooms().any { Standards.isWetRoom(it) }
+        // outdoors: a device outside the building on the plan, or a room called garden, terrace, …
+        val outdoor = k.rooms().any { Standards.isOutdoor(it) } || c.settings.plan.levels.any { l ->
+            l.items.any { i -> k.find(i.blockId) != null && !Plans.isBoard(k.find(i.blockId)!!) && Plans.isOutdoor(l, i.x, i.y) }
+        }
         val wetAppliance = k.consumers().firstOrNull { it.type.needs30mA && it.type != BlockType.LAADPAAL }
-        if ((!wetRoom && wetAppliance == null) || c.has30(k)) return@mapNotNull null
-        val why = if (wetRoom) "ванная комната / влажное помещение" else wetAppliance!!.type.ru
+        if ((!wetRoom && !outdoor && wetAppliance == null) || c.has30(k)) return@mapNotNull null
+        val why = if (outdoor) "наружная установка (улица, сад, терраса)" else if (wetRoom) "ванная комната / влажное помещение" else wetAppliance!!.type.ru
         Finding(
             "WET_30MA", Severity.ERROR,
-            "${c.name(k).replaceFirstChar { it.uppercase() }}: $why — требуется УЗО 30 mA (AREI, natte ruimtes / wasmachine, droogkast, vaatwasser).",
+            "${c.name(k).replaceFirstChar { it.uppercase() }}: $why — требуется УЗО 30 mA (AREI, natte ruimtes / buiten / wasmachine, droogkast, vaatwasser).",
             k.id, moveIntoNew30(k.id),
         )
     }

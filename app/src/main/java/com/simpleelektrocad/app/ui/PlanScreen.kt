@@ -192,18 +192,28 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
     }
     val existing = unplaced.firstOrNull { it.id == existingId } ?: unplaced.firstOrNull()
 
+    // the panel of the sheet (overview, legend) starts here: no placing on it
+    val sheetRight = drawing.width - 300f
     val currentSheet = rememberUpdatedState(sheet)
     val currentDrawing = rememberUpdatedState(drawing)
     val currentLevel = rememberUpdatedState(level)
     val currentProject = rememberUpdatedState(project)
     val currentSelected = rememberUpdatedState(selected)
 
+    /** Taps up to 10 m around the building count (garden, terrace, drive); further out is the margin of the sheet. */
+    fun nearPlan(x: Double, y: Double, px: Float): Boolean {
+        if (level.rooms.isEmpty()) return x > -0.5 && y > -0.5
+        val l = level.rooms.minOf { it.x } - 10; val t = level.rooms.minOf { it.y } - 10
+        val r = level.rooms.maxOf { it.x + it.w } + 10; val b = level.rooms.maxOf { it.y + it.h } + 10
+        return x in l..r && y in t..b && px < sheetRight
+    }
+
     fun onTap(px: Float, py: Float) {
         val (x, y) = sheet.toMetres(px, py)
         when (mode) {
             Mode.PLACE -> {
                 val c = circuit ?: run { ui.toast("Сначала добавьте линию (automaat) в схему"); return }
-                if (x < -0.5 || y < -0.5) return
+                if (!nearPlan(x, y, px)) return
                 if (fromSchema) {
                     val b = existing ?: run { ui.toast("Все аппараты этой линии уже на плане"); return }
                     vm.placeExisting(level.id, b.id, x, y, free)
@@ -221,7 +231,7 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                 }
             }
             Mode.OBJECT -> {
-                if (x < -0.5 || y < -0.5) return
+                if (!nearPlan(x, y, px)) return
                 vm.addObject(level.id, preset, x, y, preset.nl)?.let { selected = PlanLayout.OBJECT_PREFIX + it }
                 mode = Mode.SELECT
             }

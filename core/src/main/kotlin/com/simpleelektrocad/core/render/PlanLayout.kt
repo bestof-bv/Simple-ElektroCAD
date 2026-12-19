@@ -583,7 +583,24 @@ class PlanLayout {
         val free = Placed(item, block, sx(item.x), sy(item.y), 0, 0f, 0f, false)
         val board = Plans.isBoard(block)
         if (item.free || (block.type !in wallMounted && !board)) return free
-        val room = Plans.roomAt(level, item.x, item.y) ?: return free
+        val back = when (block.type) { BlockType.STOPCONTACT -> 9.5f; else -> if (board) 5f else 4.5f } + OUTER_WALL / 2
+        val room = Plans.roomAt(level, item.x, item.y) ?: run {
+            // outside: on the facade of the nearest room (within 0,4 m), facing out; else free-standing
+            val (r, side) = Plans.facade(level, item.x, item.y, 0.4) ?: return free
+            val along = when (side) { WallSide.N, WallSide.S -> sx(item.x); else -> sy(item.y) }
+            // the device on the outside of wall [side] looks like one inside on the opposite wall
+            val (nx, ny, q) = when (side) {
+                WallSide.N -> Triple(0f, -1f, 2); WallSide.S -> Triple(0f, 1f, 0)
+                WallSide.W -> Triple(-1f, 0f, 1); WallSide.E -> Triple(1f, 0f, 3)
+            }
+            val (x, y) = when (side) {
+                WallSide.N -> along to sy(r.y) - back
+                WallSide.S -> along to sy(r.y + r.h) + back
+                WallSide.W -> sx(r.x) - back to along
+                WallSide.E -> sx(r.x + r.w) + back to along
+            }
+            return Placed(item, block, x, y, if (block.type == BlockType.STOPCONTACT) q else q + 2, nx, ny, true)
+        }
         // nearest wall that has no door or window where the device would sit
         fun inOpening(side: WallSide): Boolean {
             val along = if (side == WallSide.N || side == WallSide.S) item.x - room.x else item.y - room.y
@@ -594,8 +611,7 @@ class PlanLayout {
             WallSide.W to item.x - room.x, WallSide.E to room.x + room.w - item.x,
         ).sortedBy { it.second }.firstOrNull { !inOpening(it.first) } ?: return free
         if (d.second > 0.8 && !board) return free
-        // distance of the symbol centre from the wall line: half the wall plus the part of the symbol behind its centre
-        val back = when (block.type) { BlockType.STOPCONTACT -> 9.5f; else -> if (board) 5f else 4.5f } + OUTER_WALL / 2
+        // distance of the symbol centre from the wall line ([back]): half the wall plus the part of the symbol behind its centre
         val along = when (d.first) { WallSide.N, WallSide.S -> sx(item.x); else -> sy(item.y) }
         // sockets have their back (earth bar) up, switches their lever up: turn so the back is against the wall
         val (nx, ny, q) = when (d.first) {

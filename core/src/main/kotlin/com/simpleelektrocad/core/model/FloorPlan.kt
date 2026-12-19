@@ -257,7 +257,7 @@ object Plans {
             val cleared = p.copy(plan = p.plan.copy(levels = p.plan.levels.map { l -> l.copy(items = l.items.filter { it.blockId != board.id }) }))
             return cleared.withLevel(lvl.id) { it.copy(items = it.items + item) } to item
         }
-        val room = roomAt(lvl, x, y)?.name ?: ""
+        val room = roomName(lvl, x, y) ?: ""
         val local = circuit.localDescendants().toList()
 
         var newRoot = root
@@ -339,7 +339,7 @@ object Plans {
         val type = p.findBlock(item.blockId)?.type
         val (x, y) = if (item.free || type == null) x0 to y0 else snap(lvl, type, x0, y0)
         var n = p.withLevel(lvl.id) { l -> l.copy(items = l.items.map { if (it.id == itemId) it.copy(x = x, y = y) else it }) }
-        val room = roomAt(lvl, x, y)?.name ?: return n
+        val room = roomName(lvl, x, y) ?: return n
         val block = n.findBlock(item.blockId) ?: return n
         if (!isBoard(block) && block.count == 1 && block.room != room) n = n.mapRoots { it.update(block.id) { b -> b.copy(room = room) } }
         return n
@@ -354,13 +354,49 @@ object Plans {
      * Where a device of [type] put at ([x], [y]) stands: against the nearest wall of its room (or of the nearest room
      * when outside all rooms), next to a door or window rather than in it. Ceiling lights stay where they are.
      */
+    /**
+     * For a point outside every room: the nearest room within [max] metres and the wall of it that the point is in
+     * front of (the facade), else null.
+     */
+    fun facade(level: PlanLevel, x: Double, y: Double, max: Double): Pair<PlanRoom, WallSide>? {
+        if (roomAt(level, x, y) != null) return null
+        return level.rooms.mapNotNull { r ->
+            val out = listOf(WallSide.W to r.x - x, WallSide.E to x - r.x - r.w, WallSide.N to r.y - y, WallSide.S to y - r.y - r.h)
+            val (side, d) = out.maxBy { it.second }
+            val alongOk = if (side == WallSide.N || side == WallSide.S) x >= r.x - 0.05 && x <= r.x + r.w + 0.05 else y >= r.y - 0.05 && y <= r.y + r.h + 0.05
+            // the wall must be an outer one there: no other room right behind the point
+            if (d < 0 || d > max || !alongOk) null else Triple(r, side, d)
+        }.minByOrNull { it.third }?.let { it.first to it.second }
+    }
+
+    /** Name of the room at ([x], [y]); [OUTDOOR] outside the building. */
+    fun roomName(level: PlanLevel, x: Double, y: Double): String? = roomAt(level, x, y)?.name ?: if (isOutdoor(level, x, y)) OUTDOOR else null
+
+    const val OUTDOOR = "Buiten"
+
+    /** A point outside every room: outdoors (garden, terrace, facade). */
+    fun isOutdoor(level: PlanLevel, x: Double, y: Double) = level.rooms.isNotEmpty() && roomAt(level, x, y) == null
+
     fun snap(level: PlanLevel, type: BlockType, x: Double, y: Double): Pair<Double, Double> {
         if (type !in wallSnapped) return x to y
-        val room = roomAt(level, x, y) ?: level.rooms.minByOrNull { r ->
-            val dx = maxOf(r.x - x, 0.0, x - r.x - r.w); val dy = maxOf(r.y - y, 0.0, y - r.y - r.h); dx * dx + dy * dy
-        } ?: return x to y
         // appliances are drawn as a box: their centre stays off the wall
         val inset = if (type.category == Category.CONSUMER && type != BlockType.STOPCONTACT) 0.3 else 0.05
+        if (roomAt(level, x, y) == null) {
+            // outdoors: on the facade when close to it (within 1 m), else where it was put (garden post, charger)
+            val (r, side) = facade(level, x, y, 1.0) ?: return x to y
+            val len = r.wallLength(side)
+            var a = (if (side == WallSide.N || side == WallSide.S) x - r.x else y - r.y).coerceIn(0.15, maxOf(0.15, len - 0.15))
+            for (o in r.openings.map { it.fitted(r) }.filter { it.side == side }) {
+                if (a > o.offset - 0.15 && a < o.offset + o.width + 0.15) a = if (a - o.offset < o.offset + o.width - a) o.offset - 0.15 else o.offset + o.width + 0.15
+            }
+            return when (side) {
+                WallSide.N -> r.x + a to r.y - inset
+                WallSide.S -> r.x + a to r.y + r.h + inset
+                WallSide.W -> r.x - inset to r.y + a
+                WallSide.E -> r.x + r.w + inset to r.y + a
+            }
+        }
+        val room = roomAt(level, x, y)!!
         val cx = x.coerceIn(room.x, room.x + room.w); val cy = y.coerceIn(room.y, room.y + room.h)
         val sides = listOf(WallSide.N to cy - room.y, WallSide.S to room.y + room.h - cy, WallSide.W to cx - room.x, WallSide.E to room.x + room.w - cx)
         for ((side, _) in sides.sortedBy { it.second }) {
@@ -396,7 +432,7 @@ object Plans {
         val (x, y) = if (free) x0 to y0 else snap(lvl, block.type, x0, y0)
         val item = PlanItem(blockId = blockId, x = x, y = y, free = free)
         var n = p.withLevel(lvl.id) { it.copy(items = it.items + item) }
-        val room = roomAt(lvl, x, y)?.name
+        val room = roomName(lvl, x, y)
         if (room != null && block.count == 1 && block.room.isBlank()) n = n.mapRoots { it.update(blockId) { b -> b.copy(room = room) } }
         return n to item
     }

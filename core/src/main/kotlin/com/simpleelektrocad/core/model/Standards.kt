@@ -154,6 +154,15 @@ object Standards {
 
     private val wetRoomWords = listOf("badkamer", "bad", "douche", "bathroom", "shower", "ванн", "душ", "санузел")
 
+    private val outdoorWords = listOf("buiten", "tuin", "terras", "oprit", "gevel", "carport", "zwembad", "outdoor", "garden",
+        "terrace", "улиц", "сад", "двор", "террас", "фасад", "наруж")
+
+    /** Outdoors: always behind a 30 mA RCD (AREI). */
+    fun isOutdoor(room: String): Boolean {
+        val r = room.lowercase()
+        return r.isNotBlank() && outdoorWords.any { r.contains(it) }
+    }
+
     fun isWetRoom(room: String): Boolean {
         val r = room.lowercase()
         return r.isNotBlank() && wetRoomWords.any { r.contains(it) }
