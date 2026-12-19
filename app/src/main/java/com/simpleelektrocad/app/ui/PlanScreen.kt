@@ -71,6 +71,7 @@ import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.model.ObjectPreset
 import com.simpleelektrocad.core.model.PlanObject
 import com.simpleelektrocad.core.model.PlanTarget
+import com.simpleelektrocad.core.model.WetKind
 import com.simpleelektrocad.core.model.Plans
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.model.feedsBoard
@@ -297,7 +298,7 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                     }
                     mode == Mode.OBJECT -> {
                         ChoiceField("Объект", ObjectPreset.entries, preset, { "${it.ru} · ${it.nl} (${fmtNum(it.w)} × ${fmtNum(it.h)} м)" }) { preset = it }
-                        Text("Коснитесь плана, чтобы поставить. Мебель рисуется пунктиром и не входит в схему; тяните её за середину, а выбранную — за края и углы.", style = MaterialTheme.typography.bodySmall)
+                        Text("Коснитесь плана, чтобы поставить. Мебель рисуется пунктиром и не входит в схему; тяните её за середину, а выбранную — за края и углы. Ванна, душ и раковина — мокрая зона: объёмы видны на плане, а проверка AREI предупреждает о розетках и выключателях в них.", style = MaterialTheme.typography.bodySmall)
                     }
                     selItem != null -> {
                         val b = project.findBlock(selItem.blockId)
@@ -319,7 +320,7 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                         }
                     }
                     selObject != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("${selObject.name} · ${fmtNum(selObject.w)} × ${fmtNum(selObject.h)} м", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        Text("${selObject.name} · ${fmtNum(selObject.w)} × ${fmtNum(selObject.h)} м" + if (selObject.wet != WetKind.NONE) " · мокрая зона (${selObject.wet.ru})" else "", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                         TextButton(onClick = { vm.rotateObject(level.id, selObject.id) }) { Text("Повернуть") }
                         TextButton(onClick = { editingObject = true }) { Text("Изменить") }
                         IconButton(onClick = { vm.removeObject(level.id, selObject.id); selected = null }) { Icon(Icons.Default.Delete, "Удалить") }
@@ -366,9 +367,17 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                         OutlinedTextField(w, { w = it }, label = { Text("Ширина, м") }, singleLine = true, modifier = Modifier.weight(1f))
                         OutlinedTextField(h, { h = it }, label = { Text("Глубина, м") }, singleLine = true, modifier = Modifier.weight(1f))
                     }
+                    var wet by remember { mutableStateOf(o.wet) }
+                    ChoiceField("Мокрая зона (AREI 7.01)", WetKind.entries, wet, {
+                        when (it) {
+                            WetKind.NONE -> "нет"
+                            WetKind.SINK -> "раковина — зона брызг 0,60 м"
+                            else -> "${it.ru} — объёмы V1, V2 (+0,60 м), V3 (+2,40 м)"
+                        }
+                    }) { wet = it; vm.updateObject(level.id, (Plans.level(vm.project.value, level.id)?.objects?.firstOrNull { x -> x.id == o.id } ?: o).copy(wet = it)) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         var round by remember { mutableStateOf(o.round) }
-                        Checkbox(round, { round = it; vm.updateObject(level.id, o.copy(round = it)) })
+                        Checkbox(round, { round = it; vm.updateObject(level.id, (Plans.level(vm.project.value, level.id)?.objects?.firstOrNull { x -> x.id == o.id } ?: o).copy(round = it)) })
                         Text("Круглый / овальный")
                     }
                 }

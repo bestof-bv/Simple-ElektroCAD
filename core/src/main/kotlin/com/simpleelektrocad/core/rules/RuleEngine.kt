@@ -24,6 +24,7 @@ import com.simpleelektrocad.core.model.update
 import com.simpleelektrocad.core.model.walk
 import com.simpleelektrocad.core.model.localDescendants
 import com.simpleelektrocad.core.model.Boards
+import com.simpleelektrocad.core.model.WetZones
 
 enum class Severity { ERROR, WARNING, INFO }
 
@@ -65,6 +66,7 @@ object RuleEngine {
         out += mainRcd(ctx)
         out += unprotected(ctx)
         out += wet30mA(ctx)
+        out += wetZones(ctx)
         out += evCharger(ctx)
         out += cableVsBreaker(ctx)
         out += socketCircuits(ctx)
@@ -235,7 +237,12 @@ object RuleEngine {
     }
 
     private fun wet30mA(c: Ctx): List<Finding> = c.root.circuits().mapNotNull { k ->
-        val wetRoom = k.rooms().any { Standards.isWetRoom(it) }
+        // a room with a bath or shower on the plan is a wet room whatever it is called
+        val inPlanWetRoom = c.settings.plan.levels.any { l ->
+            val wet = WetZones.wetRooms(l)
+            wet.isNotEmpty() && l.items.any { i -> k.find(i.blockId) != null && wet.any { it.contains(i.x, i.y) } }
+        }
+        val wetRoom = inPlanWetRoom || k.rooms().any { Standards.isWetRoom(it) }
         val wetAppliance = k.consumers().firstOrNull { it.type.needs30mA && it.type != BlockType.LAADPAAL }
         if ((!wetRoom && wetAppliance == null) || c.has30(k)) return@mapNotNull null
         val why = if (wetRoom) "ванная комната / влажное помещение" else wetAppliance!!.type.ru
@@ -245,6 +252,42 @@ object RuleEngine {
             k.id, moveIntoNew30(k.id),
         )
     }
+
+    /**
+     * Devices in the bathroom volumes of the plan (AREI 7.01, in plan): no sockets or switches in volumes 1 and 2,
+     * lights there only SELV / class II with IPX4, fixed appliances IPX4; a socket in volume 3 or near a
+     * washbasin needs 30 mA.
+     */
+    private fun wetZones(c: Ctx): List<Finding> {
+        val out = mutableListOf<Finding>()
+        for (l in c.settings.plan.levels) for (i in l.items) {
+            val b = c.root.find(i.blockId) ?: continue
+            val what = "${c.name(b).replaceFirstChar { it.uppercase() }} (${l.name})"
+            val sink = WetZones.splashAt(l, i.x, i.y)
+            if (sink != null && b.type == BlockType.STOPCONTACT) out += Finding("WET_SPLASH", Severity.WARNING,
+                "$what: ближе 0,60 м от раковины «${sink.name}» — зона брызг: розетка с защитной крышкой (IP44), УЗО 30 mA; лучше отодвинуть.", b.id)
+            val (v, o) = WetZones.volumeAt(l, i.x, i.y) ?: continue
+            val near = "${o.wet.ru} «${o.name}»"
+            val switch = b.type == BlockType.SCHAKELAAR || b.type == BlockType.WISSELSCHAKELAAR || b.type == BlockType.KRUISSCHAKELAAR
+            val board = b.type == BlockType.VERDEELBORD || b.type == BlockType.AANSLUITING
+            when {
+                v == 0 -> {}
+                (v == 1 || v == 2) && (b.type == BlockType.STOPCONTACT || switch || board) -> out += Finding("WET_VOLUME", Severity.ERROR,
+                    "$what: в объёме $v ($near) розетки, выключатели и щиты запрещены (AREI 7.01) — перенесите дальше ${fmt(WetZones.V2)} м от края.", b.id)
+                v == 1 && b.type == BlockType.LICHTPUNT -> out += Finding("WET_VOLUME", Severity.WARNING,
+                    "$what: светильник в объёме 1 ($near) — только SELV ≤ 12 V, IPX4 (AREI 7.01).", b.id)
+                v == 2 && b.type == BlockType.LICHTPUNT -> out += Finding("WET_VOLUME", Severity.INFO,
+                    "$what: светильник в объёме 2 ($near) — класс II или SELV, не ниже IPX4.", b.id)
+                v <= 2 -> out += Finding("WET_VOLUME", Severity.WARNING,
+                    "$what: в объёме $v ($near) — только стационарный аппарат, допущенный для этого объёма, IPX4, УЗО 30 mA.", b.id)
+                v == 3 && b.type == BlockType.STOPCONTACT && !c.has30(b) -> out += Finding("WET_VOLUME", Severity.ERROR,
+                    "$what: розетка в объёме 3 ($near) — нужна защита УЗО 30 mA.", b.id)
+            }
+        }
+        return out
+    }
+
+    private fun fmt(v: Double) = String.format(java.util.Locale.ROOT, "%.2f", v).replace('.', ',')
 
     private fun evCharger(c: Ctx): List<Finding> = c.root.circuits().flatMap { k ->
         if (k.consumers().none { it.type == BlockType.LAADPAAL }) return@flatMap emptyList()

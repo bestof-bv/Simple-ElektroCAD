@@ -288,6 +288,33 @@ class PlanTest {
     }
 
     @Test
+    fun bathroomVolumesAreChecked() {
+        var (p, _) = base()
+        val lvl = p.plan.levels.single().id
+        // "Berging" is not a wet name: the bath makes it one
+        p = Plans.addRoom(p, lvl, "Berging", 3.0, 2.5).first
+        p = Plans.addObject(p, lvl, com.simpleelektrocad.core.model.ObjectPreset.BATH, 0.85, 0.4).first
+        p = Plans.addObject(p, lvl, com.simpleelektrocad.core.model.ObjectPreset.SINK, 2.5, 2.3).first
+        val socketCircuit = p.root.circuits()[1].id
+        // in volume 2 (0,3 m right of the bath, on the top wall), in volume 3, next to the washbasin
+        p = Plans.place(p, lvl, socketCircuit, BlockType.STOPCONTACT, 2.0, 0.1).first
+        p = Plans.place(p, lvl, socketCircuit, BlockType.STOPCONTACT, 0.1, 2.0).first
+        p = Plans.place(p, lvl, socketCircuit, BlockType.STOPCONTACT, 2.9, 2.0).first
+        val lv = p.plan.levels.single()
+        val items = lv.items
+        assertEquals(2, com.simpleelektrocad.core.model.WetZones.volumeAt(lv, items[0].x, items[0].y)!!.first)
+        assertEquals(3, com.simpleelektrocad.core.model.WetZones.volumeAt(lv, items[1].x, items[1].y)!!.first)
+        val f = RuleEngine.check(p)
+        assertTrue(f.any { it.ruleId == "WET_VOLUME" && it.severity == Severity.ERROR && it.blockId == items[0].blockId }, f.toString())
+        assertTrue(f.any { it.ruleId == "WET_SPLASH" && it.blockId == items[2].blockId }, f.toString())
+        // the circuit is not under 30 mA: the room with a bath asks for it
+        assertTrue(f.any { it.ruleId == "WET_30MA" && it.blockId == socketCircuit }, f.toString())
+        val sheet = PlanLayout().sheet(p, lv, null).first
+        assertTrue(sheet.shapes.any { it is com.simpleelektrocad.core.render.Shape.Text && it.text == "V2" })
+        assertTrue(sheet.shapes.any { it is com.simpleelektrocad.core.render.Shape.Text && it.text.startsWith("Natte zone") })
+    }
+
+    @Test
     fun roomsDoorsAndFurnitureAreDragged() {
         var (p, _) = base()
         val lvl = p.plan.levels.single().id

@@ -31,18 +31,66 @@ data class PlanObject(
     val w: Double,
     val h: Double,
     val round: Boolean = false,
+    /** A bath or shower makes the bathroom volumes around it, a washbasin a splash zone. */
+    val wet: WetKind = WetKind.NONE,
 ) {
     fun contains(px: Double, py: Double) = px >= x && px <= x + w && py >= y && py <= y + h
+
+    /** Horizontal distance from ([px], [py]) to the object (0 inside). */
+    fun distance(px: Double, py: Double): Double {
+        val dx = maxOf(x - px, 0.0, px - (x + w)); val dy = maxOf(y - py, 0.0, py - (y + h))
+        return Math.hypot(dx, dy)
+    }
+}
+
+/**
+ * Wet zone of an object. BATH and SHOWER give the volumes of AREI 7.01 (in plan): volume 1 over the bath or
+ * shower, volume 2 up to 0,60 m from it, volume 3 a further 2,40 m. A washbasin gives a splash zone of 0,60 m.
+ */
+enum class WetKind(val nl: String, val ru: String) {
+    NONE("geen", "нет"), BATH("bad", "ванна"), SHOWER("douche", "душ"), SINK("lavabo", "раковина"),
+}
+
+/** Bathroom volumes in plan (AREI 7.01), in metres from the bath or shower. */
+object WetZones {
+    const val V2 = 0.60
+    const val V3 = 2.40
+
+    /**
+     * Volume (1, 2 or 3) of the point ([x], [y]) of [level] from the baths and showers in the same room,
+     * else 0 in the splash zone of a washbasin, null outside every wet zone.
+     */
+    fun volumeAt(level: PlanLevel, x: Double, y: Double): Pair<Int, PlanObject>? {
+        val room = Plans.roomAt(level, x, y)
+        fun sameRoom(o: PlanObject) = room == null || room.contains(o.x + o.w / 2, o.y + o.h / 2)
+        val near = level.objects.filter { it.wet == WetKind.BATH || it.wet == WetKind.SHOWER }.filter(::sameRoom)
+            .map { o -> val d = o.distance(x, y); (if (d < 1e-9) 1 else if (d <= V2) 2 else if (d <= V2 + V3) 3 else 9) to o }
+            .filter { it.first < 9 }.minByOrNull { it.first }
+        if (near != null) return near
+        return splashAt(level, x, y)?.let { 0 to it }
+    }
+
+    /** Washbasin whose splash zone (0,60 m, same room) holds ([x], [y]). */
+    fun splashAt(level: PlanLevel, x: Double, y: Double): PlanObject? {
+        val room = Plans.roomAt(level, x, y)
+        return level.objects.firstOrNull { it.wet == WetKind.SINK && it.distance(x, y) <= V2 && (room == null || room.contains(it.x + it.w / 2, it.y + it.h / 2)) }
+    }
+
+    /** Rooms of [level] with a bath or shower: wet rooms whatever their name. */
+    fun wetRooms(level: PlanLevel): List<PlanRoom> = level.rooms.filter { r ->
+        level.objects.any { (it.wet == WetKind.BATH || it.wet == WetKind.SHOWER) && r.contains(it.x + it.w / 2, it.y + it.h / 2) }
+    }
 }
 
 /** Usual objects with their size in metres. */
-enum class ObjectPreset(val nl: String, val ru: String, val w: Double, val h: Double, val round: Boolean = false) {
+enum class ObjectPreset(val nl: String, val ru: String, val w: Double, val h: Double, val round: Boolean = false, val wet: WetKind = WetKind.NONE) {
     BED("Bed", "Кровать", 1.6, 2.0), BED1("Bed 1p", "Кровать 1-сп.", 0.9, 2.0),
     TABLE("Tafel", "Стол", 1.6, 0.9), ROUND_TABLE("Ronde tafel", "Круглый стол", 1.1, 1.1, true),
     SOFA("Zetel", "Диван", 2.2, 0.9), WARDROBE("Kast", "Шкаф", 1.2, 0.6),
     KITCHEN("Keukenblok", "Кухня", 2.4, 0.6), ISLAND("Eiland", "Остров", 1.8, 0.9),
-    BATH("Bad", "Ванна", 1.7, 0.75), SHOWER("Douche", "Душ", 0.9, 0.9),
-    WC("WC", "Унитаз", 0.4, 0.65), SINK("Lavabo", "Раковина", 0.6, 0.45),
+    BATH("Bad", "Ванна", 1.7, 0.75, wet = WetKind.BATH), SHOWER("Douche", "Душ", 0.9, 0.9, wet = WetKind.SHOWER),
+    WC("WC", "Унитаз", 0.4, 0.65), SINK("Lavabo", "Раковина", 0.6, 0.45, wet = WetKind.SINK),
+    DOUBLE_SINK("Dubbele lavabo", "Двойная раковина", 1.2, 0.5, wet = WetKind.SINK),
     DESK("Bureau", "Письм. стол", 1.4, 0.7), TV("TV-meubel", "ТВ-тумба", 1.8, 0.45),
     CAR("Auto", "Авто", 1.9, 4.5), OTHER("Object", "Объект", 1.0, 1.0),
 }
@@ -493,7 +541,7 @@ object Plans {
     /** Adds an object of [preset] centred at ([cx], [cy]). */
     fun addObject(p: Project, levelId: String, preset: ObjectPreset, cx: Double, cy: Double, name: String = preset.nl): Pair<Project, PlanObject?> {
         val lvl = level(p, levelId) ?: return p to null
-        val o = PlanObject(name = name, x = grid(cx - preset.w / 2), y = grid(cy - preset.h / 2), w = preset.w, h = preset.h, round = preset.round)
+        val o = PlanObject(name = name, x = grid(cx - preset.w / 2), y = grid(cy - preset.h / 2), w = preset.w, h = preset.h, round = preset.round, wet = preset.wet)
         return p.withLevel(lvl.id) { it.copy(objects = it.objects + o) } to o
     }
 

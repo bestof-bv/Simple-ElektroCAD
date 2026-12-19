@@ -10,6 +10,8 @@ import com.simpleelektrocad.core.model.PlanRoom
 import com.simpleelektrocad.core.model.Plans
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.model.WallSide
+import com.simpleelektrocad.core.model.WetKind
+import com.simpleelektrocad.core.model.WetZones
 import com.simpleelektrocad.core.model.ancestorsOf
 import com.simpleelektrocad.core.render.Shape.Anchor
 import com.simpleelektrocad.core.render.Shape.Circle
@@ -291,6 +293,33 @@ class PlanLayout {
             val (hw, hh) = if (pl.nx != 0f) 13f to half else half to 13f
             if (sel) shapes += Rect(pl.x - hw, pl.y - hh, 2 * hw, 2 * hh, 1.6f, Color.ACCENT)
             hits += HitBox(itemHitId(pl.item), pl.x - hw, pl.y - hh, 2 * hw, 2 * hh)
+        }
+
+        // wet zones: volume 2 around a bath or shower (volume 1 is the bath itself), the splash zone of a washbasin;
+        // dotted, stopped by the walls of the room
+        for (o in level.objects.filter { it.wet != WetKind.NONE }) {
+            val room = Plans.roomAt(level, o.x + o.w / 2, o.y + o.h / 2)
+            val e = WetZones.V2
+            val l = maxOf(o.x - e, room?.x ?: -1e9); val t = maxOf(o.y - e, room?.y ?: -1e9)
+            val r = minOf(o.x + o.w + e, room?.let { it.x + it.w } ?: 1e9); val b = minOf(o.y + o.h + e, room?.let { it.y + it.h } ?: 1e9)
+            val pl = sx(l); val pt = sy(t); val pr = sx(r); val pb = sy(b)
+            fun dot(x1: Float, y1: Float, x2: Float, y2: Float) = dashed(x1, y1, x2, y2, shapes, 0.7f, 1.2f, 2.2f)
+            // only the sides that are not on a wall
+            if (room == null || abs(t - room.y) > 1e-6) dot(pl, pt, pr, pt)
+            if (room == null || abs(b - room.y - room.h) > 1e-6) dot(pl, pb, pr, pb)
+            if (room == null || abs(l - room.x) > 1e-6) dot(pl, pt, pl, pb)
+            if (room == null || abs(r - room.x - room.w) > 1e-6) dot(pr, pt, pr, pb)
+            val sink = o.wet == WetKind.SINK
+            // tag in the free corner of the zone farthest from the walls
+            val corners = listOf(pl to pt, pr to pt, pl to pb, pr to pb)
+            val ocx = sx(o.x + o.w / 2); val ocy = sy(o.y + o.h / 2)
+            val (cx, cy) = corners.maxBy { (x, y) -> abs(x - ocx) + abs(y - ocy) - (if (room != null && (x <= sx(room.x) + 1f || x >= sx(room.x + room.w) - 1f)) 1000f else 0f) - (if (room != null && (y <= sy(room.y) + 1f || y >= sy(room.y + room.h) - 1f)) 1000f else 0f) }
+            val tx = cx + if (cx < ocx) 3f else -3f; val ty = cy + if (cy < ocy) 8f else -3f
+            shapes += Text(tx, ty, if (sink) "spat" else "V2", 6.5f, bold = true, anchor = if (cx < ocx) Anchor.START else Anchor.END, color = Color.ACCENT)
+            if (!sink) {
+                val ix = sx(o.x) + 3f; val iy = sy(o.y) + 8f
+                shapes += Text(ix, iy, "V1", 6.5f, bold = true, color = Color.ACCENT)
+            }
         }
 
         // names of the objects where no symbol is: in the middle, else near an end
@@ -709,6 +738,22 @@ class PlanLayout {
             out += Line(l + 10f, y - 2f, l + 34f, y - 2f, 0.8f); out += Line(l + 10f, y + 2f, l + 34f, y + 2f, 0.8f)
             out += Line(l + 10f, y, l + 34f, y, 0.8f)
             out += Text(l + 46f, y + 3f, "Raam", 8f)
+            y += 22f
+        }
+        val wetKinds = level.objects.map { it.wet }.toSet()
+        if ((WetKind.BATH in wetKinds || WetKind.SHOWER in wetKinds) && y < b - remarksH - 30f) {
+            // the bath (volume 1) and the dotted line of volume 2 around it
+            for ((x1, y1, x2, y2) in listOf(listOf(12f, -5f, 30f, -5f), listOf(30f, -5f, 30f, 3f), listOf(30f, 3f, 12f, 3f), listOf(12f, 3f, 12f, -5f)))
+                dashed(l + x1, y + y1, l + x2, y + y2, out, 0.8f)
+            for ((x1, y1, x2, y2) in listOf(listOf(4f, -11f, 38f, -11f), listOf(38f, -11f, 38f, 9f), listOf(38f, 9f, 4f, 9f), listOf(4f, 9f, 4f, -11f)))
+                dashed(l + x1, y + y1, l + x2, y + y2, out, 0.7f, 1.2f, 2.2f)
+            out += Text(l + 46f, y + 3f, "Natte zone: V1 = bad/douche, V2 = + 0,60 m (AREI 7.01)", 8f)
+            y += 22f
+        }
+        if (WetKind.SINK in wetKinds && y < b - remarksH - 30f) {
+            dashed(l + 6f, y - 2f, l + 34f, y - 2f, out, 0.7f, 1.2f, 2.2f)
+            out += Text(l + 10f, y + 7f, "spat", 6.5f, bold = true, color = Color.ACCENT)
+            out += Text(l + 46f, y + 3f, "Spatzone lavabo 0,60 m (IP44)", 8f)
             y += 22f
         }
         if (placed.any { outletsOf(it.block) > 1 } && y < b - remarksH - 30f) {

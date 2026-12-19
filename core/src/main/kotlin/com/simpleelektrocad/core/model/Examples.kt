@@ -112,7 +112,7 @@ object Examples {
         obj(ObjectPreset.KITCHEN, 2.0, 0.3); obj(ObjectPreset.TABLE, 2.0, 2.0)
         obj(ObjectPreset.SOFA, 7.0, 3.9); obj(ObjectPreset.TV, 7.0, 0.25); obj(ObjectPreset.ROUND_TABLE, 5.2, 2.0)
         obj(ObjectPreset.BED, 2.0, 5.95); obj(ObjectPreset.WARDROBE, 3.2, 3.85)
-        obj(ObjectPreset.BATH, 13.3, 0.4); obj(ObjectPreset.SINK, 14.5, 2.2)
+        obj(ObjectPreset.BATH, 12.85, 0.4); obj(ObjectPreset.SINK, 14.5, 2.2)
         return p
     }
 
