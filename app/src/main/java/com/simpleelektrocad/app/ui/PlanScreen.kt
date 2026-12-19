@@ -75,20 +75,44 @@ import com.simpleelektrocad.core.model.WetKind
 import com.simpleelektrocad.core.model.Plans
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.model.feedsBoard
+import com.simpleelektrocad.core.model.walk
+import com.simpleelektrocad.core.model.ancestorsOf
 import com.simpleelektrocad.core.render.PlanLayout
 
-/** A circuit that devices can be placed on, with its name for the picker. */
-private data class CircuitChoice(val id: String, val name: String)
+/**
+ * Where devices can be put, with its name for the picker: a circuit, or a group (an RCD, or a board without RCD)
+ * that gets a new circuit with the device (macro).
+ */
+private data class CircuitChoice(val id: String, val name: String, val group: Boolean = false)
 
 private fun circuitChoices(p: Project): List<CircuitChoice> = Boards.all(p).flatMap { (root, board) ->
     val names = Numbering.compute(root)
     val tags = Numbering.tags(root)
     val title = Boards.title(p, root, board)
     val several = Boards.all(p).size > 1
-    Numbering.circuitsOf(board).filter { !it.feedsBoard() }.map { k ->
+    val circuits = Numbering.circuitsOf(board).filter { !it.feedsBoard() }.associateBy { it.id }
+    fun circuit(k: Block): CircuitChoice {
         val what = k.label.ifBlank { k.rooms().joinToString(", ").ifBlank { k.consumersSummary() } }
-        CircuitChoice(k.id, listOfNotNull(if (several) title else null, names[k.id], tags[k.id], what.ifBlank { null }).joinToString(" · "))
+        return CircuitChoice(k.id, listOfNotNull(if (several) title else null, names[k.id], tags[k.id], what.ifBlank { null }).joinToString(" · "))
     }
+    // the board in tree order: each RCD (a group) followed by its circuits
+    val out = mutableListOf<CircuitChoice>()
+    fun walk(b: Block, depth: Int) {
+        for (c in b.children) when (c.type) {
+            BlockType.DIFFERENTIEEL -> {
+                val rcd = listOfNotNull(c.label.ifBlank { null }, c.sensitivityMa?.let { "$it mA" }).joinToString(" ")
+                out += CircuitChoice(c.id, "  ".repeat(depth) + "▸ " + listOfNotNull(if (several) title else null, "группа: $rcd").joinToString(" · ") + " (+ новый автомат)", group = true)
+                walk(c, depth + 1)
+            }
+            BlockType.HOOFDSCHAKELAAR -> walk(c, depth)
+            BlockType.AUTOMAAT -> circuits[c.id]?.let { out += circuit(it).let { ch -> ch.copy(name = "  ".repeat(depth) + ch.name) } }
+            else -> {}
+        }
+    }
+    walk(board, 0)
+    if (out.none { it.group }) out.add(0, CircuitChoice(board.id, "▸ " + title + " (+ новый автомат)", group = true))
+    // circuits the walk did not reach stay pickable
+    out + circuits.values.filter { k -> out.none { it.id == k.id } }.map(::circuit)
 }
 
 private fun Block.rooms(): List<String> = (listOf(room) + children.map { it.room }).filter { it.isNotBlank() }.distinct()
@@ -157,7 +181,15 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
         ?.let { id -> level.rooms.firstOrNull { it.id == id } }
     val selObject = selected?.takeIf { it.startsWith(PlanLayout.OBJECT_PREFIX) }?.removePrefix(PlanLayout.OBJECT_PREFIX)
         ?.let { id -> level.objects.firstOrNull { it.id == id } }
-    val unplaced = remember(project, circuit) { circuit?.let { Plans.unplaced(project, it.id) } ?: emptyList() }
+    val unplaced = remember(project, circuit) {
+        when {
+            circuit == null -> emptyList()
+            // a group: what is not on the plan in all its circuits
+            circuit.group -> project.findBlock(circuit.id)?.walk()?.filter { it.type == BlockType.AUTOMAAT }
+                ?.flatMap { Plans.unplaced(project, it.id) }?.distinctBy { it.id }?.toList() ?: emptyList()
+            else -> Plans.unplaced(project, circuit.id)
+        }
+    }
     val existing = unplaced.firstOrNull { it.id == existingId } ?: unplaced.firstOrNull()
 
     val currentSheet = rememberUpdatedState(sheet)
@@ -175,8 +207,17 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                 if (fromSchema) {
                     val b = existing ?: run { ui.toast("Все аппараты этой линии уже на плане"); return }
                     vm.placeExisting(level.id, b.id, x, y, free)
-                } else if (!vm.placeItem(level.id, c.id, type, x, y, free)) {
-                    ui.toast("Перекрёстный выключатель ставится после проходного в той же линии", long = true)
+                } else {
+                    val on = vm.placeOn(level.id, c.id, type, x, y, free)
+                    when {
+                        on == null && type == BlockType.VERDEELBORD -> ui.toast("Щит ставится для линии, а не для группы")
+                        on == null -> ui.toast("Перекрёстный выключатель ставится после проходного в той же линии", long = true)
+                        on != c.id -> {
+                            // the macro made a new circuit: the next devices go there
+                            circuitId = on
+                            ui.toast("Добавлен новый автомат с аппаратом; следующие аппараты — в эту линию")
+                        }
+                    }
                 }
             }
             Mode.OBJECT -> {
@@ -275,7 +316,8 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                     mode == Mode.PLACE -> {
                         if (circuits.isEmpty()) Text("В схеме нет линий (automaat): добавьте их на вкладке «Блоки».", style = MaterialTheme.typography.bodySmall)
                         else {
-                            ChoiceField("Линия", circuits, circuit!!, { it.name }) { circuitId = it.id }
+                            ChoiceField("Линия или группа (УЗО)", circuits, circuit!!, { it.name }) { circuitId = it.id }
+                            if (circuit.group && !fromSchema) Text(com.simpleelektrocad.core.model.Macros.describe(type), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 FilterChip(selected = !fromSchema, onClick = { fromSchema = false }, label = { Text("Новая точка") })
                                 FilterChip(selected = fromSchema, onClick = { fromSchema = true }, label = { Text("Со схемы (${unplaced.size})") })
@@ -308,6 +350,14 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                                 b?.let { Text(listOf(it.room, if (it.count > 1) "в блоке ×${it.count}" else "", if (it.outlets > 1) "${it.outlets}× розетка = 1 точка" else "").filter { s -> s.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall) }
                             }
                             IconButton(onClick = { selected = null }) { Icon(Icons.Default.Close, "Закрыть") }
+                        }
+                        // the circuit of the point: pick another one to move it there
+                        val own = b?.let { project.rootOf(it.id)?.ancestorsOf(it.id)?.lastOrNull { a -> a.type == BlockType.AUTOMAAT } }
+                        val ownChoice = circuits.firstOrNull { it.id == own?.id }
+                        if (b != null && ownChoice != null && !Plans.isBoard(b)) {
+                            ChoiceField("Линия (выберите другую, чтобы перенести)", circuits.filter { !it.group }, ownChoice, { it.name.trim() }) { ch ->
+                                if (ch.id != ownChoice.id) vm.moveToCircuit(level.id, selItem.id, ch.id)
+                            }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                             if (b?.type == BlockType.STOPCONTACT) {

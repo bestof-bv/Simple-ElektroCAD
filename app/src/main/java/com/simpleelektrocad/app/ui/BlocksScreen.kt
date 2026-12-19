@@ -6,6 +6,25 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.filled.DragIndicator
+import androidx.compose.material.icons.filled.SubdirectoryArrowRight
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.zIndex
+import com.simpleelektrocad.app.LocalPlatform
+import com.simpleelektrocad.core.model.Drop
+import com.simpleelektrocad.core.model.Moves
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -91,8 +110,54 @@ fun BlocksScreen(vm: AppViewModel) {
     var editing by remember { mutableStateOf<Block?>(null) }
     var addingBoard by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<Block?>(null) }
+    var movingTo by remember { mutableStateOf<Block?>(null) }
+    val ui = LocalPlatform.current
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    // drag and drop: the block held by its handle, where the pointer is in the list, what it would land on
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    var dragId by remember { mutableStateOf<String?>(null) }
+    var pointerY by remember { mutableFloatStateOf(0f) }
+    var drop by remember { mutableStateOf<Pair<String, Drop>?>(null) }
+    fun hover() {
+        val id = dragId ?: return
+        val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { (it.key as? String)?.let { k -> project.findBlock(k) } != null && pointerY >= it.offset && pointerY < it.offset + it.size }
+        val target = info?.key as? String
+        drop = if (info == null || target == null || target == id) null else {
+            val rel = (pointerY - info.offset) / info.size
+            val order = when {
+                rel < 0.3f -> listOf(Drop.BEFORE, Drop.INTO)
+                rel > 0.7f -> listOf(Drop.AFTER, Drop.INTO)
+                else -> listOf(Drop.INTO, Drop.AFTER, Drop.BEFORE)
+            }
+            order.firstOrNull { Moves.parentFor(project, id, target, it) != null }?.let { target to it }
+        }
+    }
+    fun dragHandle(id: String) = Modifier.pointerInput(id) {
+        detectDragGestures(
+            onDragStart = {
+                val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == id }
+                pointerY = (info?.offset ?: 0) + (info?.size ?: 0) / 2f
+                dragId = id; drop = null
+            },
+            onDrag = { ch, d ->
+                ch.consume()
+                pointerY += d.y
+                // scroll when the block is held near the top or bottom
+                val end = listState.layoutInfo.viewportEndOffset
+                if (pointerY < 60f) scope.launch { listState.scrollBy(-24f) } else if (pointerY > end - 60f) scope.launch { listState.scrollBy(24f) }
+                hover()
+            },
+            onDragEnd = {
+                val d = drop; val id0 = dragId
+                dragId = null; drop = null
+                if (id0 != null && d != null && !vm.moveBlock(id0, d.first, d.second)) ui.toast("Сюда этот блок поставить нельзя")
+            },
+            onDragCancel = { dragId = null; drop = null },
+        )
+    }
+
+    LazyColumn(Modifier.fillMaxSize(), state = listState) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Щитов в проекте: ${Boards.all(project).size}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
@@ -111,6 +176,26 @@ fun BlocksScreen(vm: AppViewModel) {
             }
         }
         items(rows, key = { it.block.id }) { r ->
+            val dragging = dragId == r.block.id
+            val target = drop?.takeIf { it.first == r.block.id }?.second
+            val line = MaterialTheme.colorScheme.primary
+            Box(
+                Modifier
+                    .zIndex(if (dragging) 1f else 0f)
+                    .graphicsLayer {
+                        if (dragging) {
+                            val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == r.block.id }
+                            translationY = if (info != null) pointerY - info.offset - info.size / 2f else 0f
+                            alpha = 0.85f; shadowElevation = 12f
+                        }
+                    }
+                    .then(if (target == Drop.INTO) Modifier.border(2.dp, line) else Modifier)
+                    .drawBehind {
+                        if (target == Drop.BEFORE) drawLine(line, Offset(0f, 0f), Offset(size.width, 0f), 6f)
+                        if (target == Drop.AFTER) drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 6f)
+                    }
+                    .background(if (dragging) MaterialTheme.colorScheme.surface else Color.Transparent),
+            ) {
             BlockRow(
                 row = r,
                 number = names[r.block.id],
@@ -123,7 +208,10 @@ fun BlocksScreen(vm: AppViewModel) {
                 onDown = { vm.shift(r.block.id, +1) },
                 onDuplicate = { vm.duplicate(r.block.id) },
                 onDelete = { vm.delete(r.block.id) },
+                onMoveTo = { movingTo = r.block },
+                handle = if (r.block.id in project.roots.map { it.id }) null else dragHandle(r.block.id),
             )
+            }
             HorizontalDivider()
         }
         }
@@ -133,6 +221,28 @@ fun BlocksScreen(vm: AppViewModel) {
         RenameDialog(project.titleOf(r), onSave = { vm.renameBoard(r.id, it) }) { renaming = null }
     }
     editing?.let { b -> BlockEditDialog(b, onSave = vm::updateBlock) { editing = null } }
+    movingTo?.let { b ->
+        val targets = remember(project, b.id) { Moves.targets(project, b.id) }
+        AlertDialog(
+            onDismissRequest = { movingTo = null },
+            title = { Text("Перенести «${b.displayName()}» в…") },
+            text = {
+                LazyColumn {
+                    if (targets.isEmpty()) item { Text("Нет подходящих мест: тип блока сюда не подходит.") }
+                    items(targets, key = { it.id }) { t ->
+                        val root = project.rootOf(t.id)
+                        val board = if (project.roots.size > 1 && root != null) project.titleOf(root) + " · " else ""
+                        Text(
+                            board + listOfNotNull(names[t.id], t.displayName(), t.summary().ifBlank { null }).joinToString(" · "),
+                            Modifier.fillMaxWidth().clickable { vm.moveBlock(b.id, t.id, Drop.INTO); movingTo = null }.padding(vertical = 10.dp),
+                        )
+                        HorizontalDivider()
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { movingTo = null }) { Text("Отмена") } },
+        )
+    }
 }
 
 @Composable
@@ -148,6 +258,8 @@ private fun BlockRow(
     onDown: () -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
+    onMoveTo: () -> Unit,
+    handle: Modifier?,
 ) {
     val b = row.block
     var adding by remember { mutableStateOf(false) }
@@ -157,9 +269,12 @@ private fun BlockRow(
             .fillMaxWidth()
             .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(start = (8 + row.depth * 18).dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = (2 + row.depth * 18).dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // drag handle: hold and move the block up, down, into another breaker or group
+        if (handle != null) Icon(Icons.Default.DragIndicator, "Перетащить", handle.size(28.dp).padding(2.dp), tint = MaterialTheme.colorScheme.outline)
+        else Spacer(Modifier.width(28.dp))
         Box(
             Modifier.size(34.dp).background(categoryColor(b.type.category), RoundedCornerShape(6.dp)),
             contentAlignment = Alignment.Center,
@@ -188,6 +303,7 @@ private fun BlockRow(
             DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
                 DropdownMenuItem(text = { Text("Выше") }, leadingIcon = { Icon(Icons.Default.KeyboardArrowUp, null) }, onClick = { more = false; onUp() })
                 DropdownMenuItem(text = { Text("Ниже") }, leadingIcon = { Icon(Icons.Default.KeyboardArrowDown, null) }, onClick = { more = false; onDown() })
+                DropdownMenuItem(text = { Text("Перенести в…") }, leadingIcon = { Icon(Icons.Default.SubdirectoryArrowRight, null) }, onClick = { more = false; onMoveTo() })
                 DropdownMenuItem(text = { Text("Дублировать") }, leadingIcon = { Icon(Icons.Default.ContentCopy, null) }, onClick = { more = false; onDuplicate() })
                 DropdownMenuItem(text = { Text("Удалить") }, leadingIcon = { Icon(Icons.Default.Delete, null) }, onClick = { more = false; onDelete() })
             }

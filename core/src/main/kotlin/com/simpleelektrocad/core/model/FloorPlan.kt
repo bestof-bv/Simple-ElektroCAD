@@ -406,17 +406,48 @@ object Plans {
      * block with several points gets a block of its own first, so the other points keep their sockets.
      */
     fun setOutlets(p: Project, levelId: String, itemId: String, outlets: Int): Project {
-        val lvl = level(p, levelId) ?: return p
-        val item = lvl.items.firstOrNull { it.id == itemId } ?: return p
-        val block = p.findBlock(item.blockId)?.takeIf { it.type == BlockType.STOPCONTACT } ?: return p
-        val n = outlets.coerceIn(1, 4)
-        if (block.count == 1) return p.mapRoots { it.update(block.id) { b -> b.copy(outlets = n) } }
-        val own = block.copy(id = newId(), count = 1, outlets = n, children = emptyList())
+        val item = level(p, levelId)?.items?.firstOrNull { it.id == itemId } ?: return p
+        if (p.findBlock(item.blockId)?.type != BlockType.STOPCONTACT) return p
+        val (split, id) = ownBlock(p, levelId, itemId)
+        return split.mapRoots { it.update(id) { b -> b.copy(outlets = outlets.coerceIn(1, 4)) } }
+    }
+
+    /**
+     * The point of item [itemId] as a block of its own: a block with several points gives one up (count − 1) to a
+     * new block of one point next to it. Returns the project and the block id of the item.
+     */
+    fun ownBlock(p: Project, levelId: String, itemId: String): Pair<Project, String> {
+        val lvl = level(p, levelId) ?: return p to ""
+        val item = lvl.items.firstOrNull { it.id == itemId } ?: return p to ""
+        val block = p.findBlock(item.blockId) ?: return p to item.blockId
+        if (block.count <= 1) return p to block.id
+        val own = block.copy(id = newId(), count = 1, children = emptyList())
         val split = p.mapRoots { r ->
             val parent = r.parentOf(block.id) ?: return@mapRoots r
-            r.update(block.id) { it.copy(count = it.count - 1) }.insert(parent.id, own)
+            r.update(block.id) { it.copy(count = it.count - 1) }.insertAfter(block.id, own)
         }
-        return split.withLevel(lvl.id) { l -> l.copy(items = l.items.map { if (it.id == itemId) it.copy(blockId = own.id) else it }) }
+        return split.withLevel(lvl.id) { l -> l.copy(items = l.items.map { if (it.id == itemId) it.copy(blockId = own.id) else it }) } to own.id
+    }
+
+    /** Moves the point of item [itemId] to [circuitId] (another circuit, also on another board); a light leaves its switch. */
+    fun moveToCircuit(p: Project, levelId: String, itemId: String, circuitId: String): Project {
+        val (split, id) = ownBlock(p, levelId, itemId)
+        val moved = Moves.move(split, id, circuitId, Drop.INTO)
+        return if (moved == split) p else moved
+    }
+
+    /**
+     * Places a device on [parentId]: on a circuit as [place] does, on a group (an RCD or a board) with a new circuit
+     * from [Macros]. Returns the project, the item and the circuit the device is on.
+     */
+    fun placeOn(p: Project, levelId: String, parentId: String, type: BlockType, x: Double, y: Double, free: Boolean = false): Triple<Project, PlanItem?, String?> {
+        val parent = p.findBlock(parentId) ?: return Triple(p, null, null)
+        if (parent.type == BlockType.AUTOMAAT) { val (n, i) = place(p, levelId, parentId, type, x, y, free); return Triple(n, i, parentId) }
+        if (BlockType.AUTOMAAT !in BlockType.allowedChildren(parent.type) || type == BlockType.VERDEELBORD) return Triple(p, null, null)
+        val k = Macros.circuitFor(type)
+        val withCircuit = p.mapRoots { it.insert(parentId, k) }
+        val (n, i) = place(withCircuit, levelId, k.id, type, x, y, free)
+        return if (i == null) Triple(p, null, null) else Triple(n, i, k.id)
     }
 
     /** Free placement of an item on or off; back on the wall when it is switched off. */

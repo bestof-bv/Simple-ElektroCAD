@@ -11,6 +11,10 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.simpleelektrocad.app.ai.ClaudeEngine
 import com.simpleelektrocad.app.ui.BoardScreen
+import com.simpleelektrocad.app.ui.BlocksScreen
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventType
+import com.simpleelektrocad.core.model.parentOf
 import java.io.File
 import java.io.OutputStream
 import org.jetbrains.skia.EncodedImageFormat
@@ -49,6 +53,42 @@ class DesktopTest {
             val png = scene.render(500_000_000).encodeToData(EncodedImageFormat.PNG)!!.bytes
             File(dir, "desktop_board.png").writeBytes(png)
             assertTrue(png.size > 10_000)
+        }
+    }
+}
+
+class BlocksDragTest {
+    @Test
+    fun dragABlockOntoAnotherBreaker() {
+        val dir = File("build/visual").apply { mkdirs() }
+        val vm = AppViewModel(File(dir, "data2").apply { mkdirs() }, MemorySettings()) { ClaudeEngine(it) }
+        vm.loadExample(0)
+        val ui = object : PlatformUi {
+            override val version = "test"
+            override fun toast(text: String, long: Boolean) { println("toast: $text") }
+            override fun save(fileName: String, mime: String, write: (OutputStream) -> Unit) {}
+            override fun openText(onText: (String) -> Unit) {}
+            override fun pickPhoto(onPhoto: (Photo) -> Unit) {}
+            override val takePhoto: ((onPhoto: (Photo) -> Unit) -> Unit)? = null
+        }
+        val from = listOf(142f, 578f)
+        val to = listOf(142f, 642f)
+        ImageComposeScene(700, 1400) {
+            MaterialTheme { CompositionLocalProvider(LocalPlatform provides ui, LocalLifecycleOwner provides Resumed) { BlocksScreen(vm) } }
+        }.use { scene ->
+            var t = 0L
+            fun frame() { t += 16_000_000; scene.render(t) }
+            frame(); frame()
+            File(dir, "blocks_before.png").writeBytes(scene.render(t).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            if (from != null && to != null) {
+                val before = vm.project.value
+                scene.sendPointerEvent(PointerEventType.Press, Offset(from[0], from[1])); frame()
+                for (i in 1..20) { scene.sendPointerEvent(PointerEventType.Move, Offset(from[0], from[1] + (to[1] - from[1]) * i / 20)); frame() }
+                File(dir, "blocks_dragging.png").writeBytes(scene.render(t).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+                scene.sendPointerEvent(PointerEventType.Release, Offset(from[0], to[1])); frame(); frame()
+                File(dir, "blocks_after.png").writeBytes(scene.render(t).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+                assertTrue(before != vm.project.value, "the drag changed the tree")
+            }
         }
     }
 }

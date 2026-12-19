@@ -20,6 +20,8 @@ import com.simpleelektrocad.core.model.circuits
 import com.simpleelektrocad.core.model.find
 import com.simpleelektrocad.core.model.remove
 import com.simpleelektrocad.core.model.update
+import com.simpleelektrocad.core.model.parentOf
+import com.simpleelektrocad.core.model.insert
 import com.simpleelektrocad.core.model.walk
 import com.simpleelektrocad.core.render.DxfExporter
 import com.simpleelektrocad.core.render.EplanLayout
@@ -285,6 +287,42 @@ class PlanTest {
         assertTrue(Bom.of(p).any { it.description.contains("dubbel") })
         val sheet = PlanLayout().sheet(p, p.plan.levels.single(), null).first
         assertTrue(sheet.shapes.any { it is com.simpleelektrocad.core.render.Shape.Text && it.text.startsWith("2× / 3×") })
+    }
+
+    @Test
+    fun devicesMoveBetweenCircuitsAndMacrosAddACircuit() {
+        var (p, light) = base()
+        val lvl = p.plan.levels.single().id
+        p = Plans.addRoom(p, lvl, "Living", 5.0, 4.0).first
+        val sockets = p.root.circuits()[1].id
+        val rcd = p.root.children.single { it.type == BlockType.DIFFERENTIEEL }.id
+        // on the RCD: a new socket circuit is made with the socket in it
+        val (p1, item, k) = Plans.placeOn(p, lvl, rcd, BlockType.STOPCONTACT, 1.0, 0.2)
+        p = p1
+        assertNotNull(item); assertNotNull(k)
+        val newK = p.root.find(k!!)!!
+        assertEquals(BlockType.AUTOMAAT, newK.type); assertEquals(20, newK.ampere); assertEquals(2.5, newK.cableSection)
+        assertEquals(rcd, p.root.parentOf(k)!!.id)
+        assertEquals(item!!.blockId, newK.children.single().id)
+        // an oven on the RCD gets its dedicated circuit
+        val (p2, _, ovenK) = Plans.placeOn(p, lvl, rcd, BlockType.OVEN, 4.0, 3.8)
+        p = p2
+        assertEquals(BlockType.OVEN, p.root.find(ovenK!!)!!.children.single().type)
+        // the socket moves to the other socket circuit; the empty macro circuit stays (empty, the check reports it)
+        p = Plans.moveToCircuit(p, lvl, item.id, sockets)
+        assertEquals(sockets, p.root.parentOf(item.blockId)!!.id)
+        // a light can not go into an RCD directly, and nothing moves into itself
+        val lamp = Block.create(BlockType.LICHTPUNT)
+        p = p.mapRoots { it.insert(light, lamp) }
+        assertNull(com.simpleelektrocad.core.model.Moves.parentFor(p, lamp.id, rcd, com.simpleelektrocad.core.model.Drop.INTO))
+        assertEquals(p, com.simpleelektrocad.core.model.Moves.move(p, rcd, sockets, com.simpleelektrocad.core.model.Drop.INTO))
+        // drop before a sibling: the light circuit goes after the socket circuit
+        val before = p.root.find(rcd)!!.children.map { it.id }
+        p = com.simpleelektrocad.core.model.Moves.move(p, light, sockets, com.simpleelektrocad.core.model.Drop.AFTER)
+        val after = p.root.find(rcd)!!.children.map { it.id }
+        assertEquals(before.size, after.size)
+        assertEquals(after.indexOf(sockets) + 1, after.indexOf(light))
+        assertTrue(com.simpleelektrocad.core.model.Moves.targets(p, lamp.id).any { it.id == sockets })
     }
 
     @Test

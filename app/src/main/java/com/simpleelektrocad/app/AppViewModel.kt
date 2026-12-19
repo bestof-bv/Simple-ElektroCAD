@@ -31,6 +31,8 @@ import com.simpleelektrocad.core.model.Plans
 import com.simpleelektrocad.core.model.PlanObject
 import com.simpleelektrocad.core.model.PlanTarget
 import com.simpleelektrocad.core.model.ObjectPreset
+import com.simpleelektrocad.core.model.Drop
+import com.simpleelektrocad.core.model.Moves
 import com.simpleelektrocad.core.rules.Finding
 import com.simpleelektrocad.core.rules.RuleEngine
 import kotlinx.coroutines.Dispatchers
@@ -180,6 +182,15 @@ class AppViewModel(
     }
 
     fun shift(id: String, delta: Int) = editRoot { it.shift(id, delta) }
+
+    /** Drag and drop in the tree: [id] before, into or after [targetId], also onto another board; false when not allowed. */
+    fun moveBlock(id: String, targetId: String, where: Drop): Boolean {
+        val p = _project.value
+        val n = Moves.move(p, id, targetId, where)
+        if (n == p) return false
+        commit(n)
+        return true
+    }
     fun duplicate(id: String) = editRoot { it.duplicate(id) }
 
     fun updateProjectInfo(p: Project) = commit(p.copy(root = _project.value.root, extraBoards = _project.value.extraBoards))
@@ -328,6 +339,20 @@ class AppViewModel(
     fun removeItem(levelId: String, itemId: String) = commit(Plans.removeItem(_project.value, levelId, itemId))
 
     fun moveItem(levelId: String, itemId: String, x: Double, y: Double) = commit(Plans.moveItem(_project.value, levelId, itemId, x, y))
+
+    /**
+     * Places a device on a circuit, or on a group (RCD) with a new circuit for it (macro). Returns the circuit the
+     * device is on, null when it could not be placed.
+     */
+    fun placeOn(levelId: String, parentId: String, type: BlockType, x: Double, y: Double, free: Boolean = false): String? {
+        val (n, item, circuit) = Plans.placeOn(_project.value, levelId, parentId, type, x, y, free)
+        if (item == null) return null
+        commit(n)
+        return circuit
+    }
+
+    /** Moves one point to another circuit. */
+    fun moveToCircuit(levelId: String, itemId: String, circuitId: String) = commit(Plans.moveToCircuit(_project.value, levelId, itemId, circuitId))
 
     /** Places one more point of a device that is in the schema but not (fully) on the plan. */
     fun placeExisting(levelId: String, blockId: String, x: Double, y: Double, free: Boolean = false): Boolean {
