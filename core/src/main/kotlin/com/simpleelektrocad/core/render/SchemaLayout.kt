@@ -103,7 +103,7 @@ class SchemaLayout(
         shapes += Text(tx, y + 18, b.displayName(), 10f, bold = true, color = color(b))
         val info = buildList {
             b.ampere?.let { add("${it}A") }
-            add("${b.poles}P")
+            add("${b.polesText}")
             b.sensitivityMa?.let { add("${it}mA") }
             b.rcdType?.let { add("type $it") }
         }.joinToString(" ")
@@ -137,7 +137,7 @@ class SchemaLayout(
         val tx = cx + 20
         val name = names[k.id] ?: "?"
         shapes += Text(cx - 22, y + 36, name, 16f, bold = true, anchor = Anchor.END, color = color(k))
-        shapes += Text(tx, y + 22, "${k.ampere ?: "?"}A ${k.poles}P ${k.effectiveCurve}", 10f, bold = true, color = color(k))
+        shapes += Text(tx, y + 22, "${k.ampere ?: "?"}A ${k.polesText} ${k.effectiveCurve}", 10f, bold = true, color = color(k))
         k.cableDescription()?.let { shapes += Text(tx, y + 35, it, 10f, color = Color.MUTED) }
         if (k.label.isNotBlank()) shapes += Text(tx, y + 48, k.label, 9f, color = Color.MUTED)
         hit(k, x, y, colW, rowH)
@@ -240,7 +240,22 @@ class SchemaLayout(
             shapes += Line(cx + 14, cy - 14, cx + 18, cy - 10)
             cy + 5
         }
-        else -> {
+        BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR -> {
+            val cy = y + 30
+            shapes += Line(cx, y, cx, cy - 5)
+            shapes += Circle(cx, cy, 5f)
+            val strokes = if (b.type == BlockType.WISSELSCHAKELAAR) listOf(1f to -1f, -1f to 1f) else listOf(1f to -1f, -1f to 1f, 1f to 1f, -1f to -1f)
+            for ((dx, dy) in strokes) {
+                shapes += Line(cx + 3.5f * dx, cy + 3.5f * dy, cx + 14 * dx, cy + 14 * dy)
+                shapes += Line(cx + 14 * dx, cy + 14 * dy, cx + 14 * dx + 4 * dy, cy + 14 * dy - 4 * dx)
+            }
+            cy + 5
+        }
+        else -> if (ApplianceSymbols.has(b.type)) {
+            shapes += Line(cx, y, cx, y + 12)
+            ApplianceSymbols.draw(b.type, cx, y + 27, 30f, shapes)
+            y + 42
+        } else {
             shapes += Line(cx, y, cx, y + 16)
             shapes += Rect(cx - 17, y + 16, 34f, 24f)
             shapes += Text(cx, y + 32, b.type.short, 10f, bold = true, anchor = Anchor.MIDDLE)

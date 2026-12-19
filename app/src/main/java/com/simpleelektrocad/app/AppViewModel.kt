@@ -1,12 +1,13 @@
 package com.simpleelektrocad.app
 
-import android.app.Application
-import android.content.Context
-import android.net.Uri
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.simpleelektrocad.core.ai.ClaudeAssistant
-import com.simpleelektrocad.core.ai.SchemaGenerator
+import com.simpleelektrocad.app.ai.AiEngine
+import com.simpleelektrocad.core.ai.DescLine
+import com.simpleelektrocad.core.ai.DescSource
+import com.simpleelektrocad.core.ai.Description
+import com.simpleelektrocad.core.ai.DescriptionEntry
+import com.simpleelektrocad.core.ai.LineStatus
 import com.simpleelektrocad.core.ai.TextParser
 import com.simpleelektrocad.core.io.ProjectJson
 import com.simpleelektrocad.core.model.Block
@@ -23,6 +24,15 @@ import com.simpleelektrocad.core.model.update
 import com.simpleelektrocad.core.calc.Calculations
 import com.simpleelektrocad.core.model.Examples
 import com.simpleelektrocad.core.model.Standards
+import com.simpleelektrocad.core.model.CheckProfile
+import com.simpleelektrocad.core.model.PlanRoom
+import com.simpleelektrocad.core.model.PlanOpening
+import com.simpleelektrocad.core.model.Plans
+import com.simpleelektrocad.core.model.PlanObject
+import com.simpleelektrocad.core.model.PlanTarget
+import com.simpleelektrocad.core.model.ObjectPreset
+import com.simpleelektrocad.core.model.Drop
+import com.simpleelektrocad.core.model.Moves
 import com.simpleelektrocad.core.rules.Finding
 import com.simpleelektrocad.core.rules.RuleEngine
 import kotlinx.coroutines.Dispatchers
@@ -36,10 +46,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-class AppViewModel(app: Application) : AndroidViewModel(app) {
+/**
+ * @param dataDir where project.json lives
+ * @param newEngine Claude (main app, desktop) or Gemini Nano (Nano app); gets the API key supplier
+ */
+class AppViewModel(
+    dataDir: File,
+    private val prefs: Settings,
+    newEngine: (apiKey: () -> String) -> AiEngine,
+) : ViewModel() {
 
-    private val file = File(app.filesDir, "project.json")
-    private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val file = File(dataDir, "project.json")
 
     private val _project = MutableStateFlow(load())
     val project: StateFlow<Project> = _project.asStateFlow()
@@ -55,7 +72,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** true = EPLAN sheets, false = compact overview. */
     private val _eplan = MutableStateFlow(prefs.getBoolean("eplan", true))
     val eplan: StateFlow<Boolean> = _eplan.asStateFlow()
-    fun setEplan(v: Boolean) { _eplan.value = v; prefs.edit().putBoolean("eplan", v).apply() }
+    fun setEplan(v: Boolean) { _eplan.value = v; prefs.putBoolean("eplan", v) }
 
     private val _selected = MutableStateFlow<String?>(null)
     val selected: StateFlow<String?> = _selected.asStateFlow()
@@ -64,7 +81,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _canUndo = MutableStateFlow(false)
     val canUndo: StateFlow<Boolean> = _canUndo.asStateFlow()
 
-    private val _apiKey = MutableStateFlow(prefs.getString("anthropic_api_key", "") ?: "")
+    private val _apiKey = MutableStateFlow(prefs.getString("anthropic_api_key"))
     val apiKey: StateFlow<String> = _apiKey.asStateFlow()
 
     data class AiState(val busy: Boolean = false, val message: String = "", val isError: Boolean = false)
@@ -79,7 +96,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) { runCatching { file.writeText(ProjectJson.encode(p)) } }
     }
 
-    private fun commit(p: Project) {
+    /** Project before the current run of schema edits: their changes are gathered in one description entry. */
+    private var changeBase: Project? = null
+    private var changeAt = 0L
+
+    /**
+     * @param record write what the edit changed (points per room) into the description log; off when the edit
+     * itself comes from the description.
+     */
+    private fun commit(p0: Project, record: Boolean = true) {
+        // plan items of blocks deleted in the tree disappear with them
+        var p = Plans.prune(p0)
+        if (record) p = withSchemaChanges(_project.value, p)
         undoStack.addLast(_project.value)
         while (undoStack.size > 50) undoStack.removeFirst()
         _canUndo.value = true
@@ -94,7 +122,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (n != p) commit(n)
     }
 
+    /** Adds (or updates) the description entry that lists what schema edits changed since [changeBase]. */
+    private fun withSchemaChanges(old: Project, p: Project): Project {
+        val now = System.currentTimeMillis()
+        val log = p.descriptionLog
+        val base = changeBase
+        val continuing = base != null && log.lastOrNull()?.source == DescSource.SCHEMA && now - changeAt < 120_000
+        val lines = Description.changes(if (continuing) base!! else old, p)
+        val kept = if (continuing) log.dropLast(1) else log
+        if (lines.isEmpty()) {
+            if (continuing) changeBase = null
+            return if (continuing) p.copy(descriptionLog = kept) else p
+        }
+        if (!continuing) changeBase = old
+        changeAt = now
+        return p.copy(descriptionLog = (kept + DescriptionEntry(DescSource.SCHEMA, lines = lines, time = now)).takeLast(100))
+    }
+
+    /** Width of a device on the DIN rail (null = the standard one of its type). */
+    fun setModules(id: String, modules: Int?) = edit(id) { it.copy(modules = modules?.coerceIn(1, 36)) }
+
+    /** Change of the front view of a board (bordaanzicht). */
+    fun editBoardView(f: (Project) -> Project) {
+        val p = _project.value
+        val n = f(p)
+        if (n != p) commit(n, record = false)
+    }
+
+    fun clearDescriptionLog() = commit(_project.value.copy(descriptionLog = emptyList()), record = false)
+
     fun undo() {
+        changeBase = null
         val prev = undoStack.removeLastOrNull() ?: return
         _canUndo.value = undoStack.isNotEmpty()
         _project.value = prev
@@ -124,6 +182,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun shift(id: String, delta: Int) = editRoot { it.shift(id, delta) }
+
+    /** Drag and drop in the tree: [id] before, into or after [targetId], also onto another board; false when not allowed. */
+    fun moveBlock(id: String, targetId: String, where: Drop): Boolean {
+        val p = _project.value
+        val n = Moves.move(p, id, targetId, where)
+        if (n == p) return false
+        commit(n)
+        return true
+    }
     fun duplicate(id: String) = editRoot { it.duplicate(id) }
 
     fun updateProjectInfo(p: Project) = commit(p.copy(root = _project.value.root, extraBoards = _project.value.extraBoards))
@@ -158,7 +225,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun loadExample(i: Int) {
         val ex = Examples.all.getOrNull(i) ?: return
-        commit(ex.build()); _selected.value = null
+        commit(ex.build(), record = false); _selected.value = null
         _ai.value = AiState(message = "Загружен пример: ${ex.title}")
     }
 
@@ -183,7 +250,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun stepCount(id: String, d: Int) = edit(id) { b -> b.copy(count = (b.count + d).coerceIn(1, 99)) }
 
-    fun cyclePoles(id: String) = edit(id) { b -> b.copy(poles = when (b.poles) { 2 -> 3; 3 -> 4; else -> 2 }, cableCores = null) }
+    /** 1P → 1P+N → 2P → 3P → 4P for a breaker, 2P → 3P → 4P for the other devices. */
+    fun cyclePoles(id: String) = edit(id) { b ->
+        if (b.type == BlockType.AUTOMAAT) when {
+            // 1P → 1P+N (compact) → 2P → 3P → 4P → 1P
+            b.poles == 1 -> b.copy(poles = 2, modules = 1, cableCores = null)
+            b.isCompact1PN -> b.copy(modules = null, cableCores = null)
+            b.poles >= 4 -> b.copy(poles = 1, modules = null, cableCores = null)
+            else -> b.copy(poles = b.poles + 1, cableCores = null)
+        } else b.copy(poles = when (b.poles) { 2 -> 3; 3 -> 4; else -> 2 }, cableCores = null)
+    }
 
     fun cycleCurve(id: String) = edit(id) { b -> b.copy(curve = when (b.effectiveCurve) { "B" -> "C"; "C" -> "D"; else -> "B" }) }
 
@@ -192,12 +268,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setLength(id: String, m: Double?) = edit(id) { b -> b.copy(cableLengthM = m?.takeIf { it > 0 }) }
 
     fun newProject() {
-        commit(Project())
+        commit(Project(), record = false)
         _selected.value = null
     }
 
     fun importJson(text: String): Boolean = runCatching {
-        commit(ProjectJson.decode(text)); _selected.value = null
+        commit(ProjectJson.decode(text), record = false); _selected.value = null
     }.isSuccess
 
     fun exportJson(): String = ProjectJson.encode(_project.value)
@@ -212,59 +288,199 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (n != p) commit(n)
     }
 
-    fun autoFixAll() = editRoot { RuleEngine.autoFix(it, networkImpedanceOhm = _project.value.networkImpedanceOhm) }
-
-    // ------------------------------------------------------------------ AI: generation
-
-    fun generateOffline(text: String) {
-        val r = TextParser.parse(text)
-        if (r.spec.rooms.isEmpty()) {
-            _ai.value = AiState(message = "Не удалось распознать ни одного элемента. Пример: «Кухня: 6 розеток, плита; Ванная: 2 светильника».", isError = true)
-            return
-        }
-        val root = SchemaGenerator.generate(r.spec)
-        commit(_project.value.copy(root = root))
-        val rooms = r.spec.rooms.joinToString { "${it.name} (${it.items.sumOf { i -> i.count }})" }
-        val skipped = if (r.unrecognized.isNotEmpty()) "\nНе распознано: ${r.unrecognized.joinToString("; ")}" else ""
-        _ai.value = AiState(message = "Схема собрана офлайн. Помещения: $rooms.$skipped")
+    fun autoFixAll() {
+        val p = _project.value
+        val n = p.mapRoots { RuleEngine.autoFix(p, it) }
+        if (n != p) commit(n)
     }
 
-    fun setApiKey(key: String) {
-        _apiKey.value = key.trim()
-        prefs.edit().putString("anthropic_api_key", key.trim()).apply()
+    // ------------------------------------------------------------------ check profile
+
+    fun setProfile(c: CheckProfile) {
+        val p = _project.value
+        val n = p.copy(checks = c.sanitized())
+        if (n != p) commit(n)
     }
 
-    private fun withAssistant(block: (ClaudeAssistant) -> Unit) {
-        val key = _apiKey.value
-        if (key.isBlank()) {
-            _ai.value = AiState(message = "Укажите ключ Anthropic API в настройках.", isError = true); return
-        }
-        _ai.value = AiState(busy = true, message = "Claude думает…")
-        viewModelScope.launch {
-            try {
-                withContext(Dispatchers.IO) { ClaudeAssistant(key).use(block) }
-            } catch (e: Exception) {
-                _ai.value = AiState(message = "Ошибка Claude: ${e.message ?: e.javaClass.simpleName}", isError = true)
+    fun importProfile(text: String): Boolean = runCatching { setProfile(CheckProfile.fromJson(text)) }.isSuccess
+
+    fun exportProfile(): String = CheckProfile.toJson(_project.value.checks)
+
+    // ------------------------------------------------------------------ floor plan (situatieschema)
+
+    /** Adds a level and returns its id. */
+    fun addLevel(name: String): String {
+        val n = Plans.addLevel(_project.value, name)
+        commit(n)
+        return n.plan.levels.last().id
+    }
+
+    fun renameLevel(id: String, name: String) = commit(Plans.renameLevel(_project.value, id, name))
+
+    fun removeLevel(id: String) = commit(Plans.removeLevel(_project.value, id))
+
+    fun addRoom(levelId: String, name: String, w: Double, h: Double, openings: List<PlanOpening> = emptyList()) {
+        val (n, room) = Plans.addRoom(_project.value, levelId, name, w, h)
+        if (room != null) commit(if (openings.isEmpty()) n else Plans.updateRoom(n, levelId, room.copy(openings = openings.map { it.fitted(room) })))
+    }
+
+    fun updateRoom(levelId: String, room: PlanRoom) = commit(Plans.updateRoom(_project.value, levelId, room))
+
+    fun removeRoom(levelId: String, roomId: String) = commit(Plans.removeRoom(_project.value, levelId, roomId))
+
+    /** Places a device; returns false when it cannot be placed there (an intermediate switch without a two-way switch). */
+    fun placeItem(levelId: String, circuitId: String, type: BlockType, x: Double, y: Double, free: Boolean = false): Boolean {
+        val (n, item) = Plans.place(_project.value, levelId, circuitId, type, x, y, free)
+        if (item == null) return false
+        commit(n)
+        return true
+    }
+
+    fun removeItem(levelId: String, itemId: String) = commit(Plans.removeItem(_project.value, levelId, itemId))
+
+    fun moveItem(levelId: String, itemId: String, x: Double, y: Double) = commit(Plans.moveItem(_project.value, levelId, itemId, x, y))
+
+    /**
+     * Places a device on a circuit, or on a group (RCD) with a new circuit for it (macro). Returns the circuit the
+     * device is on, null when it could not be placed.
+     */
+    fun placeOn(levelId: String, parentId: String, type: BlockType, x: Double, y: Double, free: Boolean = false): String? {
+        val (n, item, circuit) = Plans.placeOn(_project.value, levelId, parentId, type, x, y, free)
+        if (item == null) return null
+        commit(n)
+        return circuit
+    }
+
+    /** Moves one point to another circuit. */
+    fun moveToCircuit(levelId: String, itemId: String, circuitId: String) = commit(Plans.moveToCircuit(_project.value, levelId, itemId, circuitId))
+
+    /** Places one more point of a device that is in the schema but not (fully) on the plan. */
+    fun placeExisting(levelId: String, blockId: String, x: Double, y: Double, free: Boolean = false): Boolean {
+        val (n, item) = Plans.placeExisting(_project.value, levelId, blockId, x, y, free)
+        if (item == null) return false
+        commit(n)
+        return true
+    }
+
+    fun setOutlets(levelId: String, itemId: String, outlets: Int) = commit(Plans.setOutlets(_project.value, levelId, itemId, outlets))
+
+    fun setFree(levelId: String, itemId: String, free: Boolean) = commit(Plans.setFree(_project.value, levelId, itemId, free), record = false)
+
+    /** Adds a free object (furniture) and returns its id. */
+    fun addObject(levelId: String, preset: ObjectPreset, x: Double, y: Double, name: String): String? {
+        val (n, o) = Plans.addObject(_project.value, levelId, preset, x, y, name)
+        if (o != null) commit(n, record = false)
+        return o?.id
+    }
+
+    fun updateObject(levelId: String, o: PlanObject) = commit(Plans.updateObject(_project.value, levelId, o), record = false)
+
+    fun rotateObject(levelId: String, id: String) = commit(Plans.rotateObject(_project.value, levelId, id), record = false)
+
+    fun removeObject(levelId: String, id: String) = commit(Plans.removeObject(_project.value, levelId, id), record = false)
+
+    /** Project when the current drag began: every step is applied to it, the whole drag is one undo step. */
+    private var dragBase: Project? = null
+
+    /** Drags [target] by (dx, dy) metres from where the drag began; [endDrag] finishes it. */
+    fun drag(levelId: String, target: PlanTarget, dx: Double, dy: Double) {
+        val base = dragBase ?: _project.value.also { dragBase = it }
+        _project.value = when (target) {
+            is PlanTarget.Item -> {
+                val i = Plans.level(base, levelId)?.items?.firstOrNull { it.id == target.itemId } ?: return
+                Plans.moveItem(base, levelId, i.id, i.x + dx, i.y + dy)
+            }
+            is PlanTarget.Room -> Plans.dragRoom(base, levelId, target.roomId, target.edges, dx, dy)
+            is PlanTarget.Obj -> Plans.dragObject(base, levelId, target.objectId, target.edges, dx, dy)
+            is PlanTarget.Opening -> {
+                val r = Plans.level(base, levelId)?.rooms?.firstOrNull { it.id == target.roomId } ?: return
+                val o = r.openings.firstOrNull { it.id == target.openingId }?.fitted(r) ?: return
+                val along = if (o.side == com.simpleelektrocad.core.model.WallSide.N || o.side == com.simpleelektrocad.core.model.WallSide.S) dx else dy
+                Plans.dragOpening(base, levelId, target.roomId, target.openingId, target.part, along)
             }
         }
     }
 
-    fun generateWithClaude(text: String) = withAssistant { a ->
-        val d = a.designFromDescription(text)
-        val root = SchemaGenerator.generate(d.spec)
-        viewModelScope.launch {
-            commit(_project.value.copy(root = root))
-            _ai.value = AiState(message = "Схема собрана с помощью Claude.\n${d.notes}".trim())
+    fun endDrag() {
+        val base = dragBase ?: return
+        dragBase = null
+        val p = _project.value
+        if (p == base) return
+        _project.value = base
+        commit(p, record = false)
+    }
+
+    // ------------------------------------------------------------------ AI: generation
+
+    /**
+     * Applies a description to the current schema: counts set the number per room, "+"/"-" add or remove,
+     * rooms not mentioned stay as they are; an empty schema is generated. The text is kept in the description log
+     * with every fragment marked as recognised or not.
+     */
+    fun generateOffline(text: String) {
+        val r = TextParser.parse(text)
+        if (r.parts.none { it.recognized }) {
+            _ai.value = AiState(message = "Не удалось распознать ни одного элемента. Пример: «Кухня: 6 розеток, плита; Ванная: 2 светильника».", isError = true)
+            return
         }
+        val cur = _project.value
+        val a = Description.apply(cur, r.parts, if (r.mainAmpereGiven) r.spec.mainAmpere else null, r.spec.threePhase)
+        logDescription(cur, a, DescriptionEntry(DescSource.TEXT, text.trim(), a.lines, System.currentTimeMillis()))
+    }
+
+    private fun logDescription(cur: Project, a: Description.Applied, entry: DescriptionEntry) {
+        commit(cur.copy(root = a.root, descriptionLog = (cur.descriptionLog + entry).takeLast(100)), record = false)
+        changeBase = null
+        val ok = entry.lines.count { it.status == LineStatus.OK }
+        val bad = entry.lines.count { it.status == LineStatus.UNKNOWN || it.status == LineStatus.NOT_FOUND }
+        val what = if (a.changed) "Схема обновлена" else "Схема не изменилась"
+        _ai.value = AiState(message = "$what. Распознано: $ok" + if (bad > 0) ", не распознано: $bad (отмечено в истории)." else ".")
+    }
+
+    fun setApiKey(key: String) {
+        _apiKey.value = key.trim()
+        prefs.putString("anthropic_api_key", key.trim())
+    }
+
+    /** Claude (main app) or Gemini Nano (Nano app); chosen by the build flavor. */
+    val engine: AiEngine = newEngine { _apiKey.value }
+
+    init { engine.refresh(viewModelScope) }
+
+    fun refreshEngine() = engine.refresh(viewModelScope)
+    fun downloadModel() = engine.download(viewModelScope)
+
+    private fun withEngine(busyText: String, block: suspend (AiEngine) -> Unit) {
+        if (engine.needsKey && _apiKey.value.isBlank()) {
+            _ai.value = AiState(message = "Укажите ключ Anthropic API в настройках.", isError = true); return
+        }
+        _ai.value = AiState(busy = true, message = busyText)
+        viewModelScope.launch {
+            try {
+                block(engine)
+            } catch (e: Exception) {
+                _ai.value = AiState(message = "Ошибка ${engine.name}: ${e.message ?: e.javaClass.simpleName}", isError = true)
+            }
+        }
+    }
+
+    fun generateWithAi(text: String) = withEngine("${engine.name} думает…") { a ->
+        val d = a.design(text)
+        // what the model understood, as description fragments; removals are read by the offline parser
+        val parts = d.spec.rooms.flatMap { room ->
+            room.items.map { TextParser.Part("${Description.roomName(Description.canon(room.name))}: ${Description.quantity(it.type, it.count)}", room.name, it.type, it.count) }
+        } + TextParser.parse(text).parts.filter { it.mode == TextParser.Mode.REMOVE }
+        val cur = _project.value
+        val ap = Description.apply(cur, parts, d.spec.mainAmpere.takeIf { Regex("\\d{2,3}\\s*[aA]").containsMatchIn(text) }, d.spec.threePhase)
+        val notes = d.notes.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { DescLine(it, LineStatus.NOTE) }
+        logDescription(cur, ap, DescriptionEntry(DescSource.AI, text.trim(), ap.lines + notes, System.currentTimeMillis()))
     }
 
     /** Photo of a distribution board or of a paper schema -> block tree, then error evaluation. */
     /** @param asNewBoard add the recognised board to the project instead of replacing the main board */
-    fun readPhoto(uri: Uri, hint: String, asNewBoard: Boolean = false) = withAssistant { a ->
-        _ai.value = AiState(busy = true, message = "Claude читает фото… (это может занять до минуты)")
-        val jpeg = Photos.toBase64Jpeg(getApplication(), uri)
-        val r = a.readBoardPhoto(jpeg, "image/jpeg", hint)
-        viewModelScope.launch {
+    fun readPhoto(photo: Photo, hint: String, asNewBoard: Boolean = false) =
+        withEngine("${engine.name} читает фото… (это может занять до минуты)") { a ->
+            val r = a.readPhoto(photo, hint)
             val cur = _project.value
             val p = if (asNewBoard) cur.copy(extraBoards = cur.extraBoards + NamedBoard(r.boardName.ifBlank { "BORD ${cur.extraBoards.size + 2}" }, r.root))
             else cur.copy(name = r.boardName.ifBlank { cur.name }, root = r.root)
@@ -278,10 +494,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     "\n\nПроверьте значения на схеме — их можно поправить касанием.",
             )
         }
+
+    /** Breaking capacity of a breaker: steps through "not given" and the standard values. */
+    fun cycleBreakingCapacity(id: String) = edit(id) { b ->
+        val list = listOf<Double?>(null) + Standards.standardBreakingCapacities
+        b.copy(breakingCapacityKa = list[(list.indexOf(b.breakingCapacityKa) + 1) % list.size])
     }
 
-    fun reviewWithClaude(question: String) = withAssistant { a ->
-        val text = a.review(_project.value, findings.value, question)
-        _ai.value = AiState(message = text)
+    fun reviewWithAi(question: String) = withEngine("${engine.name} думает…") { a ->
+        _ai.value = AiState(message = a.review(_project.value, findings.value, question))
     }
 }

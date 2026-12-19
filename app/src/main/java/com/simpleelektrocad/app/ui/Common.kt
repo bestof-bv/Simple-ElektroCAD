@@ -16,7 +16,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.rules.Severity
@@ -67,3 +71,19 @@ fun severityText(s: Severity) = when (s) {
     Severity.WARNING -> "Предупреждение"
     Severity.INFO -> "Инфо"
 }
+
+/** Pinch or drag (touch, mouse) and the mouse wheel: [onChange] gets centroid, pan and zoom factor. */
+fun Modifier.zoomAndPan(onChange: (centroid: Offset, pan: Offset, zoom: Float) -> Unit) =
+    pointerInput(Unit) { detectTransformGestures { c, pan, zoom, _ -> onChange(c, pan, zoom) } }
+        .pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    val e = awaitPointerEvent()
+                    val ch = e.changes.firstOrNull() ?: continue
+                    if (e.type == PointerEventType.Scroll && ch.scrollDelta.y != 0f) {
+                        onChange(ch.position, Offset.Zero, if (ch.scrollDelta.y > 0) 0.9f else 1.1f)
+                        ch.consume()
+                    }
+                }
+            }
+        }

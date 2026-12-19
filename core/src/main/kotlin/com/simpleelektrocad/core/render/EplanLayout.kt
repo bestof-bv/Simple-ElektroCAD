@@ -13,8 +13,11 @@ import com.simpleelektrocad.core.render.Shape.Line
 import com.simpleelektrocad.core.render.Shape.Polyline
 import com.simpleelektrocad.core.render.Shape.Rect
 import com.simpleelektrocad.core.render.Shape.Text
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import com.simpleelektrocad.core.calc.BoardSize
+import com.simpleelektrocad.core.calc.Calculations
+import com.simpleelektrocad.core.model.Standards
+import com.simpleelektrocad.core.report.Bom
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -28,24 +31,21 @@ import kotlin.math.sin
  *    cable with hatch marks (one per core) and type written along the line,
  *  - loads branch off to the right, numbered 1, 2, 3 … from the bottom,
  *  - an RCD below another RCD gets its own bus row above, fed from the parent bus,
- *  - feeders to sub-boards end in an arrow with the sub-board name and its sheet number.
+ *  - feeders to sub-boards end in an arrow with the sub-board name and its sheet number,
+ *  - after the boards (with [layout]'s `extras`): one situatieschema per level of the floor plan,
+ *    the bill of materials (stuklijst) and the calculation report (berekeningen).
  */
 class EplanLayout {
     companion object {
-        const val PAGE_W = 1191f
-        const val PAGE_H = 842f
-        private const val FRAME = 12f
-        private const val STRIP = 16f
-        private const val TB_H = 86f
-        private const val COLS = 10
-        private val ROWS = listOf("A", "B", "C", "D", "E", "F")
+        const val PAGE_W = SheetFrame.PAGE_W
+        const val PAGE_H = SheetFrame.PAGE_H
     }
 
     // drawing area inside the frame strips and above the title block
-    private val areaL = FRAME + STRIP + 14f
-    private val areaR = PAGE_W - FRAME - STRIP - 14f
-    private val areaT = FRAME + STRIP + 40f
-    private val areaB = PAGE_H - FRAME - STRIP - TB_H - 10f
+    private val areaL = SheetFrame.AREA_L
+    private val areaR = SheetFrame.AREA_R
+    private val areaT = SheetFrame.AREA_T
+    private val areaB = SheetFrame.AREA_B
 
     private val tapGap = 30f
     private val breakerTop = 78f    // breaker occupies busY-18 … busY-74
@@ -56,28 +56,38 @@ class EplanLayout {
     private lateinit var tree: Block
     private var names: Map<String, String> = emptyMap()
     private var tags: Map<String, String> = emptyMap()
+    /** Point numbers per block (each socket, light, appliance has its own; a switch spans what it switches). */
+    private var points: Map<String, Pair<String, IntRange?>> = emptyMap()
     private var highlight: Set<String> = emptySet()
     private var selected: String? = null
     private var boardPage: Map<String, Int> = emptyMap()
 
-    private class Page(val board: Block, val title: String) {
+    private class Page(val board: Block, val title: String, val kind: String = "Eendraadschema", val info: String = "") {
         val shapes = mutableListOf<Shape>()
         val hits = mutableListOf<HitBox>()
+        /** Shapes before this index (sheet title) stay where they are when the content is centred. */
+        var fixed = 0
     }
 
     private val pages = mutableListOf<Page>()
 
-    fun layout(project: Project, highlight: Set<String> = emptySet(), selected: String? = null): List<Drawing> {
+    /**
+     * @param extras append the situatieschema of every level, the bill of materials and the calculation report
+     */
+    fun layout(project: Project, highlight: Set<String> = emptySet(), selected: String? = null, extras: Boolean = true): List<Drawing> {
         this.project = project
         this.highlight = highlight
         this.selected = selected
         names = project.roots.fold(emptyMap()) { m, r -> m + Numbering.compute(r) }
         tags = project.roots.fold(emptyMap()) { m, r -> m + Numbering.tags(r) }
+        points = project.roots.fold(emptyMap()) { m, r -> m + Numbering.points(r) }
         // pass 1: find the first sheet of every board (for cross references); pass 2: final drawing
         boardPage = emptyMap()
         run()
         boardPage = pages.withIndex().groupBy { it.value.board.id }.mapValues { it.value.first().index + 1 }
         run()
+        pages.forEach(::centre)
+        if (extras) extraPages()
         val total = pages.size
         return pages.mapIndexed { i, p ->
             frame(p, i + 1, total)
@@ -149,7 +159,10 @@ class EplanLayout {
     private fun newPage(board: Block): Page {
         val title = if (board.type == BlockType.AANSLUITING) project.titleOf(board)
         else board.label.ifBlank { "Onderverdeelbord" }
-        val p = Page(board, title)
+        val size = BoardSize.of(board, title, project.checks.spareModulesPct)
+        val best = size.rows.entries.minByOrNull { (w, n) -> w * n }
+        val info = "Modules: ${size.modules} (+${project.checks.spareModulesPct} %)" + (best?.let { " → ${it.value}×${it.key}" } ?: "")
+        val p = Page(board, title, info = info)
         val cont = pages.count { it.board.id == board.id }
         p.shapes += Text(areaL + 6, areaT - 14, title.uppercase() + if (cont > 0) "  (vervolg ${cont + 1})" else "", 14f, bold = true, underline = true)
         if (board.type == BlockType.VERDEELBORD) {
@@ -157,8 +170,27 @@ class EplanLayout {
             val from = feeder?.let { f -> "Gevoed vanuit ${tags[f.id] ?: ""} ${names[f.id] ?: ""} — ${f.cableDescription() ?: ""} — blad /${feederPage(feeder)}" }
             if (from != null) p.shapes += Text(areaR, areaT - 14, from, 9f, anchor = Anchor.END, color = Color.MUTED)
         }
+        p.fixed = p.shapes.size
         pages += p
         return p
+    }
+
+    /**
+     * Moves the content of a schema sheet up so it sits in the middle of the drawing area instead of on the
+     * title block (a sheet with few circuits or a continuation sheet would otherwise hang at the bottom).
+     */
+    private fun centre(p: Page) {
+        val content = p.shapes.drop(p.fixed)
+        if (content.isEmpty()) return
+        val top = content.minOf { it.yRange().first }
+        val bottom = content.maxOf { it.yRange().second }
+        val dy = minOf(0f, (areaT + 10f + areaB - top - bottom) / 2f).coerceAtLeast(areaT + 10f - top).coerceAtMost(0f)
+        if (dy > -1f) return
+        val moved = content.map { it.translate(0f, dy) }
+        while (p.shapes.size > p.fixed) p.shapes.removeAt(p.shapes.size - 1)
+        p.shapes += moved
+        val hits = p.hits.map { it.copy(y = it.y + dy) }
+        p.hits.clear(); p.hits += hits
     }
 
     /** Height of the vertical incoming stack below the main bus: supply + main switch + RCDs. */
@@ -202,7 +234,8 @@ class EplanLayout {
                 val h = if (row.isEmpty()) 72f else maxOf(row.maxOf { circuitHeight(it) }, if (ri == 0) 100f else 60f) + 10f
                 val below = if (vertical && ri == 0) stackHeight(band) + 4f else 10f
                 if (bottom - below - h < areaT && bottom < areaB - 20f) {
-                    page = newPage(board); bottom = areaB
+                    // a bus fed from another sheet needs room below it for the "van …" reference
+                    page = newPage(board); bottom = areaB - if (ri == 0 && band.parent != null) 44f else 0f
                 }
                 val busY = bottom - below
                 if (ri == 0) {
@@ -295,7 +328,7 @@ class EplanLayout {
                     page.shapes += Line(sx + 56f, busY, x + w, busY)
                     val lines = buildList {
                         add(tags[d.id] ?: "")
-                        add("${d.poles}P")
+                        add("${d.polesText}")
                         if (d.type == BlockType.DIFFERENTIEEL) add("IΔn = ${d.sensitivityMa ?: "?"}mA${d.rcdType?.let { " ($it)" } ?: ""}")
                         add("In = ${d.ampere ?: "?"}A")
                         if (d.type == BlockType.HOOFDSCHAKELAAR && d.label.isNotBlank()) add(d.label)
@@ -348,7 +381,7 @@ class EplanLayout {
             page.shapes += Line(cx, y - 71f, cx, y - 86f)
             val lines = buildList {
                 add(tags[d.id] ?: "")
-                add("${d.poles}P")
+                add("${d.polesText}")
                 if (d.type == BlockType.DIFFERENTIEEL) add("IΔn = ${d.sensitivityMa ?: "?"}mA${d.rcdType?.let { " ($it)" } ?: ""}")
                 add("In = ${d.ampere ?: "?"}A")
                 if (d.type == BlockType.HOOFDSCHAKELAAR && d.label.isNotBlank()) add(d.label)
@@ -373,7 +406,7 @@ class EplanLayout {
         page.shapes += Line(cx, busY, cx, busY - 18f)
         symBreaker(page, Mapper.up(cx, busY - 18f))
         val tx = cx - 14f
-        val info = listOf(tags[k.id] ?: "", "${k.poles}P  ${k.effectiveCurve}", "In = ${k.ampere ?: "?"}A")
+        val info = listOf(tags[k.id] ?: "", "${k.polesText}  ${k.effectiveCurve}", "In = ${k.ampere ?: "?"}A")
         info.forEachIndexed { i, t ->
             page.shapes += Text(tx, busY - 58f + i * 9.5f, t, if (i == 0) 9f else 7.5f, bold = i == 0, anchor = Anchor.END,
                 color = if (err) Color.ERROR else Color.INK)
@@ -390,7 +423,9 @@ class EplanLayout {
         for ((i, c) in k.children.withIndex()) {
             val ty = busY - firstTapAbove - i * tapGap
             page.shapes += Circle(cx, ty, 2f, filled = true)
-            page.shapes += Text(cx - 5, ty - 3, "${i + 1}", 8f, anchor = Anchor.END)
+            // the point numbers of this tap, as on the situatieschema ("3", "4–7")
+            val r = points[c.id]?.second
+            page.shapes += Text(cx - 5, ty - 3, r?.let { if (it.first == it.last) "${it.first}" else "${it.first}–${it.last}" } ?: "", 8f, anchor = Anchor.END)
             page.shapes += Line(cx, ty, cx + 16f, ty)
             val end = drawChain(page, c, cx + 16f, ty)
             hit(page, c, cx + 4f, ty - 14f, maxOf(30f, end - cx), 24f)
@@ -401,12 +436,12 @@ class EplanLayout {
     /** Width of a branch chain (control + what it switches, or one load). */
     private fun chainWidth(b: Block): Float =
         if (b.type == BlockType.VERDEELBORD) 40f + 6.2f * (b.label.ifBlank { "Onderverdeelbord" }.length + 3)
-        else symWidth(b) + b.children.sumOf { symWidth(it).toDouble() + 6 }.toFloat()
+        else symWidth(b) + b.children.sumOf { chainWidth(it).toDouble() + 6 }.toFloat()
 
     private fun symWidth(b: Block): Float = when (b.type) {
-        BlockType.STOPCONTACT -> 30f
+        BlockType.STOPCONTACT -> 30f + 6f * (PlanLayout.outletsOf(b) - 1)
         BlockType.LICHTPUNT -> 26f
-        BlockType.SCHAKELAAR -> 26f
+        BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR -> 26f
         BlockType.TELERUPTOR -> 36f
         BlockType.TRANSFORMATOR -> 40f
         BlockType.VERDEELBORD -> 30f
@@ -419,7 +454,7 @@ class EplanLayout {
         if (b.type == BlockType.VERDEELBORD) return cx
         for (c in b.children) {
             page.shapes += Line(cx, y, cx + 6f, y)
-            cx = drawLoad(page, c, cx + 6f, y)
+            cx = drawChain(page, c, cx + 6f, y)
         }
         return cx
     }
@@ -431,8 +466,10 @@ class EplanLayout {
             BlockType.STOPCONTACT -> {
                 page.shapes += Line(x, y, x + 10f, y)
                 page.shapes += Line(x + 10f, y - 8f, x + 10f, y + 8f) // earth
-                page.shapes += Polyline((0..16).map { i -> val a = PI / 2 + PI * i / 16; (x + 20f + 8f * cos(a)).toFloat() to (y + 8f * sin(a)).toFloat() })
-                if (b.count > 1) page.shapes += Text(x + 22f, y + 12f, "${b.count}", 7f, bold = true, color = col)
+                // a double or triple socket (one point): one half circle per socket
+                val n = PlanLayout.outletsOf(b)
+                for (k in 0 until n) page.shapes += Polyline((0..16).map { i -> val a = PI / 2 + PI * i / 16; (x + 20f + 6f * k + 8f * cos(a)).toFloat() to (y + 8f * sin(a)).toFloat() })
+                if (b.count > 1) page.shapes += Text(x + 22f + 6f * (n - 1), y + 12f, "${b.count}", 7f, bold = true, color = col)
             }
             BlockType.LICHTPUNT -> {
                 page.shapes += Line(x, y, x + 6f, y)
@@ -446,6 +483,20 @@ class EplanLayout {
                 page.shapes += Line(x, y, x + 4f, y)
                 page.shapes += Circle(x + 9f, y, 4.5f)
                 page.shapes += Circle(x + 9f, y, 1.8f)
+                page.shapes += Line(x + 13.5f, y, x + w, y)
+            }
+            BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR -> {
+                // two-way: strokes to both sides of the switch point; intermediate: crossing strokes
+                page.shapes += Line(x, y, x + 4f, y)
+                page.shapes += Circle(x + 9f, y, 4.5f)
+                page.shapes += Circle(x + 9f, y, 1.8f, filled = true)
+                val strokes = if (b.type == BlockType.WISSELSCHAKELAAR) listOf(1f to -1f, -1f to 1f) else listOf(1f to -1f, -1f to 1f, 1f to 1f, -1f to -1f)
+                for ((dx, dy) in strokes) {
+                    val sx = x + 9f + 3.2f * dx; val sy = y + 3.2f * dy
+                    val ex = x + 9f + 8.5f * dx; val ey = y + 8.5f * dy
+                    page.shapes += Line(sx, sy, ex, ey, 1f)
+                    page.shapes += Line(ex, ey, ex + 2.5f * dy, ey - 2.5f * dx, 1f)
+                }
                 page.shapes += Line(x + 13.5f, y, x + w, y)
             }
             BlockType.TELERUPTOR -> {
@@ -466,7 +517,11 @@ class EplanLayout {
                 page.shapes += Text(x + 4f, y - 4f, b.label.ifBlank { "Onderverdeelbord" } + ref, 9f, bold = true, color = Color.ACCENT)
                 return x + 70f
             }
-            else -> {
+            else -> if (ApplianceSymbols.has(b.type)) {
+                page.shapes += Line(x, y, x + 8f, y)
+                ApplianceSymbols.draw(b.type, x + 19f, y, 22f, page.shapes)
+                if (b.count > 1) page.shapes += Text(x + 32f, y + 13f, "${b.count}", 7f, bold = true, color = col)
+            } else {
                 page.shapes += Line(x, y, x + 6f, y)
                 page.shapes += Rect(x + 6f, y - 8f, 30f, 16f)
                 page.shapes += Text(x + 21f, y + 3.5f, b.type.short, 8f, bold = true, anchor = Anchor.MIDDLE, color = col)
@@ -474,8 +529,8 @@ class EplanLayout {
             }
         }
         val label = listOf(b.label, b.room).filter { it.isNotBlank() }.joinToString(" · ")
-        if (label.isNotBlank() && b.type != BlockType.SCHAKELAAR && b.type != BlockType.TELERUPTOR) {
-            page.shapes += Text(x + 2f, y - 10f, label, 6.5f, color = Color.MUTED)
+        if (label.isNotBlank() && !b.type.isSwitch && b.type != BlockType.TELERUPTOR) {
+            page.shapes += Text(x + 2f, y - if (ApplianceSymbols.has(b.type)) 14f else 10f, label, 6.5f, color = Color.MUTED)
         }
         return x + w
     }
@@ -548,42 +603,146 @@ class EplanLayout {
     // ------------------------------------------------------------------ frame + title block
 
     private fun frame(p: Page, n: Int, total: Int) {
-        val s = mutableListOf<Shape>()
-        val l = FRAME; val t = FRAME; val r = PAGE_W - FRAME; val b = PAGE_H - FRAME
-        s += Rect(l, t, r - l, b - t, 1.2f)
-        s += Rect(l + STRIP, t + STRIP, r - l - 2 * STRIP, b - t - 2 * STRIP, 1.2f)
-        val colW = (r - l - 2 * STRIP) / COLS
-        for (i in 0 until COLS) {
-            val x = l + STRIP + i * colW
-            if (i > 0) { s += Line(x, t, x, t + STRIP, 0.8f); s += Line(x, b - STRIP, x, b, 0.8f) }
-            s += Text(x + colW / 2, t + 11.5f, "${i + 1}", 8f, anchor = Anchor.MIDDLE, color = Color.MUTED)
-            s += Text(x + colW / 2, b - 4.5f, "${i + 1}", 8f, anchor = Anchor.MIDDLE, color = Color.MUTED)
+        p.shapes.addAll(0, SheetFrame.shapes(project, p.title, p.kind, "Blad $n / $total", p.info))
+    }
+
+    // ------------------------------------------------------------------ plans and reports
+
+    private class Row(val cells: List<String>, val error: Boolean = false, val bold: Boolean = false)
+
+    private fun extraPages() {
+        for ((r, board) in com.simpleelektrocad.core.model.Boards.all(project)) {
+            if (com.simpleelektrocad.core.model.BoardViews.devices(board).isEmpty()) continue
+            val title = com.simpleelektrocad.core.model.Boards.title(project, r, board)
+            val v = BoardViewLayout.layout(project, r, board, title, selected)
+            val p = Page(board, title, "Bordaanzicht", "${v.arrangement.rows.size} × ${v.arrangement.rowWidth} mod.")
+            p.shapes += v.shapes
+            p.hits += v.hits
+            pages += p
         }
-        val rowH = (b - t - 2 * STRIP) / ROWS.size
-        for ((i, name) in ROWS.withIndex()) {
-            val y = t + STRIP + i * rowH
-            if (i > 0) { s += Line(l, y, l + STRIP, y, 0.8f); s += Line(r - STRIP, y, r, y, 0.8f) }
-            s += Text(l + STRIP / 2, y + rowH / 2 + 3, name, 8f, anchor = Anchor.MIDDLE, color = Color.MUTED)
-            s += Text(r - STRIP / 2, y + rowH / 2 + 3, name, 8f, anchor = Anchor.MIDDLE, color = Color.MUTED)
+        for (lvl in project.plan.levels) {
+            if (lvl.rooms.isEmpty() && lvl.items.isEmpty()) continue
+            val plan = PlanLayout().layout(project, lvl, selected = selected)
+            val p = Page(project.root, lvl.name, "Situatieschema", plan.ratio.takeIf { it > 0 }?.let { "Schaal 1:$it" } ?: "")
+            p.shapes += plan.shapes
+            p.hits += plan.hits
+            pages += p
         }
-        // title block
-        val tbT = b - STRIP - TB_H; val tbL = l + STRIP; val tbR = r - STRIP; val tbB = b - STRIP
-        s += Line(tbL, tbT, tbR, tbT, 1.2f)
-        val cols = listOf(0f, 250f, 520f, 780f, 1000f).map { tbL + it }
-        cols.drop(1).forEach { s += Line(it, tbT, it, tbB, 0.8f) }
-        fun cell(x: Float, title: String, vararg lines: String, big: Boolean = false) {
-            s += Text(x + 6, tbT + 12, title, 7f, color = Color.MUTED)
-            lines.filter { it.isNotBlank() }.forEachIndexed { i, txt ->
-                s += Text(x + 6, tbT + (if (big) 36f else 28f) + i * 13f, txt, if (big && i == 0) 15f else 9.5f, bold = big && i == 0)
+        bomPages()
+        calcPages()
+    }
+
+    private fun bomPages() {
+        val lines = Bom.of(project)
+        if (lines.isEmpty()) return
+        val rows = mutableListOf<Row>()
+        for ((group, ls) in lines.groupBy { it.group }) {
+            rows += Row(listOf(group.nl, "", "", ""), bold = true)
+            ls.forEach { rows += Row(listOf("", it.description, it.qtyText, it.unit)) }
+        }
+        tablePages(
+            "STUKLIJST", "Stuklijst",
+            listOf("Groep", "Omschrijving", "Aantal", "Eenh."), listOf(0.17f, 0.65f, 0.09f, 0.09f), rows,
+            listOf(
+                "Aantallen volgens het eendraadschema; kabellengtes zoals opgegeven per kring.",
+                "Modules: automaat 1 per pool (1P = 1 … 4P = 4), differentieel 2P = 2, 3P/4P = 4; reserve volgens het profiel (${project.checks.spareModulesPct} %).",
+            ),
+        )
+    }
+
+    private fun calcPages() {
+        val calcs = Calculations.analyze(project)
+        if (calcs.isEmpty()) return
+        fun f1(v: Double) = String.format(Locale.ROOT, "%.1f", v).replace('.', ',')
+        fun f2(v: Double) = String.format(Locale.ROOT, "%.2f", v).replace('.', ',')
+        val rows = calcs.map { c ->
+            val k = project.findBlock(c.circuitId)
+            val problems = listOfNotNull(
+                "Ib>In".takeIf { !c.loadOk },
+                "In>Iz'".takeIf { !c.deratedOk },
+                "ΔU".takeIf { !c.dropOk },
+                "Ik,min".takeIf { !c.tripOk },
+                "Icn".takeIf { !c.breakingOk },
+            )
+            Row(
+                listOf(
+                    c.name,
+                    "${c.curve}${c.inA ?: "?"} A ${k?.poles ?: 2}P" + (c.icnKa?.let { " ${f1(it)} kA" } ?: ""),
+                    k?.cableDescription() ?: "—",
+                    c.lengthM?.let { f1(it) } ?: "—",
+                    f1(c.ib),
+                    (c.iz?.toString() ?: "—") + (c.izCorrected?.let { " / ${f1(it)}" } ?: ""),
+                    c.cumulativeDropPct?.let { "${f2(it)} / ${f1(c.dropLimitPct)}" } ?: "—",
+                    c.zsOhm?.let { f2(it) } ?: "—",
+                    c.ikMinA?.let { "${it.toInt()} ≥ ${c.ikRequiredA?.toInt() ?: "?"}" } ?: "—",
+                    c.ikMaxA?.let { "${f1(it / 1000)} / ${c.icnKa?.let { v -> f1(v) } ?: "?"}" } ?: "—",
+                    if (problems.isEmpty()) "OK" else problems.joinToString(", "),
+                ),
+                error = problems.isNotEmpty(),
+            )
+        }
+        val ik = if (project.ikMaxKa != null) "${f1(project.ikMaxKa!!)} kA (opgegeven)" else "${f1(Standards.ASSUMED_IK_MAX_KA)} kA (aangenomen)"
+        val earth = when {
+            project.earthing != "TT" -> "Net ${project.earthing}"
+            project.earthResistanceOhm != null -> "Net TT, Ra = ${f1(project.earthResistanceOhm!!)} Ω"
+            else -> "Net TT, Ra niet opgegeven"
+        }
+        tablePages(
+            "BEREKENINGEN", "Berekeningen",
+            listOf("Kring", "Beveiliging", "Kabel", "L (m)", "Ib (A)", "Iz / Iz' (A)", "ΔU % / max", "Zs (Ω)", "Ik,min ≥ nodig (A)", "Ik,max / Icn (kA)", "Resultaat"),
+            listOf(0.13f, 0.11f, 0.10f, 0.05f, 0.06f, 0.08f, 0.09f, 0.06f, 0.10f, 0.10f, 0.12f),
+            rows,
+            listOf(
+                "$earth · Ik,max aansluiting $ik · Znet = ${f2(project.networkImpedanceOhm)} Ω · profiel ${project.checks.name}.",
+                "ΔU = 2·ρ·L·Ib / (S·U0), driefasig √3·ρ·L·Ib / (S·U); ρ = 0,0225 Ω·mm²/m (koper), cumulatief vanaf de aansluiting.",
+                "Zs = Znet + Σ 2·ρ·L/S; Ik,min = 0,95·U0 / Zs ≥ k·In (curve B 5, C 10, D 20). Ik,max = U0 / (U0/Ik,max aansluiting + Σ 2·ρ·L/S van de voedingskabels).",
+                "Iz' = Iz(legwijze) · k(temperatuur) · k(groepering), IEC 60364-5-52 — alleen waar de legwijze is opgegeven.",
+            ),
+        )
+    }
+
+    /** A table over as many sheets as needed; [widths] are fractions of the drawing width. */
+    private fun tablePages(title: String, kind: String, headers: List<String>, widths: List<Float>, rows: List<Row>, notes: List<String>) {
+        val totalW = areaR - areaL
+        val colX = widths.runningFold(areaL) { acc, w -> acc + w * totalW }
+        val rowH = 15f
+        val headH = 20f
+        val notesH = notes.size * 12f + 10f
+        var page: Page? = null
+        var y = 0f
+        var top = 0f
+        var count = 0
+        fun close() {
+            val p = page ?: return
+            for (x in colX) p.shapes += Line(x, top, x, y, 0.6f)
+        }
+        fun start() {
+            close()
+            count++
+            val p = Page(project.root, kind, kind)
+            p.shapes += Text(areaL + 6, areaT - 14, title + if (count > 1) "  (vervolg $count)" else "", 14f, bold = true, underline = true)
+            top = areaT
+            p.shapes += Line(areaL, top, areaR, top, 1.2f)
+            headers.forEachIndexed { i, h -> p.shapes += Text(colX[i] + 4f, top + 13.5f, h, 8.5f, bold = true) }
+            y = top + headH
+            p.shapes += Line(areaL, y, areaR, y, 1.2f)
+            pages += p
+            page = p
+        }
+        start()
+        for (r in rows) {
+            if (y + rowH > areaB - notesH) start()
+            val p = page!!
+            r.cells.forEachIndexed { i, cell ->
+                val maxChars = ((colX[i + 1] - colX[i] - 8f) / 4.7f).toInt().coerceAtLeast(3)
+                val text = if (cell.length > maxChars) cell.take(maxChars - 1) + "…" else cell
+                p.shapes += Text(colX[i] + 4f, y + 10.5f, text, 8.5f, bold = r.bold, color = if (r.error) Color.ERROR else Color.INK)
             }
+            y += rowH
+            p.shapes += Line(areaL, y, areaR, y, 0.4f)
         }
-        cell(cols[0], "Ontwerper / Installateur", project.installer.ifBlank { "Simple ElektroCAD" }, project.drawnBy.let { if (it.isBlank()) "" else "Getekend: $it" }, big = true)
-        cell(cols[1], "Bedrijf / Klant", project.client, project.clientAddress)
-        cell(cols[2], "Installatie-adres", project.address)
-        cell(cols[3], "Bordnummer", project.boardNumber.ifBlank { "—" }, p.title, "Type: Eendraadschema")
-        val today = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-        cell(cols[4], "Datum / Blad", "Gemaakt: ${project.createdOn.ifBlank { today }}", "Bewerkt: $today", "Blad $n / $total")
-        s += Text(tbR - 6, tbB - 6, "AREI / RGIE", 7f, anchor = Anchor.END, color = Color.MUTED)
-        p.shapes.addAll(0, s)
+        close()
+        val p = page!!
+        notes.forEachIndexed { i, n -> p.shapes += Text(areaL + 4f, areaB - notesH + 14f + i * 12f, n, 8f, color = Color.MUTED) }
     }
 }

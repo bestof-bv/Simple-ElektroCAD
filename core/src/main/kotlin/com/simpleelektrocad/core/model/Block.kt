@@ -9,7 +9,7 @@ fun newId(): String = UUID.randomUUID().toString().substring(0, 8)
  * One node of the eendraadschema tree. Immutable; edit with the helpers in TreeOps.kt.
  *
  * @param ampere rated current of the device (A) — breakers, RCDs, connection.
- * @param poles 2 = single phase (L+N), 4 = three phase (3L+N).
+ * @param poles 1 = 1P (phase only), 2 = 2P (L+N), 3 = 3P (3×230 V), 4 = 4P (3N~400 V); for a breaker also its width in modules.
  * @param sensitivityMa RCD sensitivity (30, 100, 300 mA).
  * @param rcdType RCD type: "AC", "A", "B".
  * @param cableSection conductor cross-section in mm² (for circuits).
@@ -20,6 +20,14 @@ fun newId(): String = UUID.randomUUID().toString().substring(0, 8)
  * @param cableCores number of cores incl. PE; null = derived from poles.
  * @param cableLengthM cable length in metres (used for voltage drop and short-circuit calculation).
  * @param tag EPLAN-style device tag override ("-F3"); blank = automatic.
+ * @param breakingCapacityKa rated short-circuit breaking capacity Icn of a breaker (kA); null = not specified.
+ * @param installMethod how the circuit cable is laid: an [InstallMethod] name; null = not specified (no derating).
+ * @param bundled number of loaded circuits laid together with this one (grouping factor); null = 1.
+ * @param ambientC ambient temperature around the cable (°C); null = 30 °C.
+ * @param modules width on the DIN rail in modules when it differs from the standard one of the type
+ *   (a compact 1P+N breaker = 1; a [BlockType.MODULAIR] device without it has no known size yet).
+ * @param outlets sockets in each point of a [BlockType.STOPCONTACT] block: 2 or 3 = a double or triple socket,
+ *   which is one point (AREI: "meervoudig = 1 punt").
  */
 @Serializable
 data class Block(
@@ -39,8 +47,23 @@ data class Block(
     val cableCores: Int? = null,
     val cableLengthM: Double? = null,
     val tag: String = "",
+    val breakingCapacityKa: Double? = null,
+    val installMethod: String? = null,
+    val bundled: Int? = null,
+    val ambientC: Int? = null,
+    val modules: Int? = null,
+    val outlets: Int = 1,
     val children: List<Block> = emptyList(),
 ) {
+    /** Compact 1P+N breaker: phase and neutral switched, one module wide. */
+    val isCompact1PN: Boolean get() = type == BlockType.AUTOMAAT && poles == 2 && modules == 1
+
+    /** "1P+N" for a compact breaker, otherwise "2P", "4P", … */
+    val polesText: String get() = if (isCompact1PN) "1P+N" else "${poles}P"
+
+    /** True when the user gave any of the conditions that reduce the current-carrying capacity of the cable. */
+    val hasDerating: Boolean get() = installMethod != null || (bundled ?: 1) > 1 || (ambientC ?: 30) != 30
+
     val effectiveCurve: String get() = curve ?: "C"
 
     /** Cores including PE: 2P -> 3G, 3P/4P -> 5G, unless set explicitly. */
@@ -96,14 +119,31 @@ data class Project(
     val drawnBy: String = "",
     val createdOn: String = "",
     val networkImpedanceOhm: Double = 0.3,
+    /** Earthing system: "TT" (usual in Belgium), "TN-S", "TN-C-S" or "IT". */
+    val earthing: String = "TT",
+    /** Measured or expected resistance of the earth electrode Ra (Ω); null = not specified. */
+    val earthResistanceOhm: Double? = null,
+    /** Highest prospective short-circuit current at the connection point (kA); null = not specified. */
+    val ikMaxKa: Double? = null,
+    /** Limits of the check (profile). */
+    val checks: CheckProfile = CheckProfile(),
+    /** Floor plans (situatieschema) with the placed devices. */
+    val plan: FloorPlan = FloorPlan(),
     val root: Block = defaultRoot(),
+    /** Manual arrangements of the DIN rails (bordaanzicht); boards without one are arranged automatically. */
+    val boardViews: List<BoardView> = emptyList(),
     /** Further boards of the same project that have their own supply (own meter / netaansluiting). */
     val extraBoards: List<NamedBoard> = emptyList(),
+    /** History of the textual description: what was written, what was recognised, and changes made on the schema. */
+    val descriptionLog: List<com.simpleelektrocad.core.ai.DescriptionEntry> = emptyList(),
 ) {
     /** Every supply tree of the project: the main one first. */
     val roots: List<Block> get() = listOf(root) + extraBoards.map { it.root }
 
     val hasSeveralSupplies: Boolean get() = extraBoards.isNotEmpty()
+
+    /** Ik max at the connection point used by the calculation: the given value, else the assumed default. */
+    val effectiveIkMaxKa: Double get() = ikMaxKa ?: Standards.ASSUMED_IK_MAX_KA
 
     fun mapRoots(f: (Block) -> Block): Project = copy(root = f(root), extraBoards = extraBoards.map { it.copy(root = f(it.root)) })
 

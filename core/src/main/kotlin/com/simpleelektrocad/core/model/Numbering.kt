@@ -15,25 +15,52 @@ object Numbering {
         return sb.toString()
     }
 
+    /** Blocks that switch or feed points but are no point themselves (switches, teleruptor, transformer). */
+    fun isCarrier(t: BlockType) = t.category == Category.CONTROL || t == BlockType.TRANSFORMATOR
+
+    /** "A.3", or "A.3–6" for a range. */
+    fun label(letter: String, range: IntRange?): String = when {
+        range == null -> letter
+        range.first == range.last -> "$letter.${range.first}"
+        else -> "$letter.${range.first}–${range.last}"
+    }
+
     /**
-     * Circuit letters restart in every (sub)board, like on Belgian drawings:
-     * circuits get "A", "B", …; items inside a circuit "A.1", "A.2", ….
+     * Point numbers per circuit: every physical point (socket, light, appliance) gets its own number, so a block
+     * with count 4 holds 4 numbers. Switches and other carriers hold the range of the points they switch.
+     * Returns, per block id, the circuit letter and the range (null for a carrier without points).
      */
-    fun compute(root: Block): Map<String, String> {
-        val result = HashMap<String, String>()
+    fun points(root: Block): Map<String, Pair<String, IntRange?>> {
+        val result = HashMap<String, Pair<String, IntRange?>>()
         for (board in boards(root)) {
             circuitsOf(board).forEachIndexed { i, k ->
                 val l = letter(i)
-                result[k.id] = l
                 var j = 0
-                fun visit(b: Block) {
-                    if (b.type == BlockType.VERDEELBORD) return
-                    result[b.id] = "$l.${++j}"
-                    b.children.forEach { visit(it) }
+                fun visit(b: Block): IntRange? {
+                    if (b.type == BlockType.VERDEELBORD) return null
+                    var first: Int? = null
+                    if (!isCarrier(b.type)) { first = j + 1; j += maxOf(1, b.count) }
+                    val own = first?.let { it..j }
+                    var lo = own?.first; var hi = own?.last
+                    for (c in b.children) visit(c)?.let { r -> lo = minOf(lo ?: r.first, r.first); hi = maxOf(hi ?: r.last, r.last) }
+                    val all = if (lo != null && hi != null) lo!!..hi!! else null
+                    result[b.id] = l to (if (isCarrier(b.type)) all else own)
+                    return all
                 }
                 k.children.forEach { visit(it) }
             }
         }
+        return result
+    }
+
+    /**
+     * Circuit letters restart in every (sub)board, like on Belgian drawings: circuits get "A", "B", …;
+     * points inside a circuit "A.1", "A.2", … (a block of 4 sockets "A.1–4"); a switch shows the points it switches.
+     */
+    fun compute(root: Block): Map<String, String> {
+        val result = HashMap<String, String>()
+        for (board in boards(root)) circuitsOf(board).forEachIndexed { i, k -> result[k.id] = letter(i) }
+        for ((id, p) in points(root)) result[id] = label(p.first, p.second)
         return result
     }
 

@@ -3,7 +3,6 @@ package com.simpleelektrocad.app.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -119,12 +118,10 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
             Modifier
                 .fillMaxSize()
                 .onSizeChanged { viewSize = it }
-                .pointerInput(Unit) {
-                    detectTransformGestures { centroid, pan, zoom, _ ->
+                .zoomAndPan { centroid, pan, zoom ->
                         val newScale = (scale * zoom).coerceIn(0.08f, 8f)
                         offset = (offset - centroid) * (newScale / scale) + centroid + pan
                         scale = newScale
-                    }
                 }
                 .pointerInput(drawing) {
                     detectTapGestures { p ->
@@ -224,8 +221,9 @@ private fun QuickEdit(vm: AppViewModel, b: Block) {
         if (b.type == BlockType.AUTOMAAT) {
             Stepper("${b.cableSection ?: "?"} мм²", { vm.stepSection(b.id, -1) }, { vm.stepSection(b.id, +1) })
             AssistChip(onClick = { vm.cycleCurve(b.id) }, label = { Text("кривая ${b.effectiveCurve}") })
+            AssistChip(onClick = { vm.cycleBreakingCapacity(b.id) }, label = { Text("Icn ${b.breakingCapacityKa?.let { fmtNum(it) + " кА" } ?: "?"}") })
         }
-        if (hasAmpere) AssistChip(onClick = { vm.cyclePoles(b.id) }, label = { Text("${b.poles}P") })
+        if (hasAmpere) AssistChip(onClick = { vm.cyclePoles(b.id) }, label = { Text("${b.polesText}") })
         if (b.type == BlockType.DIFFERENTIEEL) AssistChip(onClick = { vm.cycleSensitivity(b.id) }, label = { Text("${b.sensitivityMa ?: "?"} mA") })
         if (b.type.isConsumer || b.type == BlockType.SCHAKELAAR) Stepper("×${b.count}", { vm.stepCount(b.id, -1) }, { vm.stepCount(b.id, +1) })
         if (b.type == BlockType.AUTOMAAT) {
@@ -259,5 +257,9 @@ fun CalcLine(c: Calculations.CircuitCalc) {
         Text("Iz ${c.iz ?: "?"} A", style = MaterialTheme.typography.labelMedium)
         Text(c.cumulativeDropPct?.let { "ΔU ${fmt1(it)} %" } ?: "ΔU — (нет длины)", color = if (c.dropOk) ok else bad, style = MaterialTheme.typography.labelMedium)
         Text(c.ikMinA?.let { "Ik ${it.toInt()} A ≥ ${c.ikRequiredA?.toInt()} A" } ?: "Ik —", color = if (c.tripOk) ok else bad, style = MaterialTheme.typography.labelMedium)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        c.izCorrected?.let { Text("Iz' ${fmt1(it)} A", color = if (c.deratedOk) ok else bad, style = MaterialTheme.typography.labelMedium) }
+        c.ikMaxA?.let { Text("Ik,max ${fmt1(it / 1000)} кА / Icn ${c.icnKa?.let { v -> fmtNum(v) } ?: "?"}", color = if (c.breakingOk) ok else bad, style = MaterialTheme.typography.labelMedium) }
     }
 }

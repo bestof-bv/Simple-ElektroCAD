@@ -1,0 +1,44 @@
+name: Windows app
+
+# Builds the Windows 10/11 installer (MSI) and setup EXE of the desktop app on a Windows runner
+# (jpackage packages only for the OS it runs on). The Java runtime is bundled: nothing else to install.
+# On a push that changes the app: installers as a workflow artifact (to try a build).
+# Releases are made by release.yml.
+on:
+  push:
+    branches: ["**"]
+    paths: ["desktop/**", "app/src/main/**", "core/src/main/**", ".github/workflows/windows.yml"]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Version
+        id: v
+        run: echo "name=0.9.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+      - name: Test and build installers
+        run: ./gradlew :desktop:test :desktop:packageMsi :desktop:packageExe --console=plain -PversionName=${{ steps.v.outputs.name }}
+
+      - name: Collect
+        run: |
+          mkdir out
+          cp desktop/build/compose/binaries/main/msi/*.msi "out/SimpleElektroCAD-${{ steps.v.outputs.name }}.msi"
+          cp desktop/build/compose/binaries/main/exe/*.exe "out/SimpleElektroCAD-Setup-${{ steps.v.outputs.name }}.exe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SimpleElektroCAD-Windows-${{ steps.v.outputs.name }}
+          path: out/*

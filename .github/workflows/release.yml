@@ -1,0 +1,106 @@
+name: Release
+
+# Builds the Android APKs and the Windows installers, then publishes one GitHub release with all of them.
+# The repository uses immutable releases (no files can be added after publishing), so the release is
+# created as a draft, the files are uploaded, and only then it is published.
+# Start: Actions -> Release -> Run workflow (version, e.g. 0.9.1), or push a tag like v0.9.1.
+# A version can be released only once: the tag of an immutable release cannot be reused.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, e.g. 0.9.1 (tag v0.9.1; a leading v is ignored)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      name: ${{ steps.v.outputs.name }}
+      code: ${{ steps.v.outputs.code }}
+    steps:
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then V="${{ github.ref_name }}"; else V="${{ inputs.version }}"; fi
+          NAME="${V#[vV]}"
+          echo "$NAME" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::version must look like 0.9.1"; exit 1; }
+          # releases here are immutable: a version that already has one can not get the files (fail before building)
+          if gh release view "v$NAME" >/dev/null 2>&1; then echo "::error::Release v$NAME already exists. Run again with a new version."; exit 1; fi
+          echo "tag=v$NAME" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$(echo "$NAME" | awk -F. '{print $1*10000 + $2*100 + $3}')" >> "$GITHUB_OUTPUT"
+
+  apk:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test core and build APKs (main app and Nano app)
+        run: ./gradlew :core:test :app:assembleClaudeRelease :app:assembleNanoRelease --console=plain -PversionName=${{ needs.version.outputs.name }} -PversionCode=${{ needs.version.outputs.code }}
+      - run: |
+          mkdir out
+          cp app/build/outputs/apk/claude/release/app-claude-release.apk "out/SimpleElektroCAD-${{ needs.version.outputs.name }}.apk"
+          cp app/build/outputs/apk/nano/release/app-nano-release.apk "out/SimpleElektroCAD-Nano-${{ needs.version.outputs.name }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: out/*
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test and build installers
+        run: ./gradlew :desktop:test :desktop:packageMsi :desktop:packageExe --console=plain -PversionName=${{ needs.version.outputs.name }}
+      - run: |
+          mkdir out
+          cp desktop/build/compose/binaries/main/msi/*.msi "out/SimpleElektroCAD-${{ needs.version.outputs.name }}.msi"
+          cp desktop/build/compose/binaries/main/exe/*.exe "out/SimpleElektroCAD-Setup-${{ needs.version.outputs.name }}.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: out/*
+
+  publish:
+    needs: [version, apk, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Draft, upload, publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.version.outputs.tag }}
+          NAME: ${{ needs.version.outputs.name }}
+        run: |
+          ls -la out
+          gh release create "$TAG" out/* --draft --target "${{ github.sha }}" --title "Simple ElektroCAD $NAME" --notes \
+            "Android (8.0+): SimpleElektroCAD-$NAME.apk — AI via Claude (API key); SimpleElektroCAD-Nano-$NAME.apk — Gemini Nano on supported phones.
+          Windows 10/11 (64-bit, Java included): SimpleElektroCAD-$NAME.msi or SimpleElektroCAD-Setup-$NAME.exe. The installer is not signed: SmartScreen -> More info -> Run anyway."
+          gh release edit "$TAG" --draft=false

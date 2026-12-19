@@ -38,7 +38,11 @@ enum class BlockType(
     AUTOMAAT("Automaat (kring)", "Автомат (линия)", Category.CIRCUIT, "A"),
     VERDEELBORD("Onderverdeelbord", "Подщит (verdeelbord)", Category.SUPPLY, "VB"),
     SCHAKELAAR("Schakelaar", "Выключатель", Category.CONTROL, "S"),
+    WISSELSCHAKELAAR("Wisselschakelaar", "Проходной выключатель", Category.CONTROL, "WS"),
+    KRUISSCHAKELAAR("Kruisschakelaar", "Перекрёстный выключатель", Category.CONTROL, "KS"),
     TELERUPTOR("Teleruptor", "Импульсное реле", Category.CONTROL, "TL"),
+    /** Any other modular device on the rail (contactor, timer, surge arrester, …); its width is set by the user. */
+    MODULAIR("Modulair toestel", "Компонент щита", Category.CONTROL, "MT"),
     STOPCONTACT("Stopcontact", "Розетка", Category.CONSUMER, "SC", 300),
     LICHTPUNT("Lichtpunt", "Светильник", Category.CONSUMER, "L", 60),
     KOOKFORNUIS("Kookfornuis", "Варочная панель", Category.CONSUMER, "KF", 7000),
@@ -52,14 +56,30 @@ enum class BlockType(
     LAADPAAL("Laadpaal", "Зарядка электромобиля", Category.CONSUMER, "LP", 7400),
     VENTILATIE("Ventilatie / dampkap", "Вентиляция / вытяжка", Category.CONSUMER, "VE", 200),
     TRANSFORMATOR("Beltransformator", "Трансформатор (звонок/управление)", Category.CONSUMER, "T", 50),
+    KOELKAST("Koelkast", "Холодильник", Category.CONSUMER, "KK", 150),
+    DIEPVRIES("Diepvriezer", "Морозильник", Category.CONSUMER, "DV", 200),
+    MICROGOLF("Microgolfoven", "Микроволновка", Category.CONSUMER, "MG", 1200),
+    KOFFIEMACHINE("Koffiemachine", "Кофемашина", Category.CONSUMER, "KM", 1500),
+    SAUNA("Sauna", "Сауна", Category.CONSUMER, "SA", 6000),
+    POMP("Pomp", "Насос", Category.CONSUMER, "PO", 750),
+    ZONNEPANELEN("Zonnepanelen (omvormer)", "Солнечные панели (инвертор)", Category.CONSUMER, "PV", 0),
     DIVERS("Ander toestel", "Другой потребитель", Category.CONSUMER, "?", 1000),
     ;
 
     val isConsumer: Boolean get() = category == Category.CONSUMER
 
-    /** Appliances that by good practice / AREI get their own circuit. */
+    /** Two-way and intermediate switches: several switching points for the same lights. */
+    val isMultiWay: Boolean get() = this == WISSELSCHAKELAAR || this == KRUISSCHAKELAAR
+
+    /** Switches of any kind (they control the lights hanging below them). */
+    val isSwitch: Boolean get() = this == SCHAKELAAR || isMultiWay
+
+    /**
+     * Appliances that by good practice / AREI get their own circuit: a freezer so that no other fault thaws it,
+     * a PV inverter because nothing else may be connected to its circuit.
+     */
     val needsDedicatedCircuit: Boolean
-        get() = this in setOf(KOOKFORNUIS, OVEN, WASMACHINE, DROOGKAST, VAATWASSER, BOILER, VERWARMING, WARMTEPOMP, LAADPAAL)
+        get() = this in setOf(KOOKFORNUIS, OVEN, WASMACHINE, DROOGKAST, VAATWASSER, BOILER, VERWARMING, WARMTEPOMP, LAADPAAL, DIEPVRIES, SAUNA, ZONNEPANELEN, POMP)
 
     /** Appliances that must be behind a 30 mA RCD (AREI art. 86 / wet appliances). */
     val needs30mA: Boolean
@@ -73,8 +93,12 @@ enum class BlockType(
             AANSLUITING, VERDEELBORD -> listOf(HOOFDSCHAKELAAR, DIFFERENTIEEL, AUTOMAAT)
             HOOFDSCHAKELAAR -> listOf(DIFFERENTIEEL, AUTOMAAT)
             DIFFERENTIEEL -> listOf(DIFFERENTIEEL, AUTOMAAT)
-            AUTOMAAT -> listOf(SCHAKELAAR, TELERUPTOR, VERDEELBORD) + consumers
+            AUTOMAAT -> listOf(SCHAKELAAR, WISSELSCHAKELAAR, TELERUPTOR, MODULAIR, VERDEELBORD) + consumers
+            MODULAIR -> consumers
             SCHAKELAAR, TELERUPTOR -> listOf(LICHTPUNT, VENTILATIE, STOPCONTACT)
+            // a two-way switch continues to the next switching point (intermediate or the second two-way switch)
+            WISSELSCHAKELAAR -> listOf(KRUISSCHAKELAAR, WISSELSCHAKELAAR, LICHTPUNT, VENTILATIE, STOPCONTACT)
+            KRUISSCHAKELAAR -> listOf(KRUISSCHAKELAAR, WISSELSCHAKELAAR)
             else -> emptyList()
         }
     }

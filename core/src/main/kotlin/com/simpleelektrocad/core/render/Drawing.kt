@@ -32,3 +32,23 @@ data class Drawing(
 ) {
     fun hit(px: Float, py: Float): String? = hitBoxes.lastOrNull { it.contains(px, py) }?.blockId
 }
+
+/** The shape moved by (dx, dy). */
+fun Shape.translate(dx: Float, dy: Float): Shape = when (this) {
+    is Shape.Line -> copy(x1 = x1 + dx, y1 = y1 + dy, x2 = x2 + dx, y2 = y2 + dy)
+    is Shape.Polyline -> copy(points = points.map { (x, y) -> x + dx to y + dy })
+    is Shape.Circle -> copy(cx = cx + dx, cy = cy + dy)
+    is Shape.Rect -> copy(x = x + dx, y = y + dy)
+    is Shape.Text -> copy(x = x + dx, y = y + dy)
+}
+
+/** Approximate vertical extent (top, bottom) of the shape; text height from its size, rotated text from its length. */
+fun Shape.yRange(): Pair<Float, Float> = when (this) {
+    is Shape.Line -> minOf(y1, y2) to maxOf(y1, y2)
+    is Shape.Polyline -> points.minOf { it.second } to points.maxOf { it.second }
+    is Shape.Circle -> cy - r to cy + r
+    is Shape.Rect -> y to y + h
+    is Shape.Text -> if (rotation == -90f) y - text.length * size * 0.55f to y + 2f
+        else if (rotation == 90f) y - 2f to y + text.length * size * 0.55f
+        else y - size to y + size * 0.3f
+}

@@ -38,16 +38,57 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.simpleelektrocad.app.AppViewModel
 import com.simpleelektrocad.core.rules.RuleEngine
 import com.simpleelektrocad.core.calc.Calculations
-import com.simpleelektrocad.app.Photos
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
+import com.simpleelektrocad.app.LocalPlatform
+import com.simpleelektrocad.app.Photo
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import java.util.Locale
+import com.simpleelektrocad.app.Exports.bomCsv
+import com.simpleelektrocad.core.calc.BoardSize
+import com.simpleelektrocad.core.report.Bom
+import com.simpleelektrocad.core.ai.DescSource
+import com.simpleelektrocad.core.ai.Description
+import com.simpleelektrocad.core.ai.DescriptionEntry
+import com.simpleelektrocad.core.ai.LineStatus
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.font.FontFamily
+
+@Composable
+private fun DescriptionEntryCard(e: DescriptionEntry) {
+    val who = when (e.source) {
+        DescSource.TEXT -> "Описание"
+        DescSource.AI -> "Описание · ИИ"
+        DescSource.SCHEMA -> "Изменено на схеме"
+    }
+    val time = if (e.time > 0) java.text.SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(java.util.Date(e.time)) else ""
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = if (e.source == DescSource.SCHEMA) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+        ),
+    ) {
+        Column(Modifier.padding(10.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("$who  $time".trim(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            for (l in e.lines) {
+                val (mark, color) = when (l.status) {
+                    LineStatus.OK -> "✓" to Color(0xFF2E7D32)
+                    LineStatus.UNKNOWN -> "✗" to Color(0xFFC62828)
+                    LineStatus.NOT_FOUND -> "!" to Color(0xFFEF6C00)
+                    LineStatus.CHANGE -> "✎" to MaterialTheme.colorScheme.onSurfaceVariant
+                    LineStatus.NOTE -> "i" to MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(mark, color = color, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(14.dp))
+                    Column {
+                        Text(l.text, style = MaterialTheme.typography.bodySmall)
+                        if (l.note.isNotBlank()) Text(l.note, style = MaterialTheme.typography.labelSmall, color = color)
+                    }
+                }
+            }
+        }
+    }
+}
 
 private const val EXAMPLE = """Ввод 40A.
 Кухня: 8 розеток, варочная панель, духовка, посудомойка, 3 светильника
@@ -61,55 +102,107 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
     val findings by vm.findings.collectAsStateWithLifecycle()
     val ai by vm.ai.collectAsStateWithLifecycle()
     val apiKey by vm.apiKey.collectAsStateWithLifecycle()
+    val engine = vm.engine
+    val engineStatus by engine.status.collectAsStateWithLifecycle()
+    /** Runs [action] when the engine can be used; otherwise opens the key settings (Claude) or explains (Nano). */
+    fun withAi(action: () -> Unit) {
+        when {
+            engine.needsKey && apiKey.isBlank() -> onOpenSettings()
+            !engine.needsKey && !engineStatus.ready -> vm.refreshEngine()
+            else -> action()
+        }
+    }
     var description by rememberSaveable { mutableStateOf("") }
+    val projectNow by vm.project.collectAsStateWithLifecycle()
+    val log = projectNow.descriptionLog
+    val currentText = remember(projectNow.root, projectNow.extraBoards) { Description.summary(projectNow) }
+    // a text that was applied moves into the history: the field is free for the next change
+    var seenLog by rememberSaveable { mutableStateOf(log.size) }
+    LaunchedEffect(log.size) {
+        if (log.size > seenLog && log.lastOrNull()?.source != DescSource.SCHEMA) description = ""
+        seenLog = log.size
+    }
     var question by rememberSaveable { mutableStateOf("") }
     val summary = RuleEngine.summary(findings)
     val project by vm.project.collectAsStateWithLifecycle()
     val calcs by vm.calcs.collectAsStateWithLifecycle()
-    val ctx = LocalContext.current
+    val ui = LocalPlatform.current
     var hint by rememberSaveable { mutableStateOf("") }
     var asNewBoard by rememberSaveable { mutableStateOf(false) }
-    var pendingUri by remember { mutableStateOf<Uri?>(null) }
-    fun read(uri: Uri) { if (apiKey.isBlank()) onOpenSettings() else vm.readPhoto(uri, hint, asNewBoard) }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        val u = pendingUri
-        if (ok && u != null) read(u)
-    }
-    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) read(uri) }
+    fun read(photo: Photo) = withAi { vm.readPhoto(photo, hint, asNewBoard) }
 
     LazyColumn(
         Modifier.fillMaxWidth(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // ---------------------------------------------------------- generator
+        // ---------------------------------------------------------- on-device model state (Nano app)
+        if (!engine.needsKey && !engineStatus.ready) item {
+            Card {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(engine.name, style = MaterialTheme.typography.titleMedium)
+                    Text(engineStatus.text, style = MaterialTheme.typography.bodySmall)
+                    if (engineStatus.downloading) {
+                        val pr = engineStatus.progress
+                        if (pr != null) androidx.compose.material3.LinearProgressIndicator(progress = { pr }, modifier = Modifier.fillMaxWidth())
+                        else androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (engineStatus.canDownload) Button(onClick = { vm.downloadModel() }) { Text("Скачать модель") }
+                        OutlinedButton(onClick = { vm.refreshEngine() }) { Text("Проверить снова") }
+                    }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------- description <-> schema
         item {
             Card {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Собрать схему из описания", style = MaterialTheme.typography.titleMedium)
+                    Text("Описание схемы", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Опишите помещения и приборы (русский, нидерландский или английский). ИИ подберёт линии, автоматы, " +
-                            "сечения и УЗО по AREI. Текущая схема будет заменена (можно отменить).",
+                        "Опишите помещения и приборы (русский, нидерландский или английский). Число задаёт количество в помещении " +
+                            "(«Кухня: 8 розеток»), «+2 розетки» или «ещё» добавляет, «-1 светильник» или «убрать» удаляет. " +
+                            "Помещения, которых нет в тексте, не меняются; пустая схема собирается целиком. " +
+                            "Все записи сохраняются ниже с отметками, а изменения, сделанные на схеме, попадают в историю сами.",
                         style = MaterialTheme.typography.bodySmall,
                     )
+                    if (currentText.isNotBlank()) {
+                        Text("Схема сейчас", style = MaterialTheme.typography.labelLarge)
+                        SelectionContainer {
+                            Text(currentText, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
+                        }
+                        TextButton(onClick = { description = currentText }) { Text("Править как текст") }
+                    }
                     OutlinedTextField(
-                        description, { description = it }, modifier = Modifier.fillMaxWidth(), minLines = 4,
-                        label = { Text("Описание жилья") },
+                        description, { description = it }, modifier = Modifier.fillMaxWidth(), minLines = 3,
+                        label = { Text(if (currentText.isBlank()) "Описание жилья" else "Что изменить: «Гараж: +2 розетки»") },
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AssistChip(onClick = { description = EXAMPLE }, label = { Text("Пример") })
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { vm.generateOffline(description) }, enabled = description.isNotBlank() && !ai.busy) {
-                            Text("Собрать (офлайн)")
+                            Text("Применить (офлайн)")
                         }
                         OutlinedButton(
-                            onClick = { if (apiKey.isBlank()) onOpenSettings() else vm.generateWithClaude(description) },
-                            enabled = description.isNotBlank() && !ai.busy,
-                        ) { Text("Собрать с Claude") }
+                            onClick = { withAi { vm.generateWithAi(description) } },
+                            enabled = description.isNotBlank() && !ai.busy && (engine.needsKey || engineStatus.ready),
+                        ) { Text("С ${engine.name}") }
                     }
                 }
             }
+        }
+
+        // ---------------------------------------------------------- description history
+        if (log.isNotEmpty()) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("История описания", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { vm.clearDescriptionLog() }) { Text("Очистить") }
+                }
+            }
+            items(log.asReversed().take(40)) { e -> DescriptionEntryCard(e) }
         }
 
         // ---------------------------------------------------------- photo
@@ -118,7 +211,7 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Схема щита по фото", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Сфотографируйте открытый щит (маркировку автоматов и УЗО) или бумажную схему. Claude распознает аппараты, " +
+                        "Сфотографируйте открытый щит (маркировку автоматов и УЗО) или бумажную схему. ${engine.name} распознает аппараты, " +
                             "номиналы и кабели, соберёт дерево блоков и запустит проверку с расчётом. Личные данные со штампа не переносятся.",
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -128,12 +221,12 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
                         Text("Добавить как ещё один щит проекта (иначе заменить основной)", style = MaterialTheme.typography.bodySmall)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = {
-                            val u = Photos.newCaptureUri(ctx); pendingUri = u; camera.launch(u)
-                        }, enabled = !ai.busy) { Icon(Icons.Default.PhotoCamera, null); Text(" Камера") }
-                        OutlinedButton(onClick = {
-                            gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        }, enabled = !ai.busy) { Icon(Icons.Default.PhotoLibrary, null); Text(" Галерея") }
+                        ui.takePhoto?.let { take ->
+                            Button(onClick = { take(::read) }, enabled = !ai.busy) { Icon(Icons.Default.PhotoCamera, null); Text(" Камера") }
+                        }
+                        OutlinedButton(onClick = { ui.pickPhoto(::read) }, enabled = !ai.busy) {
+                            Icon(Icons.Default.PhotoLibrary, null); Text(if (ui.takePhoto == null) " Открыть фото" else " Галерея")
+                        }
                     }
                 }
             }
@@ -185,8 +278,10 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Расчёт линий", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Ib — расчётный ток, In — автомат, Iz — допустимый ток кабеля, ΔU — падение напряжения от ввода " +
-                            "(лимит 3 % свет / 5 % прочее), Ik — минимальный ток КЗ в конце линии (Zнет = ${project.networkImpedanceOhm} Ом).",
+                        "Ib — расчётный ток, In — автомат, Iz — допустимый ток кабеля (Iz' — с поправками на прокладку), ΔU — падение напряжения от ввода " +
+                            "(лимит ${fmtNum(project.checks.dropLimitLightPct)} % свет / ${fmtNum(project.checks.dropLimitOtherPct)} % прочее, профиль ${project.checks.name}), " +
+                            "Ik — минимальный ток КЗ в конце линии (Zнет = ${project.networkImpedanceOhm} Ом), Ik,max — максимальный ток КЗ у автомата " +
+                            "(ввод ${fmtNum(project.effectiveIkMaxKa)} кА${if (project.ikMaxKa == null) ", принято" else ""}) против его Icn.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                     if (calcs.isEmpty()) Text("Нет линий.")
@@ -214,21 +309,53 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
             }
         }
 
+        // ---------------------------------------------------------- boards and materials
+        item {
+            val sizes = remember(project) { BoardSize.of(project) }
+            val bom = remember(project) { Bom.of(project) }
+            Card {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Щиты и материалы", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Модули DIN по 17,5 мм: автомат 1P+N = 1, УЗО 2P = 2, 3P/4P = 4. Резерв — по профилю проверки (${project.checks.spareModulesPct} %).",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    sizes.forEach { r ->
+                        Text(
+                            "${r.title}: ${r.modules} мод., с резервом ${r.withReserve} → " + r.rows.entries.joinToString(" или ") { (w, n) -> "$n ряд(а) по $w" },
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    HorizontalDividerCompat()
+                    bom.groupBy { it.group }.forEach { (g, lines) ->
+                        Text(g.ru, style = MaterialTheme.typography.labelLarge)
+                        lines.forEach { l -> Text("${l.qtyText} ${l.unit} — ${l.description}", style = MaterialTheme.typography.bodySmall) }
+                    }
+                    OutlinedButton(onClick = {
+                        runCatching { ui.bomCsv(project) }
+                    }) { Text("Перечень материалов (CSV)") }
+                }
+            }
+        }
+
         // ---------------------------------------------------------- Claude review
         item {
             Card {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Спросить Claude о схеме", style = MaterialTheme.typography.titleMedium)
+                    Text("Спросить ${engine.name} о схеме", style = MaterialTheme.typography.titleMedium)
                     OutlinedTextField(
                         question, { question = it }, modifier = Modifier.fillMaxWidth(),
                         label = { Text("Вопрос (необязательно)") },
                     )
                     OutlinedButton(
-                        onClick = { if (apiKey.isBlank()) onOpenSettings() else vm.reviewWithClaude(question) },
-                        enabled = !ai.busy,
+                        onClick = { withAi { vm.reviewWithAi(question) } },
+                        enabled = !ai.busy && (engine.needsKey || engineStatus.ready),
                     ) { Text("Анализ схемы") }
                 }
             }
         }
     }
 }
+
+@Composable
+private fun HorizontalDividerCompat() = androidx.compose.material3.HorizontalDivider()
