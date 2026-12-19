@@ -1,11 +1,10 @@
 name: Release APK
 
-# Builds the Android app and attaches the APK to a GitHub Release.
-# - publish a release (tag like v0.2.0) on GitHub -> the APK is built and attached to it;
-# - or run it by hand (Actions -> Release APK -> Run workflow) with a version: the release is created.
+# Builds the Android app and publishes it as a GitHub Release:
+# Actions -> Release APK -> Run workflow, enter a new version (e.g. 0.9.7).
+# Releases in this repository are immutable once published, so the release is created as a
+# draft, the APK is attached, and only then is it published. Use a version that has no release yet.
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       version:
@@ -31,11 +30,7 @@ jobs:
       - name: Version
         id: v
         run: |
-          if [ "${{ github.event_name }}" = "release" ]; then
-            TAG="${{ github.event.release.tag_name }}"
-          else
-            V="${{ inputs.version }}"; V="${V#[vV]}"; TAG="v$V"   # "V0.2.0", "v0.2.0" and "0.2.0" all give v0.2.0
-          fi
+          V="${{ inputs.version }}"; V="${V#[vV]}"; TAG="v$V"   # "V0.2.0", "v0.2.0" and "0.2.0" all give v0.2.0
           NAME="${TAG#[vV]}"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
@@ -52,8 +47,11 @@ jobs:
         run: |
           APK="SimpleElektroCAD-${{ steps.v.outputs.name }}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$APK"
-          if ! gh release view "${{ steps.v.outputs.tag }}" >/dev/null 2>&1; then
-            gh release create "${{ steps.v.outputs.tag }}" --target "${{ github.sha }}" \
-              --title "Simple ElektroCAD ${{ steps.v.outputs.name }}" --notes "Android APK (Android 8.0+)."
+          if gh release view "${{ steps.v.outputs.tag }}" >/dev/null 2>&1; then
+            echo "::error::Release ${{ steps.v.outputs.tag }} already exists. Published releases here are immutable, so no APK can be added to it. Run again with a new version, or delete that release and its tag first."
+            exit 1
           fi
-          gh release upload "${{ steps.v.outputs.tag }}" "$APK" --clobber
+          # draft first: assets can only be added before publishing
+          gh release create "${{ steps.v.outputs.tag }}" "$APK" --draft --target "${{ github.sha }}" \
+            --title "Simple ElektroCAD ${{ steps.v.outputs.name }}" --notes "Android APK (Android 8.0+)."
+          gh release edit "${{ steps.v.outputs.tag }}" --draft=false
