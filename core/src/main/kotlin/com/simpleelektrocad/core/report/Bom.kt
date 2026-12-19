@@ -46,7 +46,7 @@ object Bom {
         BlockType.TELERUPTOR -> Group.STURING to "Teleruptor"
         BlockType.MODULAIR -> Group.STURING to "Modulair toestel ${b.label.ifBlank { "" }}".trim() + (b.modules?.let { " ($it mod.)" } ?: " (breedte onbekend)")
         BlockType.TRANSFORMATOR -> Group.STURING to "Beltransformator"
-        BlockType.STOPCONTACT -> Group.PUNTEN to "Stopcontact met aarding"
+        BlockType.STOPCONTACT -> Group.PUNTEN to "Stopcontact met aarding" + when (b.outlets) { 1 -> ""; 2 -> ", dubbel"; 3 -> ", drievoudig"; else -> ", ${b.outlets}-voudig" }
         BlockType.LICHTPUNT -> Group.PUNTEN to "Lichtpunt"
         else -> if (b.type.category == Category.CONSUMER) Group.TOESTELLEN to "Aansluitpunt ${b.type.nl.lowercase()}" else null
     }

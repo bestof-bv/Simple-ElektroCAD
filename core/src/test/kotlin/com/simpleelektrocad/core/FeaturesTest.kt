@@ -235,24 +235,100 @@ class PlanTest {
     }
 
     @Test
-    fun socketsOfOneRoomJoinOneBlock() {
+    fun everyTapIsANewPointAgainstTheWall() {
         var (p, _) = base()
         val lvl = p.plan.levels.single().id
         p = Plans.addRoom(p, lvl, "Keuken", 4.0, 3.5).first
         val socketCircuit = p.root.circuits()[1].id
         p = Plans.place(p, lvl, socketCircuit, BlockType.STOPCONTACT, 1.0, 1.0).first
-        p = Plans.place(p, lvl, socketCircuit, BlockType.STOPCONTACT, 3.0, 1.0).first
-        val sockets = p.root.find(socketCircuit)!!.children
-        assertEquals(1, sockets.size)
-        assertEquals(2, sockets[0].count)
-        assertEquals("Keuken", sockets[0].room)
-        assertEquals(2, Plans.placedCount(p, sockets[0].id))
-        // removing one item lowers the count; removing the last removes the block
+        p = Plans.place(p, lvl, socketCircuit, BlockType.STOPCONTACT, 3.0, 0.8).first
+        // each tap adds a point of its own
+        val placed = p.plan.levels.single().items.map { it.blockId }
+        assertEquals(2, placed.distinct().size)
+        assertTrue(placed.all { id -> p.root.find(id)!!.count == 1 && p.root.find(id)!!.room == "Keuken" })
+        // both stuck to the nearest (top) wall
+        assertTrue(p.plan.levels.single().items.all { it.y < 0.1 }, p.plan.levels.single().items.toString())
+        // a free one stays where it was put
+        p = Plans.place(p, lvl, socketCircuit, BlockType.STOPCONTACT, 2.0, 2.0, free = true).first
+        val freeItem = p.plan.levels.single().items.last()
+        assertTrue(freeItem.free); assertEquals(2.0, freeItem.x, 1e-9); assertEquals(2.0, freeItem.y, 1e-9)
+        // back on the wall when free is switched off
+        p = Plans.setFree(p, lvl, freeItem.id, false)
+        val i = p.plan.levels.single().items.last()
+        assertTrue(i.x < 0.1 || i.y < 0.1 || i.x > 3.9 || i.y > 3.4, i.toString())
+        // removing the item removes its block
         val items = p.plan.levels.single().items
         p = Plans.removeItem(p, lvl, items[0].id)
-        assertEquals(1, p.root.find(socketCircuit)!!.children.single().count)
-        p = Plans.removeItem(p, lvl, items[1].id)
-        assertTrue(p.root.find(socketCircuit)!!.children.isEmpty())
+        assertNull(p.root.find(items[0].blockId))
+    }
+
+    @Test
+    fun multipleSocketIsOnePoint() {
+        var (p, _) = base()
+        val lvl = p.plan.levels.single().id
+        p = Plans.addRoom(p, lvl, "Living", 5.0, 4.0).first
+        val socketCircuit = p.root.circuits()[1].id
+        // the circuit has a block of 2 sockets from the schema: place them from the schema
+        p = p.mapRoots { it.update(socketCircuit) { c -> c.copy(children = listOf(item(BlockType.STOPCONTACT, 2, "Living"))) } }
+        val existing = Plans.unplaced(p, socketCircuit).single { it.type == BlockType.STOPCONTACT }
+        p = Plans.placeExisting(p, lvl, existing.id, 1.0, 0.5).first
+        p = Plans.placeExisting(p, lvl, existing.id, 4.0, 0.5).first
+        assertNull(Plans.placeExisting(p, lvl, existing.id, 2.0, 0.5).second)
+        assertTrue(Plans.unplaced(p, socketCircuit).none { it.id == existing.id })
+        // a double socket in the second point splits it off into a block of its own
+        val second = p.plan.levels.single().items[1]
+        p = Plans.setOutlets(p, lvl, second.id, 2)
+        val moved = p.plan.levels.single().items[1]
+        val own = p.root.find(moved.blockId)!!
+        assertEquals(2, own.outlets); assertEquals(1, own.count)
+        assertEquals(1, p.root.find(existing.id)!!.count)
+        assertTrue(Bom.of(p).any { it.description.contains("dubbel") })
+        val sheet = PlanLayout().sheet(p, p.plan.levels.single(), null).first
+        assertTrue(sheet.shapes.any { it is com.simpleelektrocad.core.render.Shape.Text && it.text.startsWith("2× / 3×") })
+    }
+
+    @Test
+    fun roomsDoorsAndFurnitureAreDragged() {
+        var (p, _) = base()
+        val lvl = p.plan.levels.single().id
+        p = Plans.addRoom(p, lvl, "Keuken", 4.0, 3.0).first
+        p = Plans.addRoom(p, lvl, "Living", 5.0, 3.0).first
+        val (k, l) = p.plan.levels.single().rooms
+        p = Plans.updateRoom(p, lvl, k.copy(openings = listOf(PlanOpening(kind = OpeningKind.DOOR, side = WallSide.S, offset = 1.0, width = 0.9))))
+        val socketCircuit = p.root.circuits()[1].id
+        p = Plans.place(p, lvl, socketCircuit, BlockType.STOPCONTACT, 2.0, 2.9).first
+        // resize the kitchen to the right: sticks to the living's left wall is not possible (it is there), so 4,5
+        p = Plans.dragRoom(p, lvl, k.id, setOf(WallSide.S), 0.0, 0.52)
+        val k2 = p.plan.levels.single().rooms.first { it.id == k.id }
+        assertEquals(3.5, k2.h, 1e-9)
+        // the socket stays against the bottom wall
+        assertEquals(3.5, p.plan.levels.single().items.single().y, 0.1)
+        // moving the living room down: it sticks to the kitchen's bottom
+        p = Plans.dragRoom(p, lvl, l.id, WallSide.entries.toSet(), 0.0, 0.45)
+        assertEquals(0.5, p.plan.levels.single().rooms.first { it.id == l.id }.y, 1e-9)
+        // the door slides and widens
+        val door = p.plan.levels.single().rooms.first { it.id == k.id }.openings.single()
+        p = Plans.dragOpening(p, lvl, k.id, door.id, com.simpleelektrocad.core.model.PlanTarget.Part.BODY, 0.52)
+        p = Plans.dragOpening(p, lvl, k.id, door.id, com.simpleelektrocad.core.model.PlanTarget.Part.END, 0.1)
+        val d2 = p.plan.levels.single().rooms.first { it.id == k.id }.openings.single()
+        assertEquals(1.5, d2.offset, 1e-9); assertEquals(1.0, d2.width, 1e-9)
+        // hit test: the door in the wall, the room only when selected
+        val lv = p.plan.levels.single()
+        assertTrue(Plans.hit(p, lv, 1.7, 3.5, 0.1, null) is com.simpleelektrocad.core.model.PlanTarget.Opening)
+        assertNull(Plans.hit(p, lv, 1.0, 1.5, 0.1, null))
+        assertEquals(com.simpleelektrocad.core.model.PlanTarget.Room(k.id, WallSide.entries.toSet()), Plans.hit(p, lv, 1.0, 1.5, 0.1, k.id))
+        // furniture: added, moved, resized, turned, drawn dashed
+        val (p2, bed) = Plans.addObject(p, lvl, com.simpleelektrocad.core.model.ObjectPreset.BED, 2.0, 1.5)
+        p = p2
+        assertTrue(Plans.hit(p, p.plan.levels.single(), 2.0, 1.5, 0.1, null) is com.simpleelektrocad.core.model.PlanTarget.Obj)
+        p = Plans.dragObject(p, lvl, bed!!.id, WallSide.entries.toSet(), 1.0, 0.0)
+        p = Plans.dragObject(p, lvl, bed.id, setOf(WallSide.E), 0.2, 0.0)
+        p = Plans.rotateObject(p, lvl, bed.id)
+        val o = p.plan.levels.single().objects.single()
+        assertEquals(2.0, o.w, 1e-9); assertEquals(1.8, o.h, 1e-9)
+        val drawing = PlanLayout().sheet(p, p.plan.levels.single(), PlanLayout.OBJECT_PREFIX + o.id).first
+        assertTrue(drawing.hitBoxes.any { it.blockId == PlanLayout.OBJECT_PREFIX + o.id })
+        assertEquals(p.plan, ProjectJson.decode(ProjectJson.encode(p)).plan)
     }
 
     @Test
@@ -273,7 +349,7 @@ class PlanTest {
         val last = kruis.children.single()
         assertEquals(BlockType.WISSELSCHAKELAAR, last.type)
         // the lights moved to the last switch of the chain
-        assertEquals(2, last.children.single { it.type == BlockType.LICHTPUNT }.count)
+        assertEquals(2, last.children.count { it.type == BlockType.LICHTPUNT })
         assertTrue(first.children.none { it.type == BlockType.LICHTPUNT })
         val f = RuleEngine.check(p).map { it.ruleId }
         assertTrue("TWO_WAY_PAIR" !in f && "INTERMEDIATE_SWITCH" !in f && "STRUCT_CHILD" !in f, f.toString())
@@ -333,7 +409,7 @@ class PlanTest {
         val (drawing, sheet) = PlanLayout().sheet(p, p.plan.levels.single(), null)
         assertTrue(drawing.hitBoxes.any { it.blockId.startsWith(PlanLayout.ITEM_PREFIX) })
         assertTrue(drawing.hitBoxes.any { it.blockId.startsWith(PlanLayout.ROOM_PREFIX) })
-        assertEquals(50, sheet.ratio)
+        assertEquals(25, sheet.ratio)
         val (mx, my) = sheet.toMetres(sheet.toSheet(2.0, 1.5).first, sheet.toSheet(2.0, 1.5).second)
         assertEquals(2.0, mx, 1e-3); assertEquals(1.5, my, 1e-3)
         val pages = EplanLayout().layout(p)

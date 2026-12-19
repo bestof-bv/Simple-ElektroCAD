@@ -439,7 +439,7 @@ class EplanLayout {
         else symWidth(b) + b.children.sumOf { chainWidth(it).toDouble() + 6 }.toFloat()
 
     private fun symWidth(b: Block): Float = when (b.type) {
-        BlockType.STOPCONTACT -> 30f
+        BlockType.STOPCONTACT -> 30f + 6f * (PlanLayout.outletsOf(b) - 1)
         BlockType.LICHTPUNT -> 26f
         BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR -> 26f
         BlockType.TELERUPTOR -> 36f
@@ -466,8 +466,10 @@ class EplanLayout {
             BlockType.STOPCONTACT -> {
                 page.shapes += Line(x, y, x + 10f, y)
                 page.shapes += Line(x + 10f, y - 8f, x + 10f, y + 8f) // earth
-                page.shapes += Polyline((0..16).map { i -> val a = PI / 2 + PI * i / 16; (x + 20f + 8f * cos(a)).toFloat() to (y + 8f * sin(a)).toFloat() })
-                if (b.count > 1) page.shapes += Text(x + 22f, y + 12f, "${b.count}", 7f, bold = true, color = col)
+                // a double or triple socket (one point): one half circle per socket
+                val n = PlanLayout.outletsOf(b)
+                for (k in 0 until n) page.shapes += Polyline((0..16).map { i -> val a = PI / 2 + PI * i / 16; (x + 20f + 6f * k + 8f * cos(a)).toFloat() to (y + 8f * sin(a)).toFloat() })
+                if (b.count > 1) page.shapes += Text(x + 22f + 6f * (n - 1), y + 12f, "${b.count}", 7f, bold = true, color = col)
             }
             BlockType.LICHTPUNT -> {
                 page.shapes += Line(x, y, x + 6f, y)

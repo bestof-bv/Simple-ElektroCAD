@@ -29,7 +29,7 @@ import kotlin.math.sin
  * doors with their swing and windows, dimension chains, every placed device with its installation-plan
  * symbol (IEC 60617-11) against its wall and its reference in the eendraadschema ("A.3"), and on the right
  * an overview of the points per circuit, the legend and remarks. The scale is the largest of the usual ones
- * (1:50 … 1:500) at which the level fits.
+ * (1:25 … 1:500) at which the level fits.
  */
 class PlanLayout {
     /** Result: the shapes of the drawing area and how plan metres map to sheet points. */
@@ -49,9 +49,9 @@ class PlanLayout {
 
     companion object {
         /** Usual drawing scales, most detailed first. */
-        val ratios = listOf(50, 75, 100, 150, 200, 250, 300, 500)
+        val ratios = listOf(25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 500)
         private const val PT_PER_M_AT_1_1 = 72f / 0.0254f
-        private const val PANEL_W = 300f
+        private const val PANEL_W = 280f
         /** Room around the plan for the dimension chains. */
         private const val DIM = 40f
         /** Stroke of outer and inner walls, in sheet points. */
@@ -60,6 +60,20 @@ class PlanLayout {
 
         const val ROOM_PREFIX = "room:"
         const val ITEM_PREFIX = "item:"
+        const val OBJECT_PREFIX = "obj:"
+
+        /** A dashed line: dashes of [dash] points with gaps of [gap]. */
+        fun dashed(x1: Float, y1: Float, x2: Float, y2: Float, out: MutableList<Shape>, width: Float = 0.8f, dash: Float = 4f, gap: Float = 2.5f) {
+            val len = kotlin.math.hypot(x2 - x1, y2 - y1)
+            if (len < 0.01f) return
+            val ux = (x2 - x1) / len; val uy = (y2 - y1) / len
+            var t = 0f
+            while (t < len) {
+                val e = minOf(len, t + dash)
+                out += Line(x1 + ux * t, y1 + uy * t, x1 + ux * e, y1 + uy * e, width)
+                t = e + gap
+            }
+        }
 
         /** Devices drawn against the nearest wall of their room. */
         private val wallMounted = setOf(
@@ -111,6 +125,15 @@ class PlanLayout {
                     out += Text(x, y + 3f, type.short, 7f, bold = true, anchor = Anchor.MIDDLE, color = color)
                 }
             }
+        }
+
+        /** Sockets in one point: 2 or 3 for a double or triple socket. */
+        fun outletsOf(b: Block): Int = if (b.type == BlockType.STOPCONTACT) b.outlets.coerceIn(1, 4) else 1
+
+        /** [symbol], with [n] sockets side by side for a multiple socket (one point). */
+        fun multiSymbol(type: BlockType, n: Int, x: Float, y: Float, out: MutableList<Shape>) {
+            if (type != BlockType.STOPCONTACT || n <= 1) { symbol(type, x, y, out); return }
+            for (i in 0 until n) symbol(type, x + (i - (n - 1) / 2f) * 14f, y, out)
         }
 
         /** Distribution board: a hatched rectangle along a wall. */
@@ -182,8 +205,8 @@ class PlanLayout {
         val planB = aB - 26f - DIM
 
         // extents of rooms and items
-        val xs = level.rooms.flatMap { listOf(it.x, it.x + it.w) } + level.items.map { it.x }
-        val ys = level.rooms.flatMap { listOf(it.y, it.y + it.h) } + level.items.map { it.y }
+        val xs = level.rooms.flatMap { listOf(it.x, it.x + it.w) } + level.items.map { it.x } + level.objects.flatMap { listOf(it.x, it.x + it.w) }
+        val ys = level.rooms.flatMap { listOf(it.y, it.y + it.h) } + level.items.map { it.y } + level.objects.flatMap { listOf(it.y, it.y + it.h) }
         val minX = xs.minOrNull() ?: 0.0; val minY = ys.minOrNull() ?: 0.0
         val bw = maxOf(4.0, (xs.maxOrNull() ?: 10.0) - minX) + 0.4
         val bh = maxOf(3.0, (ys.maxOrNull() ?: 6.0) - minY) + 0.4
@@ -203,8 +226,32 @@ class PlanLayout {
         for (r in level.rooms) {
             if (selected == ROOM_PREFIX + r.id) {
                 shapes += Rect(sx(r.x) + 4f, sy(r.y) + 4f, (r.w * scale).toFloat() - 8f, (r.h * scale).toFloat() - 8f, 1.6f, Color.ACCENT)
+                // grips: drag a corner or an edge to resize, the inside to move
+                for (gx in listOf(r.x, r.x + r.w / 2, r.x + r.w)) for (gy in listOf(r.y, r.y + r.h / 2, r.y + r.h)) {
+                    if (gx == r.x + r.w / 2 && gy == r.y + r.h / 2) continue
+                    shapes += Rect(sx(gx) - 4f, sy(gy) - 4f, 8f, 8f, 1.4f, Color.ACCENT)
+                }
             }
             if (roomHits) hits += HitBox(ROOM_PREFIX + r.id, sx(r.x), sy(r.y), (r.w * scale).toFloat(), (r.h * scale).toFloat())
+        }
+        // furniture and other free objects: dashed, with their name
+        for (o in level.objects) {
+            val l = sx(o.x); val t = sy(o.y); val w = (o.w * scale).toFloat(); val h = (o.h * scale).toFloat()
+            if (o.round) {
+                val pts = (0..48).map { i -> val a = 2 * PI * i / 48; (l + w / 2 + w / 2 * cos(a)).toFloat() to (t + h / 2 + h / 2 * sin(a)).toFloat() }
+                for (i in 0 until 48 step 2) shapes += Line(pts[i].first, pts[i].second, pts[i + 1].first, pts[i + 1].second, 0.8f)
+            } else {
+                dashed(l, t, l + w, t, shapes); dashed(l + w, t, l + w, t + h, shapes)
+                dashed(l + w, t + h, l, t + h, shapes); dashed(l, t + h, l, t, shapes)
+            }
+            if (selected == OBJECT_PREFIX + o.id) {
+                shapes += Rect(l - 2f, t - 2f, w + 4f, h + 4f, 1.4f, Color.ACCENT)
+                for (gx in listOf(l, l + w / 2, l + w)) for (gy in listOf(t, t + h / 2, t + h)) {
+                    if (gx == l + w / 2 && gy == t + h / 2) continue
+                    shapes += Rect(gx - 3.5f, gy - 3.5f, 7f, 7f, 1.2f, Color.ACCENT)
+                }
+            }
+            if (roomHits) hits += HitBox(OBJECT_PREFIX + o.id, l, t, w, h)
         }
         if (level.rooms.isEmpty()) {
             shapes += Text((planL + planR) / 2, (planT + planB) / 2, "Nog geen kamers — voeg kamers toe", 11f, anchor = Anchor.MIDDLE, color = Color.MUTED)
@@ -226,17 +273,38 @@ class PlanLayout {
             val block = project.findBlock(item.blockId) ?: return@mapNotNull null
             place(level, item, block, scale, ::sx, ::sy)
         }
-        for (pl in placed) boxes += floatArrayOf(pl.x - 9f, pl.y - 9f, 18f, 18f)
+        for (pl in placed) {
+            boxes += floatArrayOf(pl.x - 9f, pl.y - 9f, 18f, 18f)
+            val extra = (outletsOf(pl.block) - 1) * 7f
+            if (extra > 0f) boxes += if (pl.nx != 0f) floatArrayOf(pl.x - 9f, pl.y - 9f - extra, 18f, 18f + 2 * extra)
+            else floatArrayOf(pl.x - 9f - extra, pl.y - 9f, 18f + 2 * extra, 18f)
+        }
         for (pl in placed) {
             val type = pl.block.type
             val sym = mutableListOf<Shape>()
             if (Plans.isBoard(pl.block)) boardSymbol(pl.x, pl.y, pl.ny != 0f || !pl.onWall, sym)
-            else symbol(type, pl.x, pl.y, sym)
+            else multiSymbol(type, pl.block.outlets, pl.x, pl.y, sym)
             shapes += if (type in wallMounted) sym.map { it.turn(pl.quarter, pl.x, pl.y) } else sym
             val sel = selected != null && (selected == pl.item.blockId || selected == ITEM_PREFIX + pl.item.id)
-            if (sel) shapes += Rect(pl.x - 13f, pl.y - 13f, 26f, 26f, 1.6f, Color.ACCENT)
-            hits += HitBox(itemHitId(pl.item), pl.x - 13f, pl.y - 13f, 26f, 26f)
+            val half = 13f + (outletsOf(pl.block) - 1) * 7f
+            // a multiple socket runs along its wall
+            val (hw, hh) = if (pl.nx != 0f) 13f to half else half to 13f
+            if (sel) shapes += Rect(pl.x - hw, pl.y - hh, 2 * hw, 2 * hh, 1.6f, Color.ACCENT)
+            hits += HitBox(itemHitId(pl.item), pl.x - hw, pl.y - hh, 2 * hw, 2 * hh)
         }
+
+        // names of the objects where no symbol is: in the middle, else near an end
+        for (o in level.objects) {
+            val l = sx(o.x); val t = sy(o.y); val w = (o.w * scale).toFloat(); val h = (o.h * scale).toFloat()
+            val size = minOf(7f, (w - 4f) / maxOf(1, o.name.length) / 0.55f, h * 0.6f)
+            if (size < 4f) continue
+            val tw = o.name.length * size * 0.55f; val th = size + 2f
+            val spots = listOf(t + h / 2, t + th / 2 + 2f, t + h - th / 2 - 2f)
+            val best = spots.minBy { cy -> cost(l + w / 2 - tw / 2, cy - th / 2, tw, th, boxes, null) }
+            if (cost(l + w / 2 - tw / 2, best - th / 2, tw, th, boxes, null) > 0f) continue
+            shapes += Text(l + w / 2, best + size * 0.35f, o.name, size, anchor = Anchor.MIDDLE, color = Color.MUTED)
+        }
+        for (o in level.objects) boxes += floatArrayOf(sx(o.x), sy(o.y), (o.w * scale).toFloat(), (o.h * scale).toFloat())
 
         // room names in the free middle of each room, with the floor area
         for (r in level.rooms) {
@@ -485,7 +553,7 @@ class PlanLayout {
     private fun place(level: PlanLevel, item: PlanItem, block: Block, scale: Float, sx: (Double) -> Float, sy: (Double) -> Float): Placed {
         val free = Placed(item, block, sx(item.x), sy(item.y), 0, 0f, 0f, false)
         val board = Plans.isBoard(block)
-        if (block.type !in wallMounted && !board) return free
+        if (item.free || (block.type !in wallMounted && !board)) return free
         val room = Plans.roomAt(level, item.x, item.y) ?: return free
         // nearest wall that has no door or window where the device would sit
         fun inOpening(side: WallSide): Boolean {
@@ -641,6 +709,11 @@ class PlanLayout {
             out += Line(l + 10f, y - 2f, l + 34f, y - 2f, 0.8f); out += Line(l + 10f, y + 2f, l + 34f, y + 2f, 0.8f)
             out += Line(l + 10f, y, l + 34f, y, 0.8f)
             out += Text(l + 46f, y + 3f, "Raam", 8f)
+            y += 22f
+        }
+        if (placed.any { outletsOf(it.block) > 1 } && y < b - remarksH - 30f) {
+            multiSymbol(BlockType.STOPCONTACT, 2, l + 22f, y, out)
+            out += Text(l + 46f, y + 3f, "2× / 3× = meervoudig (= 1 punt)", 8f)
             y += 22f
         }
         out += Text(l + 10f, y + 3f, "A.3", 8f, bold = true, color = Color.ACCENT)

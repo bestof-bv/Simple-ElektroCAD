@@ -101,6 +101,18 @@ object Examples {
                 p.root.walk().firstOrNull { it.type == BlockType.WASMACHINE }?.let { PlanItem(blockId = it.id, x = 14.5, y = 0.6) },
             ))
         }))
+        // a double socket next to the TV and one above the kitchen worktop (each one point)
+        fun double(x: Double, y: Double) {
+            val i = p.plan.levels.single().items.minBy { (it.x - x) * (it.x - x) + (it.y - y) * (it.y - y) }
+            p = Plans.setOutlets(p, lvl, i.id, 2)
+        }
+        double(7.0, 0.0); double(1.6, 0.0)
+        // furniture, drawn dashed
+        fun obj(preset: ObjectPreset, cx: Double, cy: Double) { p = Plans.addObject(p, lvl, preset, cx, cy).first }
+        obj(ObjectPreset.KITCHEN, 2.0, 0.3); obj(ObjectPreset.TABLE, 2.0, 2.0)
+        obj(ObjectPreset.SOFA, 7.0, 3.9); obj(ObjectPreset.TV, 7.0, 0.25); obj(ObjectPreset.ROUND_TABLE, 5.2, 2.0)
+        obj(ObjectPreset.BED, 2.0, 5.95); obj(ObjectPreset.WARDROBE, 3.2, 3.85)
+        obj(ObjectPreset.BATH, 13.3, 0.4); obj(ObjectPreset.SINK, 14.5, 2.2)
         return p
     }
 

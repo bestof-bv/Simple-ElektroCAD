@@ -2,7 +2,11 @@ package com.simpleelektrocad.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +26,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -40,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +56,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import com.simpleelektrocad.app.LocalPlatform
 import androidx.compose.ui.unit.IntSize
@@ -61,6 +68,9 @@ import com.simpleelektrocad.core.model.Block
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.Boards
 import com.simpleelektrocad.core.model.Numbering
+import com.simpleelektrocad.core.model.ObjectPreset
+import com.simpleelektrocad.core.model.PlanObject
+import com.simpleelektrocad.core.model.PlanTarget
 import com.simpleelektrocad.core.model.Plans
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.model.feedsBoard
@@ -83,7 +93,7 @@ private fun circuitChoices(p: Project): List<CircuitChoice> = Boards.all(p).flat
 private fun Block.rooms(): List<String> = (listOf(room) + children.map { it.room }).filter { it.isNotBlank() }.distinct()
 private fun Block.consumersSummary(): String = children.joinToString(", ") { it.type.nl.lowercase() }
 
-private enum class Mode { SELECT, PLACE, MOVE }
+private enum class Mode { SELECT, PLACE, OBJECT }
 
 /**
  * Floor plan (situatieschema): levels with rooms; devices are put on the plan for a chosen circuit
@@ -105,6 +115,12 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
     var addingRoom by remember { mutableStateOf(false) }
     var renamingLevel by remember { mutableStateOf(false) }
     var addingLevel by remember { mutableStateOf(false) }
+    /** Place a device of the schema that is not yet on the plan (else: a new point). */
+    var fromSchema by rememberSaveable { mutableStateOf(false) }
+    var existingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var free by rememberSaveable { mutableStateOf(false) }
+    var preset by rememberSaveable { mutableStateOf(ObjectPreset.BED) }
+    var editingObject by remember { mutableStateOf(false) }
 
     if (level == null) {
         Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -138,6 +154,16 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
         ?.let { id -> level.items.firstOrNull { it.id == id } }
     val selRoom = selected?.takeIf { it.startsWith(PlanLayout.ROOM_PREFIX) }?.removePrefix(PlanLayout.ROOM_PREFIX)
         ?.let { id -> level.rooms.firstOrNull { it.id == id } }
+    val selObject = selected?.takeIf { it.startsWith(PlanLayout.OBJECT_PREFIX) }?.removePrefix(PlanLayout.OBJECT_PREFIX)
+        ?.let { id -> level.objects.firstOrNull { it.id == id } }
+    val unplaced = remember(project, circuit) { circuit?.let { Plans.unplaced(project, it.id) } ?: emptyList() }
+    val existing = unplaced.firstOrNull { it.id == existingId } ?: unplaced.firstOrNull()
+
+    val currentSheet = rememberUpdatedState(sheet)
+    val currentDrawing = rememberUpdatedState(drawing)
+    val currentLevel = rememberUpdatedState(level)
+    val currentProject = rememberUpdatedState(project)
+    val currentSelected = rememberUpdatedState(selected)
 
     fun onTap(px: Float, py: Float) {
         val (x, y) = sheet.toMetres(px, py)
@@ -145,12 +171,16 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
             Mode.PLACE -> {
                 val c = circuit ?: run { ui.toast("Сначала добавьте линию (automaat) в схему"); return }
                 if (x < -0.5 || y < -0.5) return
-                if (!vm.placeItem(level.id, c.id, type, x, y)) {
+                if (fromSchema) {
+                    val b = existing ?: run { ui.toast("Все аппараты этой линии уже на плане"); return }
+                    vm.placeExisting(level.id, b.id, x, y, free)
+                } else if (!vm.placeItem(level.id, c.id, type, x, y, free)) {
                     ui.toast("Перекрёстный выключатель ставится после проходного в той же линии", long = true)
                 }
             }
-            Mode.MOVE -> {
-                selItem?.let { vm.moveItem(level.id, it.id, x, y) }
+            Mode.OBJECT -> {
+                if (x < -0.5 || y < -0.5) return
+                vm.addObject(level.id, preset, x, y, preset.nl)?.let { selected = PlanLayout.OBJECT_PREFIX + it }
                 mode = Mode.SELECT
             }
             Mode.SELECT -> selected = drawing.hit(px, py)
@@ -167,7 +197,39 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                         offset = (offset - centroid) * (newScale / scale) + centroid + pan
                         scale = newScale
                 }
-                .pointerInput(drawing, mode, circuit, type) {
+                .pointerInput(level.id) {
+                    // drag a device, a door or window (ends resize it), furniture, or the selected room (edges resize)
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val sh = currentSheet.value
+                        val lv = currentLevel.value
+                        val k = scale * sh.scale
+                        val (mx, my) = sh.toMetres((down.position.x - offset.x) / scale, (down.position.y - offset.y) / scale)
+                        val sel = currentSelected.value
+                        // a device where its symbol is drawn (against the wall), else what the model finds there
+                        val onSymbol = currentDrawing.value.hit((down.position.x - offset.x) / scale, (down.position.y - offset.y) / scale)
+                        val target = onSymbol?.takeIf { it.startsWith(PlanLayout.ITEM_PREFIX) }?.let { PlanTarget.Item(it.removePrefix(PlanLayout.ITEM_PREFIX)) } ?: Plans.hit(
+                            currentProject.value, lv, mx, my, tol = 18.0 / k,
+                            selectedRoom = sel?.takeIf { it.startsWith(PlanLayout.ROOM_PREFIX) }?.removePrefix(PlanLayout.ROOM_PREFIX),
+                            selectedObject = sel?.takeIf { it.startsWith(PlanLayout.OBJECT_PREFIX) }?.removePrefix(PlanLayout.OBJECT_PREFIX),
+                        ) ?: return@awaitEachGesture
+                        var total = Offset.Zero
+                        val start = awaitTouchSlopOrCancellation(down.id) { ch, over -> ch.consume(); total += over } ?: return@awaitEachGesture
+                        when (target) {
+                            is PlanTarget.Item -> selected = PlanLayout.ITEM_PREFIX + target.itemId
+                            is PlanTarget.Obj -> selected = PlanLayout.OBJECT_PREFIX + target.objectId
+                            else -> {}
+                        }
+                        vm.drag(lv.id, target, (total.x / k).toDouble(), (total.y / k).toDouble())
+                        drag(start.id) { ch ->
+                            total += ch.positionChange()
+                            ch.consume()
+                            vm.drag(lv.id, target, (total.x / k).toDouble(), (total.y / k).toDouble())
+                        }
+                        vm.endDrag()
+                    }
+                }
+                .pointerInput(drawing, mode, circuit, type, fromSchema, existing, free, preset) {
                     detectTapGestures { p -> onTap((p.x - offset.x) / scale, (p.y - offset.y) / scale) }
                 },
         ) {
@@ -200,6 +262,7 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                 AssistChip(onClick = { addingRoom = true }, label = { Text("Комната") }, leadingIcon = { Icon(Icons.Default.Add, null) })
                 FilterChip(selected = mode == Mode.SELECT, onClick = { mode = Mode.SELECT }, label = { Text("Выбор") })
                 FilterChip(selected = mode == Mode.PLACE, onClick = { mode = Mode.PLACE; selected = null }, label = { Text("Поставить") })
+                FilterChip(selected = mode == Mode.OBJECT, onClick = { mode = Mode.OBJECT; selected = null }, label = { Text("Мебель") })
                 IconButton(onClick = { fit() }) { Icon(Icons.Default.FitScreen, "Вписать") }
             }
         }
@@ -212,37 +275,63 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                         if (circuits.isEmpty()) Text("В схеме нет линий (automaat): добавьте их на вкладке «Блоки».", style = MaterialTheme.typography.bodySmall)
                         else {
                             ChoiceField("Линия", circuits, circuit!!, { it.name }) { circuitId = it.id }
-                            ChoiceField("Аппарат", Plans.placeable + BlockType.VERDEELBORD, type,
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                FilterChip(selected = !fromSchema, onClick = { fromSchema = false }, label = { Text("Новая точка") })
+                                FilterChip(selected = fromSchema, onClick = { fromSchema = true }, label = { Text("Со схемы (${unplaced.size})") })
+                            }
+                            if (fromSchema) {
+                                if (existing == null) Text("Все аппараты этой линии уже стоят на плане.", style = MaterialTheme.typography.bodySmall)
+                                else ChoiceField("Аппарат схемы", unplaced, existing, { b ->
+                                    val left = b.count - Plans.placedCount(project, b.id)
+                                    listOf("${b.type.ru} · ${b.type.nl}", b.room, b.label, if (b.count > 1) "осталось $left из ${b.count}" else "")
+                                        .filter { it.isNotBlank() }.joinToString(" · ")
+                                }) { existingId = it.id }
+                            } else ChoiceField("Аппарат", Plans.placeable + BlockType.VERDEELBORD, type,
                                 { if (it == BlockType.VERDEELBORD) "Щит этой линии · verdeelbord" else "${it.ru} · ${it.nl}" }) { type = it }
-                            Text("Коснитесь плана, чтобы поставить. Розетки и светильники одной комнаты объединяются в один блок схемы; свет вешается на последний выключатель комнаты.", style = MaterialTheme.typography.bodySmall)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(free, { free = it })
+                                Text("Свободное расположение (не к стене)", style = MaterialTheme.typography.bodyMedium)
+                            }
+                            Text("Каждое касание — новая точка; аппараты прилипают к ближайшей стене (светильники — нет). Двойную/тройную розетку задайте кнопками «+ розетка» у выбранной точки. Перетаскивайте аппараты, двери, окна и мебель пальцем.", style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                    mode == Mode.MOVE -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Коснитесь нового места аппарата", Modifier.weight(1f))
-                        TextButton(onClick = { mode = Mode.SELECT }) { Text("Отмена") }
+                    mode == Mode.OBJECT -> {
+                        ChoiceField("Объект", ObjectPreset.entries, preset, { "${it.ru} · ${it.nl} (${fmtNum(it.w)} × ${fmtNum(it.h)} м)" }) { preset = it }
+                        Text("Коснитесь плана, чтобы поставить. Мебель рисуется пунктиром и не входит в схему; тяните её за середину, а выбранную — за края и углы.", style = MaterialTheme.typography.bodySmall)
                     }
                     selItem != null -> {
                         val b = project.findBlock(selItem.blockId)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(b?.let { "${it.type.ru} · ${it.type.nl}" } ?: "?", style = MaterialTheme.typography.titleSmall)
-                                b?.let { Text(listOf(it.room, if (it.count > 1) "в блоке ×${it.count}" else "").filter { s -> s.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall) }
+                                b?.let { Text(listOf(it.room, if (it.count > 1) "в блоке ×${it.count}" else "", if (it.outlets > 1) "${it.outlets}× розетка = 1 точка" else "").filter { s -> s.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall) }
                             }
                             IconButton(onClick = { selected = null }) { Icon(Icons.Default.Close, "Закрыть") }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                            FilledTonalButton(onClick = { mode = Mode.MOVE }) { Text("Переместить") }
+                            if (b?.type == BlockType.STOPCONTACT) {
+                                FilledTonalButton(onClick = { vm.setOutlets(level.id, selItem.id, b.outlets - 1) }, enabled = b.outlets > 1) { Text("− розетка") }
+                                FilledTonalButton(onClick = { vm.setOutlets(level.id, selItem.id, b.outlets + 1) }, enabled = b.outlets < 4) { Text("+ розетка") }
+                            }
+                            FilterChip(selected = selItem.free, onClick = { vm.setFree(level.id, selItem.id, !selItem.free) }, label = { Text("Свободно") })
                             FilledTonalButton(onClick = { onShowBlock(selItem.blockId) }) { Text("На схеме") }
                             IconButton(onClick = { vm.removeItem(level.id, selItem.id); selected = null }) { Icon(Icons.Default.Delete, "Удалить") }
                         }
                     }
+                    selObject != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${selObject.name} · ${fmtNum(selObject.w)} × ${fmtNum(selObject.h)} м", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        TextButton(onClick = { vm.rotateObject(level.id, selObject.id) }) { Text("Повернуть") }
+                        TextButton(onClick = { editingObject = true }) { Text("Изменить") }
+                        IconButton(onClick = { vm.removeObject(level.id, selObject.id); selected = null }) { Icon(Icons.Default.Delete, "Удалить") }
+                        IconButton(onClick = { selected = null }) { Icon(Icons.Default.Close, "Закрыть") }
+                    }
                     selRoom != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("${selRoom.name} · ${fmtNum(selRoom.w)} × ${fmtNum(selRoom.h)} м", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        Text("${selRoom.name} · ${fmtNum(selRoom.w)} × ${fmtNum(selRoom.h)} м · тяните за край или угол", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                         TextButton(onClick = { addingRoom = true }) { Text("Изменить") }
                         IconButton(onClick = { selected = null }) { Icon(Icons.Default.Close, "Закрыть") }
                     }
                     else -> Text(
-                        "«Комната» — добавить комнату; «Поставить» — расставить аппараты; в режиме «Выбор» коснитесь аппарата или комнаты.",
+                        "«Комната» — добавить комнату; «Поставить» — аппараты; «Мебель» — свободные объекты. Аппараты, двери, окна и мебель тяните пальцем; комнату — сначала коснитесь, потом тяните (за край или угол — размер).",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -260,6 +349,39 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
             },
             onDelete = r?.let { room -> { vm.removeRoom(level.id, room.id); selected = null } },
         ) { addingRoom = false }
+    }
+    if (editingObject && selObject != null) {
+        val o = selObject
+        var name by remember { mutableStateOf(o.name) }
+        var w by remember { mutableStateOf(fmtNum(o.w)) }
+        var h by remember { mutableStateOf(fmtNum(o.h)) }
+        fun d(s: String) = s.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
+        AlertDialog(
+            onDismissRequest = { editingObject = false },
+            title = { Text("Объект") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(name, { name = it }, label = { Text("Название") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(w, { w = it }, label = { Text("Ширина, м") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(h, { h = it }, label = { Text("Глубина, м") }, singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        var round by remember { mutableStateOf(o.round) }
+                        Checkbox(round, { round = it; vm.updateObject(level.id, o.copy(round = it)) })
+                        Text("Круглый / овальный")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val cur = Plans.level(vm.project.value, level.id)?.objects?.firstOrNull { it.id == o.id } ?: o
+                    vm.updateObject(level.id, cur.copy(name = name.trim().ifBlank { o.name }, w = d(w) ?: o.w, h = d(h) ?: o.h))
+                    editingObject = false
+                }) { Text("Сохранить") }
+            },
+            dismissButton = { TextButton(onClick = { editingObject = false }) { Text("Отмена") } },
+        )
     }
     if (addingLevel || renamingLevel) {
         var name by remember { mutableStateOf(if (renamingLevel) level.name else "Verdieping ${project.plan.levels.size}") }

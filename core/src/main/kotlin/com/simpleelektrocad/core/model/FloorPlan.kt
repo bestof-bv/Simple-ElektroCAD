@@ -1,6 +1,7 @@
 package com.simpleelektrocad.core.model
 
 import kotlinx.serialization.Serializable
+import kotlin.math.abs
 
 /**
  * Floor plans of the installation (situatieschema): levels with rectangular rooms and the devices placed on them.
@@ -16,7 +17,35 @@ data class PlanLevel(
     val name: String = "Gelijkvloers",
     val rooms: List<PlanRoom> = emptyList(),
     val items: List<PlanItem> = emptyList(),
+    /** Furniture and other free objects, drawn dashed: no part of the installation. */
+    val objects: List<PlanObject> = emptyList(),
 )
+
+/** A free object on the plan (furniture, appliance outline, …): a rectangle or an ellipse in metres. */
+@Serializable
+data class PlanObject(
+    val id: String = newId(),
+    val name: String,
+    val x: Double,
+    val y: Double,
+    val w: Double,
+    val h: Double,
+    val round: Boolean = false,
+) {
+    fun contains(px: Double, py: Double) = px >= x && px <= x + w && py >= y && py <= y + h
+}
+
+/** Usual objects with their size in metres. */
+enum class ObjectPreset(val nl: String, val ru: String, val w: Double, val h: Double, val round: Boolean = false) {
+    BED("Bed", "Кровать", 1.6, 2.0), BED1("Bed 1p", "Кровать 1-сп.", 0.9, 2.0),
+    TABLE("Tafel", "Стол", 1.6, 0.9), ROUND_TABLE("Ronde tafel", "Круглый стол", 1.1, 1.1, true),
+    SOFA("Zetel", "Диван", 2.2, 0.9), WARDROBE("Kast", "Шкаф", 1.2, 0.6),
+    KITCHEN("Keukenblok", "Кухня", 2.4, 0.6), ISLAND("Eiland", "Остров", 1.8, 0.9),
+    BATH("Bad", "Ванна", 1.7, 0.75), SHOWER("Douche", "Душ", 0.9, 0.9),
+    WC("WC", "Унитаз", 0.4, 0.65), SINK("Lavabo", "Раковина", 0.6, 0.45),
+    DESK("Bureau", "Письм. стол", 1.4, 0.7), TV("TV-meubel", "ТВ-тумба", 1.8, 0.45),
+    CAR("Auto", "Авто", 1.9, 4.5), OTHER("Object", "Объект", 1.0, 1.0),
+}
 
 @Serializable
 data class PlanRoom(
@@ -61,9 +90,24 @@ data class PlanOpening(
     }
 }
 
-/** One physical device on the plan; [blockId] is its block in the schema (a block with count n has up to n items). */
+/**
+ * One point on the plan; [blockId] is its block in the schema (a block with count n has up to n items).
+ * Wall devices stand against a wall; [free] lets one stand anywhere (it is not pulled to the wall when moved).
+ */
 @Serializable
-data class PlanItem(val id: String = newId(), val blockId: String, val x: Double, val y: Double)
+data class PlanItem(val id: String = newId(), val blockId: String, val x: Double, val y: Double, val free: Boolean = false)
+
+/** What a pointer is on, for dragging on the plan editor. */
+sealed interface PlanTarget {
+    data class Item(val itemId: String) : PlanTarget
+    /** [part]: START / END move that end of the opening, BODY slides it along the wall. */
+    data class Opening(val roomId: String, val openingId: String, val part: Part) : PlanTarget
+    /** [edges]: the room edges that follow the pointer (all four for the room itself). */
+    data class Room(val roomId: String, val edges: Set<WallSide>) : PlanTarget
+    /** A free object: all four edges move it, one or two resize it. */
+    data class Obj(val objectId: String, val edges: Set<WallSide>) : PlanTarget
+    enum class Part { START, END, BODY }
+}
 
 /** Editing operations on the floor plan; each returns a new project (plan and schema stay consistent). */
 object Plans {
@@ -147,20 +191,21 @@ object Plans {
     }
 
     /**
-     * Places a device of [type] for circuit [circuitId] at ([x], [y]) on level [levelId].
-     * Sockets, lights and appliances of the same kind in the same room join one block (its count grows);
-     * switches are separate blocks: a light hangs on the last switch of its room, a two-way switch
+     * Places a new point: a device of [type] for circuit [circuitId] at ([x], [y]) on level [levelId], pulled
+     * against the nearest wall ([snap]) unless [free]. Every point is a block of its own (a double socket is
+     * one point with [Block.outlets] 2). Switches: a light hangs on the last switch of its room, a two-way switch
      * continues an open two-way chain (and takes over its lights), an intermediate switch goes into it.
      * Returns the project and the new item (null when nothing could be placed).
      */
-    fun place(p: Project, levelId: String, circuitId: String, type: BlockType, x: Double, y: Double): Pair<Project, PlanItem?> {
+    fun place(p: Project, levelId: String, circuitId: String, type: BlockType, x0: Double, y0: Double, free: Boolean = false): Pair<Project, PlanItem?> {
         val lvl = level(p, levelId) ?: return p to null
+        val (x, y) = if (free) x0 to y0 else snap(lvl, type, x0, y0)
         val root = p.rootOf(circuitId) ?: return p to null
         val circuit = root.find(circuitId)?.takeIf { it.type == BlockType.AUTOMAAT } ?: return p to null
         if (type == BlockType.VERDEELBORD) {
             // the board of this circuit: one mark per board in the whole project, placing it again moves it
             val board = boardOf(p, circuitId) ?: return p to null
-            val item = PlanItem(blockId = board.id, x = x, y = y)
+            val item = PlanItem(blockId = board.id, x = x, y = y, free = free)
             val cleared = p.copy(plan = p.plan.copy(levels = p.plan.levels.map { l -> l.copy(items = l.items.filter { it.blockId != board.id }) }))
             return cleared.withLevel(lvl.id) { it.copy(items = it.items + item) } to item
         }
@@ -191,12 +236,8 @@ object Plans {
             }
             blockId = sw.id
         } else {
-            val same = local.firstOrNull { it.type == type && it.room == room }
-            if (same != null) {
-                val placed = placedCount(p, same.id)
-                if (placed >= same.count) newRoot = newRoot.update(same.id) { it.copy(count = it.count + 1) }
-                blockId = same.id
-            } else {
+            run {
+                // every tap is a new point (a block of its own); more sockets in one point: [setOutlets]
                 val b = Block.create(type).copy(room = room)
                 // a light hangs on the last switch of its room that can carry it
                 val host = if (type == BlockType.LICHTPUNT || type == BlockType.VENTILATIE) local.lastOrNull { s ->
@@ -208,7 +249,7 @@ object Plans {
                 blockId = b.id
             }
         }
-        val item = PlanItem(blockId = blockId, x = x, y = y)
+        val item = PlanItem(blockId = blockId, x = x, y = y, free = free)
         val n = p.mapRoot(root.id) { newRoot }.withLevel(lvl.id) { it.copy(items = it.items + item) }
         return n to item
     }
@@ -240,15 +281,261 @@ object Plans {
         }
     }
 
-    /** Moves an item; when it lands in another room, a single device takes the name of the new room. */
-    fun moveItem(p: Project, levelId: String, itemId: String, x: Double, y: Double): Project {
+    /**
+     * Moves an item (against the nearest wall unless it is free); when it lands in another room, a single device
+     * takes the name of the new room.
+     */
+    fun moveItem(p: Project, levelId: String, itemId: String, x0: Double, y0: Double): Project {
         val lvl = level(p, levelId) ?: return p
         val item = lvl.items.firstOrNull { it.id == itemId } ?: return p
+        val type = p.findBlock(item.blockId)?.type
+        val (x, y) = if (item.free || type == null) x0 to y0 else snap(lvl, type, x0, y0)
         var n = p.withLevel(lvl.id) { l -> l.copy(items = l.items.map { if (it.id == itemId) it.copy(x = x, y = y) else it }) }
         val room = roomAt(lvl, x, y)?.name ?: return n
         val block = n.findBlock(item.blockId) ?: return n
         if (!isBoard(block) && block.count == 1 && block.room != room) n = n.mapRoots { it.update(block.id) { b -> b.copy(room = room) } }
         return n
+    }
+
+    // ------------------------------------------------------------------ points: existing devices, sockets, walls
+
+    /** Types that go against a wall: everything but ceiling lights. */
+    val wallSnapped: Set<BlockType> = (placeable - BlockType.LICHTPUNT).toSet() + BlockType.VERDEELBORD
+
+    /**
+     * Where a device of [type] put at ([x], [y]) stands: against the nearest wall of its room (or of the nearest room
+     * when outside all rooms), next to a door or window rather than in it. Ceiling lights stay where they are.
+     */
+    fun snap(level: PlanLevel, type: BlockType, x: Double, y: Double): Pair<Double, Double> {
+        if (type !in wallSnapped) return x to y
+        val room = roomAt(level, x, y) ?: level.rooms.minByOrNull { r ->
+            val dx = maxOf(r.x - x, 0.0, x - r.x - r.w); val dy = maxOf(r.y - y, 0.0, y - r.y - r.h); dx * dx + dy * dy
+        } ?: return x to y
+        // appliances are drawn as a box: their centre stays off the wall
+        val inset = if (type.category == Category.CONSUMER && type != BlockType.STOPCONTACT) 0.3 else 0.05
+        val cx = x.coerceIn(room.x, room.x + room.w); val cy = y.coerceIn(room.y, room.y + room.h)
+        val sides = listOf(WallSide.N to cy - room.y, WallSide.S to room.y + room.h - cy, WallSide.W to cx - room.x, WallSide.E to room.x + room.w - cx)
+        for ((side, _) in sides.sortedBy { it.second }) {
+            val len = room.wallLength(side)
+            var a = (if (side == WallSide.N || side == WallSide.S) cx - room.x else cy - room.y).coerceIn(0.15, maxOf(0.15, len - 0.15))
+            for (o in room.openings.map { it.fitted(room) }.filter { it.side == side }) {
+                if (a > o.offset - 0.15 && a < o.offset + o.width + 0.15) {
+                    a = if (a - o.offset < o.offset + o.width - a) o.offset - 0.15 else o.offset + o.width + 0.15
+                }
+            }
+            if (a < 0.05 || a > len - 0.05) continue
+            return when (side) {
+                WallSide.N -> room.x + a to room.y + inset
+                WallSide.S -> room.x + a to room.y + room.h - inset
+                WallSide.W -> room.x + inset to room.y + a
+                WallSide.E -> room.x + room.w - inset to room.y + a
+            }
+        }
+        return cx to cy
+    }
+
+    /** Devices of the schema with fewer items on the plans than points: what can still be placed ("from the schema"). */
+    fun unplaced(p: Project, circuitId: String): List<Block> {
+        val circuit = p.findBlock(circuitId) ?: return emptyList()
+        return circuit.localDescendants().filter { it.type in placeable && placedCount(p, it.id) < it.count }.toList()
+    }
+
+    /** Puts one point of an existing block (one that has fewer items than points) on the plan. */
+    fun placeExisting(p: Project, levelId: String, blockId: String, x0: Double, y0: Double, free: Boolean = false): Pair<Project, PlanItem?> {
+        val lvl = level(p, levelId) ?: return p to null
+        val block = p.findBlock(blockId) ?: return p to null
+        if (placedCount(p, blockId) >= block.count) return p to null
+        val (x, y) = if (free) x0 to y0 else snap(lvl, block.type, x0, y0)
+        val item = PlanItem(blockId = blockId, x = x, y = y, free = free)
+        var n = p.withLevel(lvl.id) { it.copy(items = it.items + item) }
+        val room = roomAt(lvl, x, y)?.name
+        if (room != null && block.count == 1 && block.room.isBlank()) n = n.mapRoots { it.update(blockId) { b -> b.copy(room = room) } }
+        return n to item
+    }
+
+    /**
+     * Number of sockets in the point of item [itemId] (1–4): a double or triple socket stays one point. A point of a
+     * block with several points gets a block of its own first, so the other points keep their sockets.
+     */
+    fun setOutlets(p: Project, levelId: String, itemId: String, outlets: Int): Project {
+        val lvl = level(p, levelId) ?: return p
+        val item = lvl.items.firstOrNull { it.id == itemId } ?: return p
+        val block = p.findBlock(item.blockId)?.takeIf { it.type == BlockType.STOPCONTACT } ?: return p
+        val n = outlets.coerceIn(1, 4)
+        if (block.count == 1) return p.mapRoots { it.update(block.id) { b -> b.copy(outlets = n) } }
+        val own = block.copy(id = newId(), count = 1, outlets = n, children = emptyList())
+        val split = p.mapRoots { r ->
+            val parent = r.parentOf(block.id) ?: return@mapRoots r
+            r.update(block.id) { it.copy(count = it.count - 1) }.insert(parent.id, own)
+        }
+        return split.withLevel(lvl.id) { l -> l.copy(items = l.items.map { if (it.id == itemId) it.copy(blockId = own.id) else it }) }
+    }
+
+    /** Free placement of an item on or off; back on the wall when it is switched off. */
+    fun setFree(p: Project, levelId: String, itemId: String, free: Boolean): Project {
+        val lvl = level(p, levelId) ?: return p
+        val item = lvl.items.firstOrNull { it.id == itemId } ?: return p
+        val n = p.withLevel(lvl.id) { l -> l.copy(items = l.items.map { if (it.id == itemId) it.copy(free = free) else it }) }
+        return if (free) n else moveItem(n, levelId, itemId, item.x, item.y)
+    }
+
+    // ------------------------------------------------------------------ dragging rooms, doors and windows
+
+    private fun grid(v: Double) = Math.round(v * 20) / 20.0
+
+    /** [v] on the nearest of [lines] within 0.15 m, else on the 5 cm grid. */
+    private fun stick(v: Double, lines: List<Double>): Double = lines.minByOrNull { abs(it - v) }?.takeIf { abs(it - v) < 0.15 } ?: grid(v)
+
+    /**
+     * Drags [edges] of room [roomId] by ([dx], [dy]) from where they are in [p] (all four edges: the room moves).
+     * Edges stick to the walls of the other rooms and to a 5 cm grid; the points in the room go with it (against
+     * their wall), doors and windows stay in their walls.
+     */
+    fun dragRoom(p: Project, levelId: String, roomId: String, edges: Set<WallSide>, dx: Double, dy: Double): Project {
+        val lvl = level(p, levelId) ?: return p
+        val r = lvl.rooms.firstOrNull { it.id == roomId } ?: return p
+        val others = lvl.rooms.filter { it.id != roomId }
+        val xs = others.flatMap { listOf(it.x, it.x + it.w) }; val ys = others.flatMap { listOf(it.y, it.y + it.h) }
+        var l = r.x; var t = r.y; var rr = r.x + r.w; var b = r.y + r.h
+        if (edges.size == 4) {
+            // the whole room: the edge closest to another wall decides where it sticks
+            val nl = stick(l + dx, xs); val nr = stick(rr + dx, xs)
+            val sx = if (abs(nl - (l + dx)) <= abs(nr - (rr + dx)) && nl in xs) nl - l else if (nr in xs) nr - rr else grid(l + dx) - l
+            val nt = stick(t + dy, ys); val nb = stick(b + dy, ys)
+            val sy = if (abs(nt - (t + dy)) <= abs(nb - (b + dy)) && nt in ys) nt - t else if (nb in ys) nb - b else grid(t + dy) - t
+            l += sx; rr += sx; t += sy; b += sy
+        } else {
+            if (WallSide.W in edges) l = stick(l + dx, xs).coerceAtMost(rr - 0.5)
+            if (WallSide.E in edges) rr = stick(rr + dx, xs).coerceAtLeast(l + 0.5)
+            if (WallSide.N in edges) t = stick(t + dy, ys).coerceAtMost(b - 0.5)
+            if (WallSide.S in edges) b = stick(b + dy, ys).coerceAtLeast(t + 0.5)
+        }
+        val moved = r.copy(x = l, y = t, w = rr - l, h = b - t).let { m -> m.copy(openings = m.openings.map { it.fitted(m) }) }
+        var n = p.withLevel(lvl.id) { lv ->
+            lv.copy(
+                rooms = lv.rooms.map { if (it.id == roomId) moved else it },
+                // points in the room keep their place relative to its walls
+                items = lv.items.map { i ->
+                    if (!r.contains(i.x, i.y) || Plans.roomAt(lvl, i.x, i.y)?.id != roomId) i
+                    else i.copy(x = moved.x + (i.x - r.x) / r.w * moved.w, y = moved.y + (i.y - r.y) / r.h * moved.h)
+                },
+                // furniture goes along when the whole room moves
+                objects = if (edges.size != 4) lv.objects else lv.objects.map { o ->
+                    if (!r.contains(o.x + o.w / 2, o.y + o.h / 2)) o else o.copy(x = o.x + moved.x - r.x, y = o.y + moved.y - r.y)
+                },
+            )
+        }
+        val newLvl = level(n, lvl.id)!!
+        n = n.withLevel(lvl.id) { lv ->
+            lv.copy(items = lv.items.map { i ->
+                val type = n.findBlock(i.blockId)?.type
+                if (i.free || type == null || !moved.contains(i.x, i.y)) i
+                else snap(newLvl, type, i.x, i.y).let { (x, y) -> i.copy(x = x, y = y) }
+            })
+        }
+        return n
+    }
+
+    /** Drags a door or window along its wall ([part] BODY) or one of its ends, by [d] metres along the wall. */
+    fun dragOpening(p: Project, levelId: String, roomId: String, openingId: String, part: PlanTarget.Part, d: Double): Project {
+        val lvl = level(p, levelId) ?: return p
+        val r = lvl.rooms.firstOrNull { it.id == roomId } ?: return p
+        val o = r.openings.firstOrNull { it.id == openingId }?.fitted(r) ?: return p
+        val len = r.wallLength(o.side)
+        val moved = when (part) {
+            PlanTarget.Part.BODY -> o.copy(offset = grid(o.offset + d).coerceIn(0.0, maxOf(0.0, len - o.width)))
+            PlanTarget.Part.START -> {
+                val start = grid(o.offset + d).coerceIn(0.0, o.offset + o.width - 0.3)
+                o.copy(offset = start, width = o.offset + o.width - start)
+            }
+            PlanTarget.Part.END -> o.copy(width = grid(o.width + d).coerceIn(0.3, len - o.offset))
+        }
+        return p.withLevel(lvl.id) { lv -> lv.copy(rooms = lv.rooms.map { rm ->
+            if (rm.id != roomId) rm else rm.copy(openings = rm.openings.map { if (it.id == openingId) moved else it })
+        }) }
+    }
+
+    /**
+     * What is at ([x], [y]) within [tol] metres, for dragging: a point, the end or middle of a door or window, and
+     * for the [selectedRoom] its corners, edges and inside. Null: nothing to drag (the view pans).
+     */
+    fun hit(p: Project, level: PlanLevel, x: Double, y: Double, tol: Double, selectedRoom: String?, selectedObject: String? = null): PlanTarget? {
+        level.items.filter { p.findBlock(it.blockId) != null }.minByOrNull { (it.x - x) * (it.x - x) + (it.y - y) * (it.y - y) }
+            ?.takeIf { abs(it.x - x) < tol * 1.3 && abs(it.y - y) < tol * 1.3 }?.let { return PlanTarget.Item(it.id) }
+        for (r in level.rooms) for (o0 in r.openings) {
+            val o = o0.fitted(r)
+            val (a, across) = when (o.side) {
+                WallSide.N -> x - r.x to y - r.y; WallSide.S -> x - r.x to y - r.y - r.h
+                WallSide.W -> y - r.y to x - r.x; WallSide.E -> y - r.y to x - r.x - r.w
+            }
+            if (abs(across) > tol || a < o.offset - tol || a > o.offset + o.width + tol) continue
+            val part = when {
+                abs(a - o.offset) < tol * 0.8 -> PlanTarget.Part.START
+                abs(a - o.offset - o.width) < tol * 0.8 -> PlanTarget.Part.END
+                else -> PlanTarget.Part.BODY
+            }
+            return PlanTarget.Opening(r.id, o.id, part)
+        }
+        // the selected object resizes at its edges; any object moves from its inside
+        level.objects.firstOrNull { it.id == selectedObject }?.let { o ->
+            val e = edgesAt(x, y, o.x, o.y, o.w, o.h, tol)
+            if (e.isNotEmpty()) return PlanTarget.Obj(o.id, e)
+        }
+        level.objects.lastOrNull { it.contains(x, y) }?.let { return PlanTarget.Obj(it.id, WallSide.entries.toSet()) }
+        val r = level.rooms.firstOrNull { it.id == selectedRoom } ?: return null
+        val edges = edgesAt(x, y, r.x, r.y, r.w, r.h, tol)
+        if (edges.isNotEmpty()) return PlanTarget.Room(r.id, edges)
+        return if (r.contains(x, y)) PlanTarget.Room(r.id, WallSide.entries.toSet()) else null
+    }
+
+    // ------------------------------------------------------------------ free objects (furniture)
+
+    /** Adds an object of [preset] centred at ([cx], [cy]). */
+    fun addObject(p: Project, levelId: String, preset: ObjectPreset, cx: Double, cy: Double, name: String = preset.nl): Pair<Project, PlanObject?> {
+        val lvl = level(p, levelId) ?: return p to null
+        val o = PlanObject(name = name, x = grid(cx - preset.w / 2), y = grid(cy - preset.h / 2), w = preset.w, h = preset.h, round = preset.round)
+        return p.withLevel(lvl.id) { it.copy(objects = it.objects + o) } to o
+    }
+
+    fun updateObject(p: Project, levelId: String, o: PlanObject): Project =
+        p.withLevel(levelId) { l -> l.copy(objects = l.objects.map { if (it.id == o.id) o.copy(w = maxOf(0.1, o.w), h = maxOf(0.1, o.h)) else it }) }
+
+    fun removeObject(p: Project, levelId: String, objectId: String): Project =
+        p.withLevel(levelId) { l -> l.copy(objects = l.objects.filter { it.id != objectId }) }
+
+    /** Object turned a quarter around its centre. */
+    fun rotateObject(p: Project, levelId: String, objectId: String): Project {
+        val o = level(p, levelId)?.objects?.firstOrNull { it.id == objectId } ?: return p
+        val cx = o.x + o.w / 2; val cy = o.y + o.h / 2
+        return updateObject(p, levelId, o.copy(x = grid(cx - o.h / 2), y = grid(cy - o.w / 2), w = o.h, h = o.w))
+    }
+
+    /** Drags [edges] of an object (all four: moves it); sticks to walls and the 5 cm grid, at least 10 cm. */
+    fun dragObject(p: Project, levelId: String, objectId: String, edges: Set<WallSide>, dx: Double, dy: Double): Project {
+        val lvl = level(p, levelId) ?: return p
+        val o = lvl.objects.firstOrNull { it.id == objectId } ?: return p
+        val xs = lvl.rooms.flatMap { listOf(it.x, it.x + it.w) }; val ys = lvl.rooms.flatMap { listOf(it.y, it.y + it.h) }
+        var l = o.x; var t = o.y; var r = o.x + o.w; var b = o.y + o.h
+        if (edges.size == 4) {
+            val nl = stick(l + dx, xs); val nr = stick(r + dx, xs)
+            val sx = if (nl in xs) nl - l else if (nr in xs) nr - r else grid(l + dx) - l
+            val nt = stick(t + dy, ys); val nb = stick(b + dy, ys)
+            val sy = if (nt in ys) nt - t else if (nb in ys) nb - b else grid(t + dy) - t
+            l += sx; r += sx; t += sy; b += sy
+        } else {
+            if (WallSide.W in edges) l = stick(l + dx, xs).coerceAtMost(r - 0.1)
+            if (WallSide.E in edges) r = stick(r + dx, xs).coerceAtLeast(l + 0.1)
+            if (WallSide.N in edges) t = stick(t + dy, ys).coerceAtMost(b - 0.1)
+            if (WallSide.S in edges) b = stick(b + dy, ys).coerceAtLeast(t + 0.1)
+        }
+        return updateObject(p, levelId, o.copy(x = l, y = t, w = r - l, h = b - t))
+    }
+
+    private fun edgesAt(x: Double, y: Double, l: Double, t: Double, w: Double, h: Double, tol: Double): Set<WallSide> = buildSet {
+        if (abs(x - l) < tol && y > t - tol && y < t + h + tol) add(WallSide.W)
+        if (abs(x - l - w) < tol && y > t - tol && y < t + h + tol) add(WallSide.E)
+        if (abs(y - t) < tol && x > l - tol && x < l + w + tol) add(WallSide.N)
+        if (abs(y - t - h) < tol && x > l - tol && x < l + w + tol) add(WallSide.S)
     }
 
     /** Drops items whose block is gone from the schema (after edits in the block tree). */

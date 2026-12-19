@@ -26,6 +26,8 @@ fun newId(): String = UUID.randomUUID().toString().substring(0, 8)
  * @param ambientC ambient temperature around the cable (°C); null = 30 °C.
  * @param modules width on the DIN rail in modules when it differs from the standard one of the type
  *   (a compact 1P+N breaker = 1; a [BlockType.MODULAIR] device without it has no known size yet).
+ * @param outlets sockets in each point of a [BlockType.STOPCONTACT] block: 2 or 3 = a double or triple socket,
+ *   which is one point (AREI: "meervoudig = 1 punt").
  */
 @Serializable
 data class Block(
@@ -50,6 +52,7 @@ data class Block(
     val bundled: Int? = null,
     val ambientC: Int? = null,
     val modules: Int? = null,
+    val outlets: Int = 1,
     val children: List<Block> = emptyList(),
 ) {
     /** Compact 1P+N breaker: phase and neutral switched, one module wide. */

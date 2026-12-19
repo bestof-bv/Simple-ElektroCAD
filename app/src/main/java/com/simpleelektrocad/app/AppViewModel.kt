@@ -28,6 +28,9 @@ import com.simpleelektrocad.core.model.CheckProfile
 import com.simpleelektrocad.core.model.PlanRoom
 import com.simpleelektrocad.core.model.PlanOpening
 import com.simpleelektrocad.core.model.Plans
+import com.simpleelektrocad.core.model.PlanObject
+import com.simpleelektrocad.core.model.PlanTarget
+import com.simpleelektrocad.core.model.ObjectPreset
 import com.simpleelektrocad.core.rules.Finding
 import com.simpleelektrocad.core.rules.RuleEngine
 import kotlinx.coroutines.Dispatchers
@@ -315,8 +318,8 @@ class AppViewModel(
     fun removeRoom(levelId: String, roomId: String) = commit(Plans.removeRoom(_project.value, levelId, roomId))
 
     /** Places a device; returns false when it cannot be placed there (an intermediate switch without a two-way switch). */
-    fun placeItem(levelId: String, circuitId: String, type: BlockType, x: Double, y: Double): Boolean {
-        val (n, item) = Plans.place(_project.value, levelId, circuitId, type, x, y)
+    fun placeItem(levelId: String, circuitId: String, type: BlockType, x: Double, y: Double, free: Boolean = false): Boolean {
+        val (n, item) = Plans.place(_project.value, levelId, circuitId, type, x, y, free)
         if (item == null) return false
         commit(n)
         return true
@@ -325,6 +328,62 @@ class AppViewModel(
     fun removeItem(levelId: String, itemId: String) = commit(Plans.removeItem(_project.value, levelId, itemId))
 
     fun moveItem(levelId: String, itemId: String, x: Double, y: Double) = commit(Plans.moveItem(_project.value, levelId, itemId, x, y))
+
+    /** Places one more point of a device that is in the schema but not (fully) on the plan. */
+    fun placeExisting(levelId: String, blockId: String, x: Double, y: Double, free: Boolean = false): Boolean {
+        val (n, item) = Plans.placeExisting(_project.value, levelId, blockId, x, y, free)
+        if (item == null) return false
+        commit(n)
+        return true
+    }
+
+    fun setOutlets(levelId: String, itemId: String, outlets: Int) = commit(Plans.setOutlets(_project.value, levelId, itemId, outlets))
+
+    fun setFree(levelId: String, itemId: String, free: Boolean) = commit(Plans.setFree(_project.value, levelId, itemId, free), record = false)
+
+    /** Adds a free object (furniture) and returns its id. */
+    fun addObject(levelId: String, preset: ObjectPreset, x: Double, y: Double, name: String): String? {
+        val (n, o) = Plans.addObject(_project.value, levelId, preset, x, y, name)
+        if (o != null) commit(n, record = false)
+        return o?.id
+    }
+
+    fun updateObject(levelId: String, o: PlanObject) = commit(Plans.updateObject(_project.value, levelId, o), record = false)
+
+    fun rotateObject(levelId: String, id: String) = commit(Plans.rotateObject(_project.value, levelId, id), record = false)
+
+    fun removeObject(levelId: String, id: String) = commit(Plans.removeObject(_project.value, levelId, id), record = false)
+
+    /** Project when the current drag began: every step is applied to it, the whole drag is one undo step. */
+    private var dragBase: Project? = null
+
+    /** Drags [target] by (dx, dy) metres from where the drag began; [endDrag] finishes it. */
+    fun drag(levelId: String, target: PlanTarget, dx: Double, dy: Double) {
+        val base = dragBase ?: _project.value.also { dragBase = it }
+        _project.value = when (target) {
+            is PlanTarget.Item -> {
+                val i = Plans.level(base, levelId)?.items?.firstOrNull { it.id == target.itemId } ?: return
+                Plans.moveItem(base, levelId, i.id, i.x + dx, i.y + dy)
+            }
+            is PlanTarget.Room -> Plans.dragRoom(base, levelId, target.roomId, target.edges, dx, dy)
+            is PlanTarget.Obj -> Plans.dragObject(base, levelId, target.objectId, target.edges, dx, dy)
+            is PlanTarget.Opening -> {
+                val r = Plans.level(base, levelId)?.rooms?.firstOrNull { it.id == target.roomId } ?: return
+                val o = r.openings.firstOrNull { it.id == target.openingId }?.fitted(r) ?: return
+                val along = if (o.side == com.simpleelektrocad.core.model.WallSide.N || o.side == com.simpleelektrocad.core.model.WallSide.S) dx else dy
+                Plans.dragOpening(base, levelId, target.roomId, target.openingId, target.part, along)
+            }
+        }
+    }
+
+    fun endDrag() {
+        val base = dragBase ?: return
+        dragBase = null
+        val p = _project.value
+        if (p == base) return
+        _project.value = base
+        commit(p, record = false)
+    }
 
     // ------------------------------------------------------------------ AI: generation
 
