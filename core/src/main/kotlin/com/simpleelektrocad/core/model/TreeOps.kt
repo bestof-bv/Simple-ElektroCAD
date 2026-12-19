@@ -84,12 +84,24 @@ fun Block.duplicate(id: String): Block {
 
 fun Block.circuits(): List<Block> = walk().filter { it.type == BlockType.AUTOMAAT }.toList()
 
-/** Total number of socket outlets in the subtree. */
-fun Block.socketCount(): Int = descendants().filter { it.type == BlockType.STOPCONTACT }.sumOf { it.count }
+/** Descendants that belong to this circuit/board itself: does not enter sub-boards (verdeelbord). */
+fun Block.localDescendants(): Sequence<Block> = children.asSequence().flatMap { c ->
+    if (c.type == BlockType.VERDEELBORD) sequenceOf(c) else sequenceOf(c) + c.localDescendants()
+}
 
-fun Block.lightCount(): Int = descendants().filter { it.type == BlockType.LICHTPUNT }.sumOf { it.count }
+/** Number of socket outlets on this circuit (sub-boards excluded). */
+fun Block.socketCount(): Int = localDescendants().filter { it.type == BlockType.STOPCONTACT }.sumOf { it.count }
 
-fun Block.consumers(): List<Block> = descendants().filter { it.type.isConsumer }.toList()
+fun Block.lightCount(): Int = localDescendants().filter { it.type == BlockType.LICHTPUNT }.sumOf { it.count }
 
-/** Rooms served by a subtree (non blank, distinct). */
-fun Block.rooms(): List<String> = (listOf(room) + descendants().map { it.room }).filter { it.isNotBlank() }.distinct()
+/** Consumers on this circuit (sub-boards excluded). */
+fun Block.consumers(): List<Block> = localDescendants().filter { it.type.isConsumer }.toList()
+
+/** All consumers in the whole subtree, sub-boards included. */
+fun Block.allConsumers(): List<Block> = descendants().filter { it.type.isConsumer }.toList()
+
+/** Rooms served by this circuit (non blank, distinct). */
+fun Block.rooms(): List<String> = (listOf(room) + localDescendants().map { it.room }).filter { it.isNotBlank() }.distinct()
+
+/** True if this circuit feeds a sub-board. */
+fun Block.feedsBoard(): Boolean = children.any { it.type == BlockType.VERDEELBORD }

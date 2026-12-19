@@ -36,7 +36,9 @@ enum class BlockType(
     HOOFDSCHAKELAAR("Hoofdschakelaar", "Главный выключатель", Category.PROTECTION, "HS"),
     DIFFERENTIEEL("Differentieelschakelaar", "УЗО (дифференциал)", Category.PROTECTION, "Δ"),
     AUTOMAAT("Automaat (kring)", "Автомат (линия)", Category.CIRCUIT, "A"),
+    VERDEELBORD("Onderverdeelbord", "Подщит (verdeelbord)", Category.SUPPLY, "VB"),
     SCHAKELAAR("Schakelaar", "Выключатель", Category.CONTROL, "S"),
+    TELERUPTOR("Teleruptor", "Импульсное реле", Category.CONTROL, "TL"),
     STOPCONTACT("Stopcontact", "Розетка", Category.CONSUMER, "SC", 300),
     LICHTPUNT("Lichtpunt", "Светильник", Category.CONSUMER, "L", 60),
     KOOKFORNUIS("Kookfornuis", "Варочная панель", Category.CONSUMER, "KF", 7000),
@@ -49,6 +51,7 @@ enum class BlockType(
     WARMTEPOMP("Warmtepomp", "Тепловой насос", Category.CONSUMER, "WP", 3500),
     LAADPAAL("Laadpaal", "Зарядка электромобиля", Category.CONSUMER, "LP", 7400),
     VENTILATIE("Ventilatie / dampkap", "Вентиляция / вытяжка", Category.CONSUMER, "VE", 200),
+    TRANSFORMATOR("Beltransformator", "Трансформатор (звонок/управление)", Category.CONSUMER, "T", 50),
     DIVERS("Ander toestel", "Другой потребитель", Category.CONSUMER, "?", 1000),
     ;
 
@@ -67,11 +70,11 @@ enum class BlockType(
 
         /** Which block types may be placed directly below a given parent type. */
         fun allowedChildren(parent: BlockType): List<BlockType> = when (parent) {
-            AANSLUITING -> listOf(HOOFDSCHAKELAAR, DIFFERENTIEEL, AUTOMAAT)
+            AANSLUITING, VERDEELBORD -> listOf(HOOFDSCHAKELAAR, DIFFERENTIEEL, AUTOMAAT)
             HOOFDSCHAKELAAR -> listOf(DIFFERENTIEEL, AUTOMAAT)
             DIFFERENTIEEL -> listOf(DIFFERENTIEEL, AUTOMAAT)
-            AUTOMAAT -> listOf(SCHAKELAAR) + consumers
-            SCHAKELAAR -> listOf(LICHTPUNT, VENTILATIE, STOPCONTACT)
+            AUTOMAAT -> listOf(SCHAKELAAR, TELERUPTOR, VERDEELBORD) + consumers
+            SCHAKELAAR, TELERUPTOR -> listOf(LICHTPUNT, VENTILATIE, STOPCONTACT)
             else -> emptyList()
         }
     }

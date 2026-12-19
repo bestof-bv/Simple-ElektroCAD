@@ -1,0 +1,263 @@
+package com.simpleelektrocad.app.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FitScreen
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.simpleelektrocad.app.AppViewModel
+import com.simpleelektrocad.app.ShapeRenderer
+import com.simpleelektrocad.core.calc.Calculations
+import com.simpleelektrocad.core.model.Block
+import com.simpleelektrocad.core.model.Boards
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import com.simpleelektrocad.core.model.BlockType
+import com.simpleelektrocad.core.model.Category
+import com.simpleelektrocad.core.model.Numbering
+import com.simpleelektrocad.core.model.find
+import com.simpleelektrocad.core.render.EplanLayout
+import com.simpleelektrocad.core.render.SchemaLayout
+import com.simpleelektrocad.core.rules.Severity
+import java.util.Locale
+
+@Composable
+fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
+    val project by vm.project.collectAsStateWithLifecycle()
+    val findings by vm.findings.collectAsStateWithLifecycle()
+    val calcs by vm.calcs.collectAsStateWithLifecycle()
+    val selected by vm.selected.collectAsStateWithLifecycle()
+    val eplan by vm.eplan.collectAsStateWithLifecycle()
+
+    val errorIds = remember(findings) { findings.filter { it.severity == Severity.ERROR }.mapNotNull { it.blockId }.toSet() }
+    val drawings = remember(project, errorIds, selected, eplan) {
+        if (eplan) EplanLayout().layout(project, errorIds, selected)
+        else project.roots.map { r -> SchemaLayout().layout(r, project.titleOf(r), errorIds, selected).copy(title = project.titleOf(r)) }
+    }
+    val pageIdx = page.coerceIn(0, drawings.lastIndex)
+    val drawing = drawings[pageIdx]
+
+    var scale by remember { mutableFloatStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+    var viewSize by remember { mutableStateOf(IntSize.Zero) }
+    var editing by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+    var boardsMenu by remember { mutableStateOf(false) }
+    var addingBoard by remember { mutableStateOf(false) }
+
+    fun fit() {
+        if (viewSize.width == 0) return
+        scale = minOf(viewSize.width / drawing.width, viewSize.height / drawing.height).coerceIn(0.1f, 3f)
+        offset = Offset(
+            (viewSize.width - drawing.width * scale) / 2,
+            if (eplan) (viewSize.height - drawing.height * scale) / 2 else 0f,
+        )
+    }
+    LaunchedEffect(viewSize, eplan, pageIdx) { fit() }
+
+    // when a block is selected from elsewhere (AI screen / tree), jump to the sheet that shows it
+    LaunchedEffect(selected, eplan) {
+        val id = selected ?: return@LaunchedEffect
+        if (drawings[pageIdx].hitBoxes.none { it.blockId == id }) {
+            drawings.indexOfFirst { d -> d.hitBoxes.any { it.blockId == id } }.takeIf { it >= 0 }?.let(onPage)
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Color(0xFFEDEFF2))) {
+        Canvas(
+            Modifier
+                .fillMaxSize()
+                .onSizeChanged { viewSize = it }
+                .pointerInput(Unit) {
+                    detectTransformGestures { centroid, pan, zoom, _ ->
+                        val newScale = (scale * zoom).coerceIn(0.08f, 8f)
+                        offset = (offset - centroid) * (newScale / scale) + centroid + pan
+                        scale = newScale
+                    }
+                }
+                .pointerInput(drawing) {
+                    detectTapGestures { p ->
+                        vm.select(drawing.hit((p.x - offset.x) / scale, (p.y - offset.y) / scale))
+                    }
+                },
+        ) {
+            withTransform({
+                translate(offset.x, offset.y)
+                scale(scale, scale, pivot = Offset.Zero)
+            }) {
+                drawRect(Color.White, size = androidx.compose.ui.geometry.Size(drawing.width, drawing.height))
+                drawIntoCanvas { ShapeRenderer.draw(it.nativeCanvas, drawing) }
+            }
+        }
+
+        // top toolbar: style + sheets
+        Surface(Modifier.align(Alignment.TopCenter).padding(8.dp), shape = MaterialTheme.shapes.large, tonalElevation = 3.dp, shadowElevation = 2.dp) {
+            // scrolls sideways on narrow phones so no button is cut off
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box {
+                    AssistChip(onClick = { boardsMenu = true }, label = { Text("Щиты") }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.ViewList, null) })
+                    DropdownMenu(expanded = boardsMenu, onDismissRequest = { boardsMenu = false }) {
+                        Boards.all(project).forEach { (r, b) ->
+                            DropdownMenuItem(
+                                text = { Text((if (b.id == r.id) "" else "   ↳ ") + Boards.title(project, r, b)) },
+                                onClick = {
+                                    boardsMenu = false
+                                    drawings.indexOfFirst { d -> d.hitBoxes.any { it.blockId == b.id } }
+                                        .takeIf { it >= 0 }?.let(onPage) ?: vm.select(b.id)
+                                },
+                            )
+                        }
+                        HorizontalDivider()
+                        DropdownMenuItem(text = { Text("Добавить щит…") }, leadingIcon = { Icon(Icons.Default.Add, null) },
+                            onClick = { boardsMenu = false; addingBoard = true })
+                    }
+                }
+                FilterChip(selected = eplan, onClick = { vm.setEplan(true) }, label = { Text("EPLAN") })
+                FilterChip(selected = !eplan, onClick = { vm.setEplan(false) }, label = { Text("Обзор") })
+                if (drawings.size > 1) {
+                    IconButton(onClick = { onPage(pageIdx - 1) }, enabled = pageIdx > 0) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Назад") }
+                    Text("${pageIdx + 1}/${drawings.size}", style = MaterialTheme.typography.labelLarge)
+                    IconButton(onClick = { onPage(pageIdx + 1) }, enabled = pageIdx < drawings.lastIndex) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Вперёд") }
+                }
+                IconButton(onClick = { fit() }) { Icon(Icons.Default.FitScreen, "Вписать") }
+            }
+        }
+        if (eplan && drawing.title.isNotBlank()) {
+            Text(drawing.title, Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 64.dp), style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+        }
+
+        val block = selected?.let { project.findBlock(it) }
+        if (block != null) {
+            val names = remember(project) { project.roots.fold(emptyMap<String, String>()) { m, r -> m + Numbering.compute(r) } }
+            val tags = remember(project) { project.roots.fold(emptyMap<String, String>()) { m, r -> m + Numbering.tags(r) } }
+            Card(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(listOfNotNull(names[block.id], tags[block.id], block.displayName()).joinToString("  "), style = MaterialTheme.typography.titleMedium)
+                            Text(block.type.ru + (block.summary().takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall)
+                        }
+                        IconButton(onClick = { vm.select(null) }) { Icon(Icons.Default.Close, "Закрыть") }
+                    }
+                    QuickEdit(vm, block)
+                    calcs.firstOrNull { it.circuitId == block.id }?.let { CalcLine(it) }
+                    findings.filter { it.blockId == block.id && it.severity != Severity.INFO }.forEach { f ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("• ${f.message}", color = severityColor(f.severity), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                            f.fix?.let { AssistChip(onClick = { vm.applyFix(f) }, label = { Text("Исправить") }) }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FilledTonalButton(onClick = { editing = true }) { Icon(Icons.Default.Edit, null); Text(" Все свойства") }
+                        Box {
+                            FilledTonalButton(onClick = { adding = true }) { Icon(Icons.Default.Add, null); Text(" Добавить") }
+                            AddBlockMenu(block.type, adding, { adding = false }) { vm.addChild(block.id, it) }
+                        }
+                        if (block.id != project.root.id) IconButton(onClick = { vm.delete(block.id) }) { Icon(Icons.Default.Delete, "Удалить") }
+                    }
+                }
+            }
+            if (editing) BlockEditDialog(block, onSave = vm::updateBlock) { editing = false }
+        }
+        if (addingBoard) AddBoardDialog(project, onSub = vm::addSubBoard, onSupply = vm::addSupply) { addingBoard = false }
+    }
+}
+
+/** Steppers that change the selected block immediately; the drawing, checks and calculations follow live. */
+@Composable
+private fun QuickEdit(vm: AppViewModel, b: Block) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        val hasAmpere = b.type.category == Category.SUPPLY && b.type != BlockType.VERDEELBORD ||
+            b.type.category == Category.PROTECTION || b.type == BlockType.AUTOMAAT
+        if (hasAmpere) Stepper("${b.ampere ?: "?"} A", { vm.stepAmpere(b.id, -1) }, { vm.stepAmpere(b.id, +1) })
+        if (b.type == BlockType.AUTOMAAT) {
+            Stepper("${b.cableSection ?: "?"} мм²", { vm.stepSection(b.id, -1) }, { vm.stepSection(b.id, +1) })
+            AssistChip(onClick = { vm.cycleCurve(b.id) }, label = { Text("кривая ${b.effectiveCurve}") })
+        }
+        if (hasAmpere) AssistChip(onClick = { vm.cyclePoles(b.id) }, label = { Text("${b.poles}P") })
+        if (b.type == BlockType.DIFFERENTIEEL) AssistChip(onClick = { vm.cycleSensitivity(b.id) }, label = { Text("${b.sensitivityMa ?: "?"} mA") })
+        if (b.type.isConsumer || b.type == BlockType.SCHAKELAAR) Stepper("×${b.count}", { vm.stepCount(b.id, -1) }, { vm.stepCount(b.id, +1) })
+        if (b.type == BlockType.AUTOMAAT) {
+            var text by remember(b.id) { mutableStateOf(b.cableLengthM?.let { fmt0(it) } ?: "") }
+            OutlinedTextField(
+                text, { t -> text = t; vm.setLength(b.id, t.replace(',', '.').toDoubleOrNull()) },
+                label = { Text("Длина, м") }, singleLine = true, modifier = Modifier.padding(bottom = 4.dp).fillMaxWidth(0.35f),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Stepper(text: String, minus: () -> Unit, plus: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        FilledTonalIconButton(onClick = minus) { Text("−") }
+        Text(text, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.labelLarge)
+        FilledTonalIconButton(onClick = plus) { Text("+") }
+    }
+}
+
+private fun fmt0(v: Double) = if (v % 1.0 == 0.0) v.toInt().toString() else String.format(Locale.ROOT, "%.1f", v)
+private fun fmt1(v: Double) = String.format(Locale.ROOT, "%.1f", v)
+
+@Composable
+fun CalcLine(c: Calculations.CircuitCalc) {
+    val ok = Color(0xFF2E7D32); val bad = Color(0xFFC62828)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Ib ${fmt1(c.ib)} A", color = if (c.loadOk) ok else bad, style = MaterialTheme.typography.labelMedium)
+        Text("Iz ${c.iz ?: "?"} A", style = MaterialTheme.typography.labelMedium)
+        Text(c.cumulativeDropPct?.let { "ΔU ${fmt1(it)} %" } ?: "ΔU — (нет длины)", color = if (c.dropOk) ok else bad, style = MaterialTheme.typography.labelMedium)
+        Text(c.ikMinA?.let { "Ik ${it.toInt()} A ≥ ${c.ikRequiredA?.toInt()} A" } ?: "Ik —", color = if (c.tripOk) ok else bad, style = MaterialTheme.typography.labelMedium)
+    }
+}

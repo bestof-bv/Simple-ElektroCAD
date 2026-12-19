@@ -16,6 +16,10 @@ fun newId(): String = UUID.randomUUID().toString().substring(0, 8)
  * @param cableType e.g. "XVB", "VOB in buis", "EXVB".
  * @param count number of identical items (e.g. a double socket = 2).
  * @param room room / location the item is in.
+ * @param curve breaker tripping curve "B", "C" or "D" (default C when null).
+ * @param cableCores number of cores incl. PE; null = derived from poles.
+ * @param cableLengthM cable length in metres (used for voltage drop and short-circuit calculation).
+ * @param tag EPLAN-style device tag override ("-F3"); blank = automatic.
  */
 @Serializable
 data class Block(
@@ -31,14 +35,24 @@ data class Block(
     val count: Int = 1,
     val room: String = "",
     val powerW: Int? = null,
+    val curve: String? = null,
+    val cableCores: Int? = null,
+    val cableLengthM: Double? = null,
+    val tag: String = "",
     val children: List<Block> = emptyList(),
 ) {
+    val effectiveCurve: String get() = curve ?: "C"
+
+    /** Cores including PE: 2P -> 3G, 3P/4P -> 5G, unless set explicitly. */
+    /** Cores incl. PE: 2P -> 3G, 3P (3×230 V) -> 4G, 4P (3N~400 V) -> 5G. */
+    val effectiveCores: Int get() = cableCores ?: (poles.coerceIn(2, 4) + 1)
+
     val effectivePowerW: Int get() = (powerW ?: type.defaultPowerW) * count
 
     /** e.g. "XVB 3G2,5" */
     fun cableDescription(): String? {
         val s = cableSection ?: return null
-        val cores = poles + 1 // + earth
+        val cores = effectiveCores
         val sec = if (s % 1.0 == 0.0) s.toInt().toString() else s.toString().replace('.', ',')
         return "${cableType ?: "XVB"} ${cores}G$sec"
     }
@@ -51,26 +65,61 @@ data class Block(
             BlockType.AANSLUITING -> Block(type = type, label = "Netaansluiting", ampere = 40, poles = 2)
             BlockType.HOOFDSCHAKELAAR -> Block(type = type, ampere = 40, poles = 2)
             BlockType.DIFFERENTIEEL -> Block(type = type, ampere = 40, sensitivityMa = 300, rcdType = "A")
-            BlockType.AUTOMAAT -> Block(type = type, ampere = 16, cableSection = 2.5, cableType = "XVB")
+            BlockType.AUTOMAAT -> Block(type = type, ampere = 16, cableSection = 2.5, cableType = "XVB", curve = "C")
+            BlockType.VERDEELBORD -> Block(type = type, label = "Onderverdeelbord")
             else -> Block(type = type)
         }
 
         /** A circuit breaker sized for a given dedicated appliance, containing it. */
         fun dedicatedCircuit(appliance: Block): Block {
             val (a, s) = Standards.recommendedCircuit(appliance.type)
-            val poles = if (appliance.poles == 4) 4 else 2
+            val poles = if (appliance.poles >= 3) appliance.poles else 2
             return create(BlockType.AUTOMAAT).copy(ampere = a, cableSection = s, poles = poles, children = listOf(appliance))
         }
     }
 }
 
+/**
+ * @param name board / drawing title ("ALGEMEEN BORD")
+ * @param address installation address
+ * @param installer company that draws / installs
+ * @param networkImpedanceOhm assumed loop impedance of the grid at the connection point (Zs upstream)
+ */
 @Serializable
 data class Project(
     val name: String = "Mijn woning",
     val address: String = "",
     val installer: String = "",
+    val client: String = "",
+    val clientAddress: String = "",
+    val boardNumber: String = "",
+    val drawnBy: String = "",
+    val createdOn: String = "",
+    val networkImpedanceOhm: Double = 0.3,
     val root: Block = defaultRoot(),
+    /** Further boards of the same project that have their own supply (own meter / netaansluiting). */
+    val extraBoards: List<NamedBoard> = emptyList(),
 ) {
+    /** Every supply tree of the project: the main one first. */
+    val roots: List<Block> get() = listOf(root) + extraBoards.map { it.root }
+
+    val hasSeveralSupplies: Boolean get() = extraBoards.isNotEmpty()
+
+    fun mapRoots(f: (Block) -> Block): Project = copy(root = f(root), extraBoards = extraBoards.map { it.copy(root = f(it.root)) })
+
+    fun mapRoot(rootId: String, f: (Block) -> Block): Project =
+        if (rootId == root.id) copy(root = f(root))
+        else copy(extraBoards = extraBoards.map { if (it.root.id == rootId) it.copy(root = f(it.root)) else it })
+
+    /** The supply tree that contains [id]. */
+    fun rootOf(id: String): Block? = roots.firstOrNull { it.find(id) != null }
+
+    fun findBlock(id: String): Block? = roots.firstNotNullOfOrNull { it.find(id) }
+
+    /** Display name of a supply tree. */
+    fun titleOf(r: Block): String =
+        if (r.id == root.id) name.ifBlank { "ALGEMEEN BORD" } else extraBoards.firstOrNull { it.root.id == r.id }?.name?.ifBlank { null } ?: "BORD"
+
     companion object {
         fun defaultRoot(): Block {
             val main = Block.create(BlockType.DIFFERENTIEEL).copy(label = "Hoofddifferentieel")
@@ -78,3 +127,7 @@ data class Project(
         }
     }
 }
+
+/** A board with its own supply inside a project. */
+@Serializable
+data class NamedBoard(val name: String, val root: Block = Project.defaultRoot())
