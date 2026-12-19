@@ -26,10 +26,15 @@ jobs:
       code: ${{ steps.v.outputs.code }}
     steps:
       - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then V="${{ github.ref_name }}"; else V="${{ inputs.version }}"; fi
           NAME="${V#[vV]}"
           echo "$NAME" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::version must look like 0.9.1"; exit 1; }
+          # releases here are immutable: a version that already has one can not get the files (fail before building)
+          if gh release view "v$NAME" >/dev/null 2>&1; then echo "::error::Release v$NAME already exists. Run again with a new version."; exit 1; fi
           echo "tag=v$NAME" >> "$GITHUB_OUTPUT"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$(echo "$NAME" | awk -F. '{print $1*10000 + $2*100 + $3}')" >> "$GITHUB_OUTPUT"
