@@ -70,6 +70,8 @@ import com.simpleelektrocad.core.render.EplanLayout
 import com.simpleelektrocad.core.render.SchemaLayout
 import com.simpleelektrocad.core.rules.Severity
 import java.util.Locale
+import com.simpleelektrocad.core.i18n.tr
+import com.simpleelektrocad.core.i18n.label
 
 @Composable
 fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
@@ -143,7 +145,7 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
             // scrolls sideways on narrow phones so no button is cut off
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box {
-                    AssistChip(onClick = { boardsMenu = true }, label = { Text("Щиты") }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.ViewList, null) })
+                    AssistChip(onClick = { boardsMenu = true }, label = { Text(tr("Щиты")) }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.ViewList, null) })
                     DropdownMenu(expanded = boardsMenu, onDismissRequest = { boardsMenu = false }) {
                         Boards.all(project).forEach { (r, b) ->
                             DropdownMenuItem(
@@ -156,18 +158,18 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
                             )
                         }
                         HorizontalDivider()
-                        DropdownMenuItem(text = { Text("Добавить щит…") }, leadingIcon = { Icon(Icons.Default.Add, null) },
+                        DropdownMenuItem(text = { Text(tr("Добавить щит…")) }, leadingIcon = { Icon(Icons.Default.Add, null) },
                             onClick = { boardsMenu = false; addingBoard = true })
                     }
                 }
                 FilterChip(selected = eplan, onClick = { vm.setEplan(true) }, label = { Text("EPLAN") })
-                FilterChip(selected = !eplan, onClick = { vm.setEplan(false) }, label = { Text("Обзор") })
+                FilterChip(selected = !eplan, onClick = { vm.setEplan(false) }, label = { Text(tr("Обзор")) })
                 if (drawings.size > 1) {
-                    IconButton(onClick = { onPage(pageIdx - 1) }, enabled = pageIdx > 0) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Назад") }
+                    IconButton(onClick = { onPage(pageIdx - 1) }, enabled = pageIdx > 0) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, tr("Назад")) }
                     Text("${pageIdx + 1}/${drawings.size}", style = MaterialTheme.typography.labelLarge)
-                    IconButton(onClick = { onPage(pageIdx + 1) }, enabled = pageIdx < drawings.lastIndex) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Вперёд") }
+                    IconButton(onClick = { onPage(pageIdx + 1) }, enabled = pageIdx < drawings.lastIndex) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, tr("Вперёд")) }
                 }
-                IconButton(onClick = { fit() }) { Icon(Icons.Default.FitScreen, "Вписать") }
+                IconButton(onClick = { fit() }) { Icon(Icons.Default.FitScreen, tr("Вписать")) }
             }
         }
         if (eplan && drawing.title.isNotBlank()) {
@@ -183,25 +185,25 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(listOfNotNull(names[block.id], tags[block.id], block.displayName()).joinToString("  "), style = MaterialTheme.typography.titleMedium)
-                            Text(block.type.ru + (block.summary().takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall)
+                            Text(block.type.label + (block.summary().takeIf { it.isNotBlank() }?.let { " · ${it}" } ?: ""), style = MaterialTheme.typography.bodySmall)
                         }
-                        IconButton(onClick = { vm.select(null) }) { Icon(Icons.Default.Close, "Закрыть") }
+                        IconButton(onClick = { vm.select(null) }) { Icon(Icons.Default.Close, tr("Закрыть")) }
                     }
                     QuickEdit(vm, block)
                     calcs.firstOrNull { it.circuitId == block.id }?.let { CalcLine(it) }
                     findings.filter { it.blockId == block.id && it.severity != Severity.INFO }.forEach { f ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("• ${f.message}", color = severityColor(f.severity), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                            f.fix?.let { AssistChip(onClick = { vm.applyFix(f) }, label = { Text("Исправить") }) }
+                            f.fix?.let { AssistChip(onClick = { vm.applyFix(f) }, label = { Text(tr("Исправить")) }) }
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FilledTonalButton(onClick = { editing = true }) { Icon(Icons.Default.Edit, null); Text(" Все свойства") }
+                        FilledTonalButton(onClick = { editing = true }) { Icon(Icons.Default.Edit, null); Text(tr(" Все свойства")) }
                         Box {
-                            FilledTonalButton(onClick = { adding = true }) { Icon(Icons.Default.Add, null); Text(" Добавить") }
+                            FilledTonalButton(onClick = { adding = true }) { Icon(Icons.Default.Add, null); Text(tr(" Добавить")) }
                             AddBlockMenu(block.type, adding, { adding = false }) { vm.addChild(block.id, it) }
                         }
-                        if (block.id != project.root.id) IconButton(onClick = { vm.delete(block.id) }) { Icon(Icons.Default.Delete, "Удалить") }
+                        if (block.id != project.root.id) IconButton(onClick = { vm.delete(block.id) }) { Icon(Icons.Default.Delete, tr("Удалить")) }
                     }
                 }
             }
@@ -219,9 +221,9 @@ private fun QuickEdit(vm: AppViewModel, b: Block) {
             b.type.category == Category.PROTECTION || b.type == BlockType.AUTOMAAT
         if (hasAmpere) Stepper("${b.ampere ?: "?"} A", { vm.stepAmpere(b.id, -1) }, { vm.stepAmpere(b.id, +1) })
         if (b.type == BlockType.AUTOMAAT) {
-            Stepper("${b.cableSection ?: "?"} мм²", { vm.stepSection(b.id, -1) }, { vm.stepSection(b.id, +1) })
-            AssistChip(onClick = { vm.cycleCurve(b.id) }, label = { Text("кривая ${b.effectiveCurve}") })
-            AssistChip(onClick = { vm.cycleBreakingCapacity(b.id) }, label = { Text("Icn ${b.breakingCapacityKa?.let { fmtNum(it) + " кА" } ?: "?"}") })
+            Stepper(tr("{0} мм²", b.cableSection ?: "?"), { vm.stepSection(b.id, -1) }, { vm.stepSection(b.id, +1) })
+            AssistChip(onClick = { vm.cycleCurve(b.id) }, label = { Text(tr("кривая {0}", b.effectiveCurve)) })
+            AssistChip(onClick = { vm.cycleBreakingCapacity(b.id) }, label = { Text("Icn ${b.breakingCapacityKa?.let { fmtNum(it) + tr(" кА") } ?: "?"}") })
         }
         if (hasAmpere) AssistChip(onClick = { vm.cyclePoles(b.id) }, label = { Text("${b.polesText}") })
         if (b.type == BlockType.DIFFERENTIEEL) AssistChip(onClick = { vm.cycleSensitivity(b.id) }, label = { Text("${b.sensitivityMa ?: "?"} mA") })
@@ -230,7 +232,7 @@ private fun QuickEdit(vm: AppViewModel, b: Block) {
             var text by remember(b.id) { mutableStateOf(b.cableLengthM?.let { fmt0(it) } ?: "") }
             OutlinedTextField(
                 text, { t -> text = t; vm.setLength(b.id, t.replace(',', '.').toDoubleOrNull()) },
-                label = { Text("Длина, м") }, singleLine = true, modifier = Modifier.padding(bottom = 4.dp).fillMaxWidth(0.35f),
+                label = { Text(tr("Длина, м")) }, singleLine = true, modifier = Modifier.padding(bottom = 4.dp).fillMaxWidth(0.35f),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
         }
@@ -255,11 +257,11 @@ fun CalcLine(c: Calculations.CircuitCalc) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Ib ${fmt1(c.ib)} A", color = if (c.loadOk) ok else bad, style = MaterialTheme.typography.labelMedium)
         Text("Iz ${c.iz ?: "?"} A", style = MaterialTheme.typography.labelMedium)
-        Text(c.cumulativeDropPct?.let { "ΔU ${fmt1(it)} %" } ?: "ΔU — (нет длины)", color = if (c.dropOk) ok else bad, style = MaterialTheme.typography.labelMedium)
+        Text(c.cumulativeDropPct?.let { "ΔU ${fmt1(it)} %" } ?: tr("ΔU — (нет длины)"), color = if (c.dropOk) ok else bad, style = MaterialTheme.typography.labelMedium)
         Text(c.ikMinA?.let { "Ik ${it.toInt()} A ≥ ${c.ikRequiredA?.toInt()} A" } ?: "Ik —", color = if (c.tripOk) ok else bad, style = MaterialTheme.typography.labelMedium)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         c.izCorrected?.let { Text("Iz' ${fmt1(it)} A", color = if (c.deratedOk) ok else bad, style = MaterialTheme.typography.labelMedium) }
-        c.ikMaxA?.let { Text("Ik,max ${fmt1(it / 1000)} кА / Icn ${c.icnKa?.let { v -> fmtNum(v) } ?: "?"}", color = if (c.breakingOk) ok else bad, style = MaterialTheme.typography.labelMedium) }
+        c.ikMaxA?.let { Text(tr("Ik,max {0} кА / Icn {1}", fmt1(it / 1000), c.icnKa?.let { v -> fmtNum(v) } ?: "?"), color = if (c.breakingOk) ok else bad, style = MaterialTheme.typography.labelMedium) }
     }
 }

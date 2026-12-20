@@ -152,10 +152,10 @@ object Standards {
         else -> 16 to 2.5
     }
 
-    private val wetRoomWords = listOf("badkamer", "bad", "douche", "bathroom", "shower", "ванн", "душ", "санузел")
+    private val wetRoomWords = listOf("badkamer", "bad", "douche", "bathroom", "shower", "ванн", "душ", "санузел", "salle de bain", "salle d'eau", "sdb")
 
     private val outdoorWords = listOf("buiten", "tuin", "terras", "oprit", "gevel", "carport", "zwembad", "outdoor", "garden",
-        "terrace", "улиц", "сад", "двор", "террас", "фасад", "наруж")
+        "terrace", "outside", "улиц", "сад", "двор", "террас", "фасад", "наруж", "extérieur", "exterieur", "jardin", "façade", "piscine", "allée")
 
     /** Outdoors: always behind a 30 mA RCD (AREI). */
     fun isOutdoor(room: String): Boolean {

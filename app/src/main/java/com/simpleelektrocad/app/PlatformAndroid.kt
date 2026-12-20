@@ -21,6 +21,8 @@ import com.simpleelektrocad.core.render.Drawing
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.OutputStream
+import com.simpleelektrocad.core.i18n.tr
+import com.simpleelektrocad.core.update.Updates
 
 /** A picked or captured image. */
 class Photo(private val ctx: Context, private val uri: Uri) {
@@ -39,7 +41,7 @@ class Photo(private val ctx: Context, private val uri: Uri) {
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
         val bmp0 = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
-            ?: error("Не удалось открыть изображение")
+            ?: error(tr("Не удалось открыть изображение"))
         val rotation = runCatching { cr.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } ?: 0 }.getOrDefault(0)
         val scale = minOf(1f, maxSide.toFloat() / maxOf(bmp0.width, bmp0.height))
         val m = Matrix().apply { if (rotation != 0) postRotate(rotation.toFloat()); postScale(scale, scale) }
@@ -84,6 +86,12 @@ fun rememberAndroidPlatform(): PlatformUi {
     return remember(ctx) {
         object : PlatformUi {
             override val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
+            override val installKind = if (version.endsWith("-nano")) Updates.Kind.NANO_APK else Updates.Kind.APK
+
+            override fun openUrl(url: String) {
+                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    .onFailure { toast(url, long = true) }
+            }
 
             override fun toast(text: String, long: Boolean) =
                 Toast.makeText(ctx, text, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
@@ -103,7 +111,7 @@ fun rememberAndroidPlatform(): PlatformUi {
             override fun openText(onText: (String) -> Unit) {
                 pending[0] = { uri ->
                     val text = ctx.contentResolver.openInputStream(uri as Uri)?.use { it.readBytes().decodeToString() }
-                    if (text != null) onText(text) else toast("Не удалось прочитать файл")
+                    if (text != null) onText(text) else toast(tr("Не удалось прочитать файл"))
                 }
                 open.launch(arrayOf("application/json", "text/plain", "*/*"))
             }

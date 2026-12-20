@@ -1,6 +1,18 @@
 package com.simpleelektrocad.app
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.RadioButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import com.simpleelektrocad.core.i18n.I18n
+import com.simpleelektrocad.core.i18n.Lang
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -52,12 +64,23 @@ import com.simpleelektrocad.app.ui.SchemaScreen
 import com.simpleelektrocad.app.ui.SettingsDialog
 import com.simpleelektrocad.core.model.Examples
 import com.simpleelektrocad.core.rules.Severity
+import com.simpleelektrocad.core.i18n.tr
 
-/** The whole app UI, the same on Android and on the desktop. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The whole app UI, the same on Android and on the desktop; a new language rebuilds it with the new texts. */
 @Composable
 fun App(vm: AppViewModel) {
+    val lang by vm.lang.collectAsStateWithLifecycle()
     val ui = LocalPlatform.current
+    LaunchedEffect(Unit) { vm.checkUpdates(ui.version, manual = false) }
+    key(lang) { AppContent(vm) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppContent(vm: AppViewModel) {
+    val ui = LocalPlatform.current
+    val update by vm.update.collectAsStateWithLifecycle()
+    var showLang by remember { mutableStateOf(false) }
     val project by vm.project.collectAsStateWithLifecycle()
     val findings by vm.findings.collectAsStateWithLifecycle()
     val canUndo by vm.canUndo.collectAsStateWithLifecycle()
@@ -75,35 +98,39 @@ fun App(vm: AppViewModel) {
             TopAppBar(
                 title = { Text(project.name, maxLines = 1) },
                 actions = {
-                    IconButton(onClick = vm::undo, enabled = canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, "Отменить") }
+                    IconButton(onClick = vm::undo, enabled = canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, tr("Отменить")) }
                     Box {
-                        IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Меню") }
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, tr("Меню")) }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text("Свойства проекта") }, onClick = { menu = false; showProject = true })
-                            DropdownMenuItem(text = { Text("Новый проект") }, onClick = { menu = false; vm.newProject(); page = 0 })
-                            DropdownMenuItem(text = { Text("Примеры схем") }, onClick = { menu = false; showExamples = true })
-                            DropdownMenuItem(text = { Text("Экспорт PDF (EPLAN A3, все листы)") }, onClick = {
+                            DropdownMenuItem(text = { Text(tr("Свойства проекта")) }, onClick = { menu = false; showProject = true })
+                            DropdownMenuItem(text = { Text(tr("Новый проект")) }, onClick = { menu = false; vm.newProject(); page = 0 })
+                            DropdownMenuItem(text = { Text(tr("Примеры схем")) }, onClick = { menu = false; showExamples = true })
+                            DropdownMenuItem(text = { Text(tr("Экспорт PDF (EPLAN A3, все листы)")) }, onClick = {
                                 menu = false; safely { ui.pdf(project) }
                             })
-                            DropdownMenuItem(text = { Text("Экспорт DXF (все листы)") }, onClick = {
+                            DropdownMenuItem(text = { Text(tr("Экспорт DXF (все листы)")) }, onClick = {
                                 menu = false; safely { ui.dxf(project) }
                             })
-                            DropdownMenuItem(text = { Text("Перечень материалов (CSV)") }, onClick = {
+                            DropdownMenuItem(text = { Text(tr("Перечень материалов (CSV)")) }, onClick = {
                                 menu = false; safely { ui.bomCsv(project) }
                             })
-                            DropdownMenuItem(text = { Text("Экспорт SVG (текущий лист)") }, onClick = {
+                            DropdownMenuItem(text = { Text(tr("Экспорт SVG (текущий лист)")) }, onClick = {
                                 menu = false; safely { ui.svg(project, page) }
                             })
-                            DropdownMenuItem(text = { Text("Экспорт проекта (JSON)") }, onClick = {
+                            DropdownMenuItem(text = { Text(tr("Экспорт проекта (JSON)")) }, onClick = {
                                 menu = false; safely { ui.json("${Exports.safeName(project)}.json", vm.exportJson()) }
                             })
-                            DropdownMenuItem(text = { Text("Импорт проекта (JSON)") }, onClick = {
-                                menu = false; ui.openText { ui.toast(if (vm.importJson(it)) "Проект импортирован" else "Не удалось прочитать файл") }
+                            DropdownMenuItem(text = { Text(tr("Импорт проекта (JSON)")) }, onClick = {
+                                menu = false; ui.openText { ui.toast(if (vm.importJson(it)) tr("Проект импортирован") else tr("Не удалось прочитать файл")) }
                             })
-                            DropdownMenuItem(text = { Text("Профиль проверки (${project.checks.name})") }, onClick = { menu = false; showProfile = true })
-                            if (vm.engine.needsKey) DropdownMenuItem(text = { Text("Настройки ИИ") }, onClick = { menu = false; showSettings = true })
+                            DropdownMenuItem(text = { Text(tr("Профиль проверки ({0})", project.checks.name)) }, onClick = { menu = false; showProfile = true })
+                            if (vm.engine.needsKey) DropdownMenuItem(text = { Text(tr("Настройки ИИ")) }, onClick = { menu = false; showSettings = true })
+                            DropdownMenuItem(text = { Text("Язык · Taal · Langue · Language") }, onClick = { menu = false; showLang = true })
+                            DropdownMenuItem(text = { Text(tr("Проверить обновления")) }, onClick = {
+                                menu = false; vm.checkUpdates(ui.version, manual = true) { ui.toast(it, long = true) }
+                            })
                             HorizontalDivider()
-                            DropdownMenuItem(text = { Text("Версия ${ui.version}", style = MaterialTheme.typography.bodySmall) }, onClick = { menu = false }, enabled = false)
+                            DropdownMenuItem(text = { Text(tr("Версия {0}", ui.version), style = MaterialTheme.typography.bodySmall) }, onClick = { menu = false }, enabled = false)
                         }
                     }
                 },
@@ -112,19 +139,19 @@ fun App(vm: AppViewModel) {
         bottomBar = {
             NavigationBar {
                 NavigationBarItem(selected = tab == 0, onClick = { tab = 0 },
-                    icon = { Icon(Icons.Default.AccountTree, null) }, label = { Text("Схема") })
+                    icon = { Icon(Icons.Default.AccountTree, null) }, label = { Text(tr("Схема")) })
                 NavigationBarItem(selected = tab == 1, onClick = { tab = 1 },
-                    icon = { Icon(Icons.Default.Map, null) }, label = { Text("План") })
+                    icon = { Icon(Icons.Default.Map, null) }, label = { Text(tr("План")) })
                 NavigationBarItem(selected = tab == 4, onClick = { tab = 4 },
-                    icon = { Icon(Icons.Default.ViewModule, null) }, label = { Text("Щит") })
+                    icon = { Icon(Icons.Default.ViewModule, null) }, label = { Text(tr("Щит")) })
                 NavigationBarItem(selected = tab == 2, onClick = { tab = 2 },
-                    icon = { Icon(Icons.Default.Widgets, null) }, label = { Text("Блоки") })
+                    icon = { Icon(Icons.Default.Widgets, null) }, label = { Text(tr("Блоки")) })
                 val errors = findings.count { it.severity == Severity.ERROR }
                 NavigationBarItem(selected = tab == 3, onClick = { tab = 3 },
                     icon = {
-                        BadgedBox(badge = { if (errors > 0) Badge { Text("$errors") } }) { Icon(Icons.Default.AutoAwesome, null) }
+                        BadgedBox(badge = { if (errors > 0) Badge { Text("${errors}") } }) { Icon(Icons.Default.AutoAwesome, null) }
                     },
-                    label = { Text("ИИ") })
+                    label = { Text(tr("ИИ")) })
             }
         },
     ) { padding ->
@@ -140,24 +167,64 @@ fun App(vm: AppViewModel) {
     }
 
     if (showSettings) SettingsDialog(vm) { showSettings = false }
+    if (showLang) AlertDialog(
+        onDismissRequest = { showLang = false },
+        title = { Text("Язык · Taal · Langue · Language") },
+        text = {
+            Column {
+                Lang.entries.forEach { l ->
+                    Row(Modifier.fillMaxWidth().clickable { showLang = false; vm.setLang(l) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = l == I18n.lang, onClick = { showLang = false; vm.setLang(l) })
+                        Text(l.native)
+                    }
+                }
+                Text(tr("Чертежи (PDF, DXF) всегда на нидерландском, как принято в Бельгии."), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { TextButton(onClick = { showLang = false }) { Text(tr("Закрыть")) } },
+    )
+    update?.let { rel ->
+        val asset = rel.asset(ui.installKind)
+        AlertDialog(
+            onDismissRequest = { vm.dismissUpdate() },
+            title = { Text(tr("Доступна версия {0}", rel.version)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(tr("Установлена версия {0}.", ui.version))
+                    if (asset != null) Text(tr("Файл: {0}", asset.name), style = MaterialTheme.typography.bodySmall)
+                    if (rel.notes.isNotBlank()) Text(rel.notes.take(800), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { ui.openUrl(asset?.url ?: rel.page); vm.dismissUpdate() }) { Text(tr("Скачать")) }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { vm.dismissUpdate(skip = true) }) { Text(tr("Пропустить")) }
+                    TextButton(onClick = { ui.openUrl(rel.page); vm.dismissUpdate() }) { Text(tr("Все файлы")) }
+                    TextButton(onClick = { vm.dismissUpdate() }) { Text(tr("Позже")) }
+                }
+            },
+        )
+    }
     if (showProfile) ProfileDialog(
         project.checks,
         onSave = vm::setProfile,
         onExport = { safely { ui.json("profiel.json", vm.exportProfile()) } },
-        onImport = { showProfile = false; ui.openText { ui.toast(if (vm.importProfile(it)) "Профиль проверки загружен" else "Не удалось прочитать профиль") } },
+        onImport = { showProfile = false; ui.openText { ui.toast(if (vm.importProfile(it)) tr("Профиль проверки загружен") else tr("Не удалось прочитать профиль")) } },
     ) { showProfile = false }
     if (showProject) ProjectDialog(project, onSave = vm::updateProjectInfo) { showProject = false }
     if (showExamples) AlertDialog(
         onDismissRequest = { showExamples = false },
-        title = { Text("Примеры схем") },
+        title = { Text(tr("Примеры схем")) },
         text = {
             Column {
                 Examples.all.forEachIndexed { i, ex ->
                     TextButton(onClick = { vm.loadExample(i); page = 0; tab = 0; showExamples = false }) { Column { Text(ex.title); Text(ex.description, style = MaterialTheme.typography.bodySmall) } }
                 }
-                Text("Текущий проект будет заменён (можно отменить).", style = MaterialTheme.typography.bodySmall)
+                Text(tr("Текущий проект будет заменён (можно отменить)."), style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { TextButton(onClick = { showExamples = false }) { Text("Закрыть") } },
+        confirmButton = { TextButton(onClick = { showExamples = false }) { Text(tr("Закрыть")) } },
     )
 }

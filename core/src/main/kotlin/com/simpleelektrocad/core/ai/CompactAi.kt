@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
+import com.simpleelektrocad.core.i18n.tr
 
 /**
  * Prompts and answer parsing for a small on-device model (Gemini Nano): short prompts that fit a few
@@ -53,7 +54,7 @@ object CompactAi {
         val obj = parseObject(answer)
         val items = (obj?.get("items") as? JsonArray)?.mapNotNull { it as? JsonObject }
             ?: salvageObjects(answer).filter { it.containsKey("type") }
-        if (items.isEmpty()) throw ParseException("Модель не вернула список точек.")
+        if (items.isEmpty()) throw ParseException(tr("Модель не вернула список точек."))
         val rooms = LinkedHashMap<String, MutableList<ItemSpec>>()
         for (i in items) {
             val type = itemType(i.str("type")) ?: continue
@@ -61,7 +62,7 @@ object CompactAi {
             val count = (i.int("count") ?: 1).coerceIn(1, 100)
             rooms.getOrPut(room) { mutableListOf() } += ItemSpec(type, count)
         }
-        if (rooms.isEmpty()) throw ParseException("Модель не назвала ни одного известного прибора.")
+        if (rooms.isEmpty()) throw ParseException(tr("Модель не назвала ни одного известного прибора."))
         val spec = HouseSpec(
             rooms = rooms.map { (name, list) -> RoomSpec(name, list) },
             mainAmpere = (obj?.int("mainAmpere") ?: 40).coerceIn(16, 100),
@@ -95,7 +96,7 @@ object CompactAi {
         val obj = parseObject(answer)
         val raw = (obj?.get("devices") as? JsonArray)?.mapNotNull { it as? JsonObject }
             ?: salvageObjects(answer).filter { it.containsKey("kind") }
-        if (raw.isEmpty()) throw ParseException("Модель не нашла на фото ни одного аппарата.")
+        if (raw.isEmpty()) throw ParseException(tr("Модель не нашла на фото ни одного аппарата."))
         val devices = raw.mapIndexed { i, d ->
             BoardImport.Device(
                 ref = d.str("ref").ifBlank { "d${i + 1}" },
@@ -118,7 +119,7 @@ object CompactAi {
             mainAmpere = obj?.int("mainAmpere")?.takeIf { it > 0 } ?: 40,
             mainPoles = if (obj?.bool("threePhase") == true) 4 else 2,
         )
-        val cut = if (obj == null) "Ответ модели был обрезан: распознана только часть аппаратов. " else ""
+        val cut = if (obj == null) tr("Ответ модели был обрезан: распознана только часть аппаратов. ") else ""
         return PhotoResult(root, obj?.str("board").orEmpty(), (cut + obj?.str("notes").orEmpty()).trim(), devices.size)
     }
 

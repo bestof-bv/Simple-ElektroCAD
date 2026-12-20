@@ -71,6 +71,8 @@ import androidx.compose.material3.FilledTonalButton
 import com.simpleelektrocad.core.model.Category
 import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.rules.Severity
+import com.simpleelektrocad.core.i18n.tr
+import com.simpleelektrocad.core.i18n.label
 
 private data class TreeRow(val block: Block, val depth: Int)
 
@@ -87,11 +89,11 @@ private fun categoryColor(c: Category) = when (c) {
 fun Block.summary(): String = buildList {
     ampere?.let { add("${it} A") }
     if (type.category != Category.CONSUMER && type.category != Category.CONTROL) add(polesText)
-    modules?.let { add("$it мод.") }
-    sensitivityMa?.let { add("$it mA") }
-    rcdType?.let { add("тип $it") }
+    modules?.let { add(tr("{0} мод.", it)) }
+    sensitivityMa?.let { add("${it} mA") }
+    rcdType?.let { add(tr("тип {0}", it)) }
     cableDescription()?.let { add(it) }
-    if (count > 1) add("×$count")
+    if (count > 1) add("×${count}")
     if (room.isNotBlank()) add(room)
 }.joinToString(" · ")
 
@@ -151,7 +153,7 @@ fun BlocksScreen(vm: AppViewModel) {
             onDragEnd = {
                 val d = drop; val id0 = dragId
                 dragId = null; drop = null
-                if (id0 != null && d != null && !vm.moveBlock(id0, d.first, d.second)) ui.toast("Сюда этот блок поставить нельзя")
+                if (id0 != null && d != null && !vm.moveBlock(id0, d.first, d.second)) ui.toast(tr("Сюда этот блок поставить нельзя"))
             },
             onDragCancel = { dragId = null; drop = null },
         )
@@ -160,8 +162,8 @@ fun BlocksScreen(vm: AppViewModel) {
     LazyColumn(Modifier.fillMaxSize(), state = listState) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Щитов в проекте: ${Boards.all(project).size}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-                FilledTonalButton(onClick = { addingBoard = true }) { Icon(Icons.Default.Add, null); Text(" Щит") }
+                Text(tr("Щитов в проекте: {0}", Boards.all(project).size), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                FilledTonalButton(onClick = { addingBoard = true }) { Icon(Icons.Default.Add, null); Text(tr(" Щит")) }
             }
             HorizontalDivider()
         }
@@ -172,7 +174,7 @@ fun BlocksScreen(vm: AppViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(project.titleOf(root), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                IconButton(onClick = { renaming = root }) { Icon(Icons.Default.Edit, "Переименовать") }
+                IconButton(onClick = { renaming = root }) { Icon(Icons.Default.Edit, tr("Переименовать")) }
             }
         }
         items(rows, key = { it.block.id }) { r ->
@@ -225,10 +227,10 @@ fun BlocksScreen(vm: AppViewModel) {
         val targets = remember(project, b.id) { Moves.targets(project, b.id) }
         AlertDialog(
             onDismissRequest = { movingTo = null },
-            title = { Text("Перенести «${b.displayName()}» в…") },
+            title = { Text(tr("Перенести «{0}» в…", b.displayName())) },
             text = {
                 LazyColumn {
-                    if (targets.isEmpty()) item { Text("Нет подходящих мест: тип блока сюда не подходит.") }
+                    if (targets.isEmpty()) item { Text(tr("Нет подходящих мест: тип блока сюда не подходит.")) }
                     items(targets, key = { it.id }) { t ->
                         val root = project.rootOf(t.id)
                         val board = if (project.roots.size > 1 && root != null) project.titleOf(root) + " · " else ""
@@ -240,7 +242,7 @@ fun BlocksScreen(vm: AppViewModel) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { movingTo = null }) { Text("Отмена") } },
+            confirmButton = { TextButton(onClick = { movingTo = null }) { Text(tr("Отмена")) } },
         )
     }
 }
@@ -273,7 +275,7 @@ private fun BlockRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // drag handle: hold and move the block up, down, into another breaker or group
-        if (handle != null) Icon(Icons.Default.DragIndicator, "Перетащить", handle.size(28.dp).padding(2.dp), tint = MaterialTheme.colorScheme.outline)
+        if (handle != null) Icon(Icons.Default.DragIndicator, tr("Перетащить"), handle.size(28.dp).padding(2.dp), tint = MaterialTheme.colorScheme.outline)
         else Spacer(Modifier.width(28.dp))
         Box(
             Modifier.size(34.dp).background(categoryColor(b.type.category), RoundedCornerShape(6.dp)),
@@ -292,20 +294,20 @@ private fun BlockRow(
                 fontWeight = FontWeight.SemiBold,
                 color = severity?.let { severityColor(it) } ?: Color.Unspecified,
             )
-            Text(b.summary().ifBlank { b.type.ru }, style = MaterialTheme.typography.bodySmall)
+            Text(b.summary().ifBlank { b.type.label }, style = MaterialTheme.typography.bodySmall)
         }
         Box {
-            IconButton(onClick = { adding = true }) { Icon(Icons.Default.Add, "Добавить") }
+            IconButton(onClick = { adding = true }) { Icon(Icons.Default.Add, tr("Добавить")) }
             AddBlockMenu(b.type, adding, { adding = false }, onAdd)
         }
         if (!isRoot) Box {
-            IconButton(onClick = { more = true }) { Icon(Icons.Default.MoreVert, "Ещё") }
+            IconButton(onClick = { more = true }) { Icon(Icons.Default.MoreVert, tr("Ещё")) }
             DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
-                DropdownMenuItem(text = { Text("Выше") }, leadingIcon = { Icon(Icons.Default.KeyboardArrowUp, null) }, onClick = { more = false; onUp() })
-                DropdownMenuItem(text = { Text("Ниже") }, leadingIcon = { Icon(Icons.Default.KeyboardArrowDown, null) }, onClick = { more = false; onDown() })
-                DropdownMenuItem(text = { Text("Перенести в…") }, leadingIcon = { Icon(Icons.Default.SubdirectoryArrowRight, null) }, onClick = { more = false; onMoveTo() })
-                DropdownMenuItem(text = { Text("Дублировать") }, leadingIcon = { Icon(Icons.Default.ContentCopy, null) }, onClick = { more = false; onDuplicate() })
-                DropdownMenuItem(text = { Text("Удалить") }, leadingIcon = { Icon(Icons.Default.Delete, null) }, onClick = { more = false; onDelete() })
+                DropdownMenuItem(text = { Text(tr("Выше")) }, leadingIcon = { Icon(Icons.Default.KeyboardArrowUp, null) }, onClick = { more = false; onUp() })
+                DropdownMenuItem(text = { Text(tr("Ниже")) }, leadingIcon = { Icon(Icons.Default.KeyboardArrowDown, null) }, onClick = { more = false; onDown() })
+                DropdownMenuItem(text = { Text(tr("Перенести в…")) }, leadingIcon = { Icon(Icons.Default.SubdirectoryArrowRight, null) }, onClick = { more = false; onMoveTo() })
+                DropdownMenuItem(text = { Text(tr("Дублировать")) }, leadingIcon = { Icon(Icons.Default.ContentCopy, null) }, onClick = { more = false; onDuplicate() })
+                DropdownMenuItem(text = { Text(tr("Удалить")) }, leadingIcon = { Icon(Icons.Default.Delete, null) }, onClick = { more = false; onDelete() })
             }
         }
     }

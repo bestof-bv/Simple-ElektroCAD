@@ -15,6 +15,7 @@ import com.simpleelektrocad.core.io.ProjectJson
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.rules.Finding
+import com.simpleelektrocad.core.i18n.tr
 
 /**
  * Optional online assistant on top of the offline rule engine, using the official Anthropic SDK.
@@ -205,10 +206,10 @@ class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL,
 
         val response = client.beta().messages().create(params)
         if (response.stopReason().orElse(null) == BetaStopReason.REFUSAL) {
-            throw AssistantException("Запрос отклонён моделью.")
+            throw AssistantException(tr("Запрос отклонён моделью."))
         }
         val board = response.content().firstNotNullOfOrNull { it.text().orElse(null)?.text() }
-            ?: throw AssistantException("Пустой ответ модели.")
+            ?: throw AssistantException(tr("Пустой ответ модели."))
         val devices = board.devices.map {
             BoardImport.Device(
                 ref = it.ref, parentRef = it.parentRef, kind = it.kind, tag = it.tag, label = it.label,
@@ -249,10 +250,10 @@ class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL,
 
         val response = client.beta().messages().create(params)
         if (response.stopReason().orElse(null) == BetaStopReason.REFUSAL) {
-            throw AssistantException("Запрос отклонён моделью. Переформулируйте описание.")
+            throw AssistantException(tr("Запрос отклонён моделью. Переформулируйте описание."))
         }
         val house = response.content().firstNotNullOfOrNull { it.text().orElse(null)?.text() }
-            ?: throw AssistantException("Пустой ответ модели.")
+            ?: throw AssistantException(tr("Пустой ответ модели."))
 
         val rooms = house.rooms.map { r ->
             RoomSpec(
@@ -298,7 +299,7 @@ class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL,
 
         val response = client.beta().messages().create(params)
         if (response.stopReason().orElse(null) == BetaStopReason.REFUSAL) {
-            throw AssistantException("Запрос отклонён моделью.")
+            throw AssistantException(tr("Запрос отклонён моделью."))
         }
         return response.content().mapNotNull { it.text().orElse(null)?.text() }.joinToString("\n").trim()
     }

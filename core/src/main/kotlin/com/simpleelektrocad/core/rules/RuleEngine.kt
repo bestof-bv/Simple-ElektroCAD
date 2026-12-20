@@ -26,6 +26,8 @@ import com.simpleelektrocad.core.model.localDescendants
 import com.simpleelektrocad.core.model.Boards
 import com.simpleelektrocad.core.model.WetZones
 import com.simpleelektrocad.core.model.Plans
+import com.simpleelektrocad.core.i18n.label
+import com.simpleelektrocad.core.i18n.tr
 
 enum class Severity { ERROR, WARNING, INFO }
 
@@ -125,7 +127,7 @@ object RuleEngine {
         val names = Numbering.compute(root)
         fun name(b: Block): String {
             val n = names[b.id]
-            return if (b.type == BlockType.AUTOMAAT) "линия ${n ?: "?"} (kring)" else "${b.type.ru}${n?.let { " $it" } ?: ""}"
+            return if (b.type == BlockType.AUTOMAAT) tr("линия {0} (kring)", n ?: "?") else "${b.type.label}${n?.let { " ${it}" } ?: ""}"
         }
         fun ancestors(b: Block) = root.ancestorsOf(b.id)
         fun rcdAncestors(b: Block) = ancestors(b).filter { it.type == BlockType.DIFFERENTIEEL }
@@ -166,7 +168,7 @@ object RuleEngine {
         return r1.insert(mainId, d) to d.id
     }
 
-    private fun moveIntoNew30(kringId: String) = Fix("Перенести линию под УЗО 30 mA") { root ->
+    private fun moveIntoNew30(kringId: String) = Fix(tr("Перенести линию под УЗО 30 mA")) { root ->
         val (r, rcd) = ensure30mA(root)
         r.move(kringId, rcd)
     }
@@ -176,14 +178,14 @@ object RuleEngine {
     private fun structure(c: Ctx): List<Finding> {
         val out = mutableListOf<Finding>()
         if (c.root.type != BlockType.AANSLUITING) {
-            out += Finding("STRUCT_ROOT", Severity.ERROR, "Схема должна начинаться с ввода (Aansluiting).", c.root.id)
+            out += Finding("STRUCT_ROOT", Severity.ERROR, tr("Схема должна начинаться с ввода (Aansluiting)."), c.root.id)
         }
         for (p in c.root.walk()) {
             val allowed = BlockType.allowedChildren(p.type)
             for (ch in p.children) {
                 if (ch.type in allowed) continue
                 val fix = if (ch.type.isConsumer && p.type.category != com.simpleelektrocad.core.model.Category.CONSUMER) {
-                    Fix("Поместить «${ch.type.ru}» в отдельную линию (automaat)") { root ->
+                    Fix(tr("Поместить «{0}» в отдельную линию (automaat)", ch.type.label)) { root ->
                         val node = root.find(ch.id) ?: return@Fix root
                         val k = if (node.type.needsDedicatedCircuit) Block.dedicatedCircuit(node)
                         else {
@@ -197,7 +199,7 @@ object RuleEngine {
                 } else null
                 out += Finding(
                     "STRUCT_CHILD", Severity.ERROR,
-                    "«${ch.type.ru}» нельзя подключать непосредственно к «${p.type.ru}». Потребители подключаются только через автомат (kring).",
+                    tr("«{0}» нельзя подключать непосредственно к «{1}». Потребители подключаются только через автомат (kring).", ch.type.label, p.type.label),
                     ch.id, fix,
                 )
             }
@@ -213,8 +215,8 @@ object RuleEngine {
         return if (s > Standards.MAIN_RCD_MAX_MA) listOf(
             Finding(
                 "MAIN_RCD_300", Severity.ERROR,
-                "Главное УЗО (hoofddifferentieel) должно быть не более 300 mA (сейчас $s mA).", main.id,
-                Fix("Установить 300 mA") { r -> r.update(main.id) { it.copy(sensitivityMa = 300) } },
+                tr("Главное УЗО (hoofddifferentieel) должно быть не более 300 mA (сейчас {0} mA).", s), main.id,
+                Fix(tr("Установить 300 mA")) { r -> r.update(main.id) { it.copy(sensitivityMa = 300) } },
             )
         ) else emptyList()
     }
@@ -226,9 +228,9 @@ object RuleEngine {
         return listOf(
             Finding(
                 "NO_RCD", Severity.ERROR,
-                "Линии без УЗО: ${bad.joinToString { c.names[it.id] ?: "?" }}. AREI требует главное УЗО ≤300 mA на вводе.",
+                tr("Линии без УЗО: {0}. AREI требует главное УЗО ≤300 mA на вводе.", bad.joinToString { c.names[it.id] ?: "?" }),
                 bad.first().id,
-                Fix("Добавить главное УЗО 300 mA и перенести линии под него") { root ->
+                Fix(tr("Добавить главное УЗО 300 mA и перенести линии под него")) { root ->
                     var (r, main) = ensureMainRcd(root)
                     for (id in ids) r = r.move(id, main)
                     r
@@ -250,10 +252,10 @@ object RuleEngine {
         }
         val wetAppliance = k.consumers().firstOrNull { it.type.needs30mA && it.type != BlockType.LAADPAAL }
         if ((!wetRoom && !outdoor && wetAppliance == null) || c.has30(k)) return@mapNotNull null
-        val why = if (outdoor) "наружная установка (улица, сад, терраса)" else if (wetRoom) "ванная комната / влажное помещение" else wetAppliance!!.type.ru
+        val why = if (outdoor) tr("наружная установка (улица, сад, терраса)") else if (wetRoom) tr("ванная комната / влажное помещение") else wetAppliance!!.type.label
         Finding(
             "WET_30MA", Severity.ERROR,
-            "${c.name(k).replaceFirstChar { it.uppercase() }}: $why — требуется УЗО 30 mA (AREI, natte ruimtes / buiten / wasmachine, droogkast, vaatwasser).",
+            tr("{0}: {1} — требуется УЗО 30 mA (AREI, natte ruimtes / buiten / wasmachine, droogkast, vaatwasser).", c.name(k).replaceFirstChar { it.uppercase() }, why),
             k.id, moveIntoNew30(k.id),
         )
     }
@@ -270,23 +272,23 @@ object RuleEngine {
             val what = "${c.name(b).replaceFirstChar { it.uppercase() }} (${l.name})"
             val sink = WetZones.splashAt(l, i.x, i.y)
             if (sink != null && b.type == BlockType.STOPCONTACT) out += Finding("WET_SPLASH", Severity.WARNING,
-                "$what: ближе 0,60 м от раковины «${sink.name}» — зона брызг: розетка с защитной крышкой (IP44), УЗО 30 mA; лучше отодвинуть.", b.id)
+                tr("{0}: ближе 0,60 м от раковины «{1}» — зона брызг: розетка с защитной крышкой (IP44), УЗО 30 mA; лучше отодвинуть.", what, sink.name), b.id)
             val (v, o) = WetZones.volumeAt(l, i.x, i.y) ?: continue
-            val near = "${o.wet.ru} «${o.name}»"
+            val near = "${o.wet.label} «${o.name}»"
             val switch = b.type == BlockType.SCHAKELAAR || b.type == BlockType.WISSELSCHAKELAAR || b.type == BlockType.KRUISSCHAKELAAR
             val board = b.type == BlockType.VERDEELBORD || b.type == BlockType.AANSLUITING
             when {
                 v == 0 -> {}
                 (v == 1 || v == 2) && (b.type == BlockType.STOPCONTACT || switch || board) -> out += Finding("WET_VOLUME", Severity.ERROR,
-                    "$what: в объёме $v ($near) розетки, выключатели и щиты запрещены (AREI 7.01) — перенесите дальше ${fmt(WetZones.V2)} м от края.", b.id)
+                    tr("{0}: в объёме {1} ({2}) розетки, выключатели и щиты запрещены (AREI 7.01) — перенесите дальше {3} м от края.", what, v, near, fmt(WetZones.V2)), b.id)
                 v == 1 && b.type == BlockType.LICHTPUNT -> out += Finding("WET_VOLUME", Severity.WARNING,
-                    "$what: светильник в объёме 1 ($near) — только SELV ≤ 12 V, IPX4 (AREI 7.01).", b.id)
+                    tr("{0}: светильник в объёме 1 ({1}) — только SELV ≤ 12 V, IPX4 (AREI 7.01).", what, near), b.id)
                 v == 2 && b.type == BlockType.LICHTPUNT -> out += Finding("WET_VOLUME", Severity.INFO,
-                    "$what: светильник в объёме 2 ($near) — класс II или SELV, не ниже IPX4.", b.id)
+                    tr("{0}: светильник в объёме 2 ({1}) — класс II или SELV, не ниже IPX4.", what, near), b.id)
                 v <= 2 -> out += Finding("WET_VOLUME", Severity.WARNING,
-                    "$what: в объёме $v ($near) — только стационарный аппарат, допущенный для этого объёма, IPX4, УЗО 30 mA.", b.id)
+                    tr("{0}: в объёме {1} ({2}) — только стационарный аппарат, допущенный для этого объёма, IPX4, УЗО 30 mA.", what, v, near), b.id)
                 v == 3 && b.type == BlockType.STOPCONTACT && !c.has30(b) -> out += Finding("WET_VOLUME", Severity.ERROR,
-                    "$what: розетка в объёме 3 ($near) — нужна защита УЗО 30 mA.", b.id)
+                    tr("{0}: розетка в объёме 3 ({1}) — нужна защита УЗО 30 mA.", what, near), b.id)
             }
         }
         return out
@@ -301,15 +303,15 @@ object RuleEngine {
             rcds.isEmpty() -> listOf(
                 Finding(
                     "EV_RCD", Severity.ERROR,
-                    "Зарядная станция (laadpaal) в ${c.name(k)} должна быть защищена УЗО 30 mA типа A (с детекцией 6 mA DC) или B.",
+                    tr("Зарядная станция (laadpaal) в {0} должна быть защищена УЗО 30 mA типа A (с детекцией 6 mA DC) или B.", c.name(k)),
                     k.id, moveIntoNew30(k.id),
                 )
             )
             rcds.all { it.rcdType == "AC" } -> listOf(
                 Finding(
                     "EV_RCD_TYPE", Severity.WARNING,
-                    "Для laadpaal УЗО типа AC недостаточно — нужен тип A (или B).", rcds.first().id,
-                    Fix("Сменить тип УЗО на A") { r -> r.update(rcds.first().id) { it.copy(rcdType = "A") } },
+                    tr("Для laadpaal УЗО типа AC недостаточно — нужен тип A (или B)."), rcds.first().id,
+                    Fix(tr("Сменить тип УЗО на A")) { r -> r.update(rcds.first().id) { it.copy(rcdType = "A") } },
                 )
             )
             else -> emptyList()
@@ -318,21 +320,21 @@ object RuleEngine {
 
     private fun cableVsBreaker(c: Ctx): List<Finding> = c.root.circuits().mapNotNull { k ->
         val a = k.ampere ?: return@mapNotNull Finding(
-            "NO_AMPERE", Severity.ERROR, "${c.name(k)}: не указан номинал автомата.", k.id,
-            Fix("Установить 16 A") { r -> r.update(k.id) { it.copy(ampere = 16) } },
+            "NO_AMPERE", Severity.ERROR, tr("{0}: не указан номинал автомата.", c.name(k)), k.id,
+            Fix(tr("Установить 16 A")) { r -> r.update(k.id) { it.copy(ampere = 16) } },
         )
         val s = k.cableSection ?: return@mapNotNull Finding(
-            "NO_SECTION", Severity.ERROR, "${c.name(k)}: не указано сечение кабеля.", k.id,
-            Fix("Установить ${Standards.minSectionFor(a)} мм²") { r -> r.update(k.id) { it.copy(cableSection = Standards.minSectionFor(a)) } },
+            "NO_SECTION", Severity.ERROR, tr("{0}: не указано сечение кабеля.", c.name(k)), k.id,
+            Fix(tr("Установить {0} мм²", Standards.minSectionFor(a))) { r -> r.update(k.id) { it.copy(cableSection = Standards.minSectionFor(a)) } },
         )
         val max = Standards.maxAmpere(s) ?: return@mapNotNull null
         if (a <= max) return@mapNotNull null
         val need = Standards.minSectionFor(a)
         Finding(
             "CABLE_OVERLOAD", Severity.ERROR,
-            "${c.name(k)}: автомат $a A слишком велик для кабеля $s мм² (макс. $max A). Кабель не защищён от перегрузки.",
+            tr("{0}: автомат {1} A слишком велик для кабеля {2} мм² (макс. {3} A). Кабель не защищён от перегрузки.", c.name(k), a, s, max),
             k.id,
-            Fix("Увеличить сечение до $need мм²") { r -> r.update(k.id) { it.copy(cableSection = need) } },
+            Fix(tr("Увеличить сечение до {0} мм²", need)) { r -> r.update(k.id) { it.copy(cableSection = need) } },
         )
     }
 
@@ -342,11 +344,11 @@ object RuleEngine {
         val out = mutableListOf<Finding>()
         val maxSockets = c.profile.maxSocketsPerCircuit
         if (n > maxSockets) {
-            val who = if (maxSockets < Standards.MAX_SOCKETS_PER_CIRCUIT) "профиль «${c.profile.name}» допускает" else "AREI допускает"
+            val who = if (maxSockets < Standards.MAX_SOCKETS_PER_CIRCUIT) tr("профиль «{0}» допускает", c.profile.name) else tr("AREI допускает")
             out += Finding(
                 "MAX_8_SOCKETS", Severity.ERROR,
-                "${c.name(k).replaceFirstChar { it.uppercase() }}: $n розеток — $who максимум $maxSockets на линию.",
-                k.id, Fix("Разделить на несколько линий") { r -> splitSockets(r, k.id, maxSockets) },
+                tr("{0}: {1} розеток — {2} максимум {3} на линию.", c.name(k).replaceFirstChar { it.uppercase() }, n, who, maxSockets),
+                k.id, Fix(tr("Разделить на несколько линий")) { r -> splitSockets(r, k.id, maxSockets) },
             )
         }
         val s = k.cableSection
@@ -354,8 +356,8 @@ object RuleEngine {
         if (s != null && s < minS) {
             out += Finding(
                 "SOCKET_SECTION", Severity.ERROR,
-                "${c.name(k).replaceFirstChar { it.uppercase() }}: линия с розетками должна иметь сечение не менее $minS мм².",
-                k.id, Fix("Установить $minS мм²") { r -> r.update(k.id) { it.copy(cableSection = minS) } },
+                tr("{0}: линия с розетками должна иметь сечение не менее {1} мм².", c.name(k).replaceFirstChar { it.uppercase() }, minS),
+                k.id, Fix(tr("Установить {0} мм²", minS)) { r -> r.update(k.id) { it.copy(cableSection = minS) } },
             )
         }
         val a = k.ampere
@@ -363,8 +365,8 @@ object RuleEngine {
         if (a != null && a > maxA && k.consumers().all { it.type == BlockType.STOPCONTACT }) {
             out += Finding(
                 "SOCKET_AMPERE", Severity.ERROR,
-                "${c.name(k).replaceFirstChar { it.uppercase() }}: розеточная линия — максимум $maxA A (сейчас $a A).",
-                k.id, Fix("Установить $maxA A") { r -> r.update(k.id) { it.copy(ampere = maxA) } },
+                tr("{0}: розеточная линия — максимум {1} A (сейчас {2} A).", c.name(k).replaceFirstChar { it.uppercase() }, maxA, a),
+                k.id, Fix(tr("Установить {0} A", maxA)) { r -> r.update(k.id) { it.copy(ampere = maxA) } },
             )
         }
         out
@@ -400,9 +402,9 @@ object RuleEngine {
         cons.filter { it.type.needsDedicatedCircuit }.map { app ->
             Finding(
                 "DEDICATED", Severity.WARNING,
-                "«${app.type.ru}» в ${c.name(k)} делит линию с другими потребителями. Для мощных приборов нужна отдельная линия.",
+                tr("«{0}» в {1} делит линию с другими потребителями. Для мощных приборов нужна отдельная линия.", app.type.label, c.name(k)),
                 app.id,
-                Fix("Вынести «${app.type.ru}» в отдельную линию") { r ->
+                Fix(tr("Вынести «{0}» в отдельную линию", app.type.label)) { r ->
                     val node = r.find(app.id) ?: return@Fix r
                     val nk = Block.dedicatedCircuit(node)
                     r.remove(app.id).insertAfter(k.id, nk)
@@ -419,9 +421,9 @@ object RuleEngine {
         if (cur >= a || k.poles >= 3) return@mapNotNull null
         Finding(
             "APPLIANCE_RATING", Severity.WARNING,
-            "${c.name(k).replaceFirstChar { it.uppercase() }}: для «${app.type.ru}» обычно нужен автомат $a A и кабель $s мм² (сейчас $cur A).",
+            tr("{0}: для «{1}» обычно нужен автомат {2} A и кабель {3} мм² (сейчас {4} A).", c.name(k).replaceFirstChar { it.uppercase() }, app.type.label, a, s, cur),
             k.id,
-            Fix("Установить $a A / $s мм²") { r ->
+            Fix(tr("Установить {0} A / {1} мм²", a, s)) { r ->
                 r.update(k.id) { it.copy(ampere = a, cableSection = maxOf(s, it.cableSection ?: 0.0)) }
             },
         )
@@ -437,7 +439,7 @@ object RuleEngine {
             if (a > ua) {
                 out += Finding(
                     "SELECTIVITY", Severity.ERROR,
-                    "${c.name(b).replaceFirstChar { it.uppercase() }}: $a A больше, чем вышестоящий «${upstream.type.ru}» ($ua A).",
+                    tr("{0}: {1} A больше, чем вышестоящий «{2}» ({3} A).", c.name(b).replaceFirstChar { it.uppercase() }, a, upstream.type.label, ua),
                     b.id,
                 )
             }
@@ -450,8 +452,8 @@ object RuleEngine {
                 val next = Standards.standardRcdAmpere.firstOrNull { it >= maxBreaker } ?: 100
                 out += Finding(
                     "RCD_RATING", Severity.ERROR,
-                    "УЗО ${d.sensitivityMa ?: "?"} mA ($ia A) меньше, чем автомат ниже по схеме ($maxBreaker A).",
-                    d.id, Fix("Установить УЗО $next A") { r -> r.update(d.id) { it.copy(ampere = next) } },
+                    tr("УЗО {0} mA ({1} A) меньше, чем автомат ниже по схеме ({2} A).", d.sensitivityMa ?: "?", ia, maxBreaker),
+                    d.id, Fix(tr("Установить УЗО {0} A", next)) { r -> r.update(d.id) { it.copy(ampere = next) } },
                 )
             }
         }
@@ -463,8 +465,8 @@ object RuleEngine {
     }.map { b ->
         Finding(
             "EMPTY", Severity.WARNING,
-            "${c.name(b).replaceFirstChar { it.uppercase() }} без потребителей.", b.id,
-            Fix("Удалить пустой блок") { r -> r.remove(b.id) },
+            tr("{0} без потребителей.", c.name(b).replaceFirstChar { it.uppercase() }), b.id,
+            Fix(tr("Удалить пустой блок")) { r -> r.remove(b.id) },
         )
     }.toList()
 
@@ -492,20 +494,20 @@ object RuleEngine {
         if (reserve > 0 && demand <= capacity && demand > usable) return listOf(
             Finding(
                 "LOAD", Severity.WARNING,
-                "Расчётная нагрузка ≈ ${kw(demand)} кВт — $pct % от ввода ${kw(capacity)} кВт: профиль «${c.profile.name}» требует запас $reserve %.",
+                tr("Расчётная нагрузка ≈ {0} кВт — {1} % от ввода {2} кВт: профиль «{3}» требует запас {4} %.", kw(demand), pct, kw(capacity), c.profile.name, reserve),
                 c.root.id,
             )
         )
         return if (demand > capacity) listOf(
             Finding(
                 "LOAD", Severity.WARNING,
-                "Расчётная нагрузка ≈ ${kw(demand)} кВт превышает мощность ввода ${kw(capacity)} кВт ($pct %). Рассмотрите больший ввод, трёхфазное подключение или динамическое управление нагрузкой (laadpaal).",
+                tr("Расчётная нагрузка ≈ {0} кВт превышает мощность ввода {1} кВт ({2} %). Рассмотрите больший ввод, трёхфазное подключение или динамическое управление нагрузкой (laadpaal).", kw(demand), kw(capacity), pct),
                 c.root.id,
             )
         ) else listOf(
             Finding(
                 "LOAD", Severity.INFO,
-                "Установленная мощность ${kw(installed.toDouble())} кВт, расчётная ≈ ${kw(demand)} кВт — $pct % от ввода (${kw(capacity)} кВт).",
+                tr("Установленная мощность {0} кВт, расчётная ≈ {1} кВт — {2} % от ввода ({3} кВт).", kw(installed.toDouble()), kw(demand), pct, kw(capacity)),
                 c.root.id,
             )
         )
@@ -523,9 +525,9 @@ object RuleEngine {
                 val next = Standards.standardBreakers.firstOrNull { it >= r.ib } ?: 63
                 out += Finding(
                     "IB_GT_IN", Severity.WARNING,
-                    "${c.name(k).replaceFirstChar { it.uppercase() }}: расчётный ток Ib = ${f1(r.ib)} A больше номинала автомата ${r.inA} A — автомат будет срабатывать.",
+                    tr("{0}: расчётный ток Ib = {1} A больше номинала автомата {2} A — автомат будет срабатывать.", c.name(k).replaceFirstChar { it.uppercase() }, f1(r.ib), r.inA),
                     k.id,
-                    Fix("Установить $next A (сечение подобрать по Iz)") { root ->
+                    Fix(tr("Установить {0} A (сечение подобрать по Iz)", next)) { root ->
                         root.update(k.id) { it.copy(ampere = next, cableSection = maxOf(it.cableSection ?: 0.0, Standards.minSectionFor(next))) }
                     },
                 )
@@ -534,10 +536,10 @@ object RuleEngine {
                 val s = Calculations.sectionForDrop(project, r)
                 out += Finding(
                     "VOLTAGE_DROP", Severity.ERROR,
-                    "${c.name(k).replaceFirstChar { it.uppercase() }}: падение напряжения ${f1(r.cumulativeDropPct!!)} % > ${f1(r.dropLimitPct)} % " +
-                        "(L = ${r.lengthM?.toInt()} м, Ib = ${f1(r.ib)} A, ${k.cableSection} мм²).",
+                    tr("{0}: падение напряжения {1} % > {2} % ", c.name(k).replaceFirstChar { it.uppercase() }, f1(r.cumulativeDropPct!!), f1(r.dropLimitPct)) +
+                        tr("(L = {0} м, Ib = {1} A, {2} мм²).", r.lengthM?.toInt(), f1(r.ib), k.cableSection),
                     k.id,
-                    s?.let { sec -> Fix("Увеличить сечение до $sec мм²") { root -> root.update(k.id) { it.copy(cableSection = sec) } } },
+                    s?.let { sec -> Fix(tr("Увеличить сечение до {0} мм²", sec)) { root -> root.update(k.id) { it.copy(cableSection = sec) } } },
                 )
             }
             if (!r.tripOk) {
@@ -545,12 +547,12 @@ object RuleEngine {
                 val sec = Calculations.sectionForTrip(project, r)
                 out += Finding(
                     "SHORT_CIRCUIT", Severity.ERROR,
-                    "${c.name(k).replaceFirstChar { it.uppercase() }}: ток КЗ в конце линии Ik,min ≈ ${r.ikMinA!!.toInt()} A меньше порога " +
-                        "мгновенного отключения ${r.ikRequiredA!!.toInt()} A (кривая ${r.curve}, ${r.inA} A). Zs = ${String.format(java.util.Locale.ROOT, "%.2f", r.zsOhm)} Ω.",
+                    tr("{0}: ток КЗ в конце линии Ik,min ≈ {1} A меньше порога ", c.name(k).replaceFirstChar { it.uppercase() }, r.ikMinA!!.toInt()) +
+                        tr("мгновенного отключения {0} A (кривая {1}, {2} A). Zs = {3} Ω.", r.ikRequiredA!!.toInt(), r.curve, r.inA, String.format(java.util.Locale.ROOT, "%.2f", r.zsOhm)),
                     k.id,
                     when {
-                        betterCurve -> Fix("Автомат с кривой B") { root -> root.update(k.id) { it.copy(curve = "B") } }
-                        sec != null -> Fix("Увеличить сечение до $sec мм²") { root -> root.update(k.id) { it.copy(cableSection = sec) } }
+                        betterCurve -> Fix(tr("Автомат с кривой B")) { root -> root.update(k.id) { it.copy(curve = "B") } }
+                        sec != null -> Fix(tr("Увеличить сечение до {0} мм²", sec)) { root -> root.update(k.id) { it.copy(cableSection = sec) } }
                         else -> null
                     },
                 )
@@ -560,16 +562,16 @@ object RuleEngine {
         if (missing > 0 && calcs.isNotEmpty()) {
             out += Finding(
                 "NO_LENGTH", Severity.INFO,
-                "Для $missing из ${calcs.size} линий не указана длина кабеля — падение напряжения и ток КЗ для них не рассчитаны.",
+                tr("Для {0} из {1} линий не указана длина кабеля — падение напряжения и ток КЗ для них не рассчитаны.", missing, calcs.size),
                 null,
             )
         }
         Calculations.phaseBalance(project)?.let { bal ->
-            val txt = bal.entries.joinToString("; ") { (ph, v) -> "$ph ≈ ${f1(v.first)} A" }
+            val txt = bal.entries.joinToString("; ") { (ph, v) -> "${ph} ≈ ${f1(v.first)} A" }
             val max = bal.values.maxOf { it.first }; val min = bal.values.minOf { it.first }
             out += Finding(
                 "PHASES", if (max > 0 && (c.root.ampere ?: 0) > 0 && max > c.root.ampere!!) Severity.WARNING else Severity.INFO,
-                "Распределение по фазам (предложение): $txt. Разница ${f1(max - min)} A.",
+                tr("Распределение по фазам (предложение): {0}. Разница {1} A.", txt, f1(max - min)),
                 c.root.id,
             )
         }
@@ -596,7 +598,7 @@ object RuleEngine {
         val ra = c.settings.earthResistanceOhm ?: return listOf(
             Finding(
                 "EARTH", Severity.INFO,
-                "Сеть TT: укажите сопротивление заземления Ra (Свойства проекта) — от него зависят требования к УЗО.",
+                tr("Сеть TT: укажите сопротивление заземления Ra (Свойства проекта) — от него зависят требования к УЗО."),
                 null,
             )
         )
@@ -604,8 +606,8 @@ object RuleEngine {
         when {
             ra > Standards.EARTH_MAX_OHM -> out += Finding(
                 "EARTH", Severity.ERROR,
-                "Сопротивление заземления Ra = ${f0(ra)} Ω больше ${f0(Standards.EARTH_MAX_OHM)} Ω: заземлитель нужно улучшить " +
-                    "(дополнительные электроды, кольцевой заземлитель) и измерить снова.",
+                tr("Сопротивление заземления Ra = {0} Ω больше {1} Ω: заземлитель нужно улучшить ", f0(ra), f0(Standards.EARTH_MAX_OHM)) +
+                    tr("(дополнительные электроды, кольцевой заземлитель) и измерить снова."),
                 c.root.id,
             )
             ra > Standards.EARTH_OK_OHM -> {
@@ -614,10 +616,10 @@ object RuleEngine {
                     val ids = bad.map { it.id }
                     out += Finding(
                         "EARTH_30MA", Severity.ERROR,
-                        "Ra = ${f0(ra)} Ω (от ${f0(Standards.EARTH_OK_OHM)} до ${f0(Standards.EARTH_MAX_OHM)} Ω): все линии должны быть под УЗО 30 mA. " +
-                            "Без 30 mA: ${bad.joinToString { c.names[it.id] ?: "?" }}.",
+                        tr("Ra = {0} Ω (от {1} до {2} Ω): все линии должны быть под УЗО 30 mA. ", f0(ra), f0(Standards.EARTH_OK_OHM), f0(Standards.EARTH_MAX_OHM)) +
+                            tr("Без 30 mA: {0}.", bad.joinToString { c.names[it.id] ?: "?" }),
                         bad.first().id,
-                        Fix("Перенести линии под УЗО 30 mA") { r -> ids.fold(r) { acc, id -> moveInto30InBoard(acc, id) } },
+                        Fix(tr("Перенести линии под УЗО 30 mA")) { r -> ids.fold(r) { acc, id -> moveInto30InBoard(acc, id) } },
                     )
                 }
             }
@@ -629,9 +631,9 @@ object RuleEngine {
             val ok = listOf(300, 100, 30).firstOrNull { ra * it / 1000.0 <= Standards.TOUCH_VOLTAGE_V && it < ma }
             out += Finding(
                 "TOUCH_VOLTAGE", Severity.ERROR,
-                "УЗО $ma mA: напряжение прикосновения Ra · IΔn = ${f0(ra)} Ω × ${ma / 1000.0} A = ${f1(u)} В больше ${f0(Standards.TOUCH_VOLTAGE_V)} В.",
+                tr("УЗО {0} mA: напряжение прикосновения Ra · IΔn = {1} Ω × {2} A = {3} В больше {4} В.", ma, f0(ra), ma / 1000.0, f1(u), f0(Standards.TOUCH_VOLTAGE_V)),
                 d.id,
-                ok?.let { v -> Fix("Установить УЗО $v mA") { r -> r.update(d.id) { it.copy(sensitivityMa = v) } } },
+                ok?.let { v -> Fix(tr("Установить УЗО {0} mA", v)) { r -> r.update(d.id) { it.copy(sensitivityMa = v) } } },
             )
         }
         return out
@@ -648,25 +650,25 @@ object RuleEngine {
             val k = c.root.find(r.circuitId) ?: continue
             val ikKa = (r.ikMaxA ?: continue) / 1000.0
             val need = Standards.breakingCapacityFor(ikKa)
-            val fix = need?.let { v -> Fix("Автомат с Icn ${f0(v)} кА") { root -> root.update(k.id) { it.copy(breakingCapacityKa = v) } } }
+            val fix = need?.let { v -> Fix(tr("Автомат с Icn {0} кА", f0(v))) { root -> root.update(k.id) { it.copy(breakingCapacityKa = v) } } }
             val name = c.name(k).replaceFirstChar { it.uppercase() }
             if (r.icnKa != null) {
                 if (!r.breakingOk) out += Finding(
                     "BREAKING_CAPACITY", Severity.ERROR,
-                    "$name: отключающая способность автомата Icn ${f0(r.icnKa)} кА меньше максимального тока КЗ в месте установки Ik,max ≈ ${f1(ikKa)} кА.",
+                    tr("{0}: отключающая способность автомата Icn {1} кА меньше максимального тока КЗ в месте установки Ik,max ≈ {2} кА.", name, f0(r.icnKa), f1(ikKa)),
                     k.id, fix,
                 )
             } else if (ikKa > Standards.standardBreakingCapacities.first() + 1e-9) {
                 out += Finding(
                     "BREAKING_CAPACITY", Severity.WARNING,
-                    "$name: Ik,max ≈ ${f1(ikKa)} кА больше 3 кА — укажите отключающую способность автомата (нужно не менее ${need?.let { f0(it) } ?: "?"} кА).",
+                    tr("{0}: Ik,max ≈ {1} кА больше 3 кА — укажите отключающую способность автомата (нужно не менее {2} кА).", name, f1(ikKa), need?.let { f0(it) } ?: "?"),
                     k.id, fix,
                 )
             }
         }
         if (c.settings.ikMaxKa == null) out += Finding(
             "IK_MAX", Severity.INFO,
-            "Максимальный ток КЗ на вводе не указан: принято ${f0(Standards.ASSUMED_IK_MAX_KA)} кА. Уточните у сетевой компании и укажите в свойствах проекта.",
+            tr("Максимальный ток КЗ на вводе не указан: принято {0} кА. Уточните у сетевой компании и укажите в свойствах проекта.", f0(Standards.ASSUMED_IK_MAX_KA)),
             null,
         )
         return out
@@ -678,17 +680,17 @@ object RuleEngine {
         val k = c.root.find(r.circuitId) ?: return@mapNotNull null
         val method = Standards.InstallMethod.of(k.installMethod) ?: Standards.InstallMethod.BUIS
         val conditions = listOfNotNull(
-            method.ru,
-            (k.bundled ?: 1).takeIf { it > 1 }?.let { "в пучке: $it" },
-            (k.ambientC ?: 30).takeIf { it != 30 }?.let { "$it °C" },
+            method.label,
+            (k.bundled ?: 1).takeIf { it > 1 }?.let { tr("в пучке: {0}", it) },
+            (k.ambientC ?: 30).takeIf { it != 30 }?.let { "${it} °C" },
         ).joinToString(", ")
         val sec = Standards.sectionForDerated(k, r.inA ?: return@mapNotNull null)
         Finding(
             "CABLE_DERATED", Severity.ERROR,
-            "${c.name(k).replaceFirstChar { it.uppercase() }}: автомат ${r.inA} A больше допустимого тока кабеля ${k.cableSection} мм² " +
-                "с поправками Iz' ≈ ${f1(r.izCorrected!!)} A ($conditions).",
+            tr("{0}: автомат {1} A больше допустимого тока кабеля {2} мм² ", c.name(k).replaceFirstChar { it.uppercase() }, r.inA, k.cableSection) +
+                tr("с поправками Iz' ≈ {0} A ({1}).", f1(r.izCorrected!!), conditions),
             k.id,
-            sec?.let { s -> Fix("Увеличить сечение до $s мм²") { root -> root.update(k.id) { it.copy(cableSection = s) } } },
+            sec?.let { s -> Fix(tr("Увеличить сечение до {0} мм²", s)) { root -> root.update(k.id) { it.copy(cableSection = s) } } },
         )
     }
 
@@ -705,9 +707,9 @@ object RuleEngine {
             ) {
                 out += Finding(
                     "TWO_WAY_PAIR", Severity.WARNING,
-                    "Проходной выключатель$where без второго проходного выключателя: добавьте второй или замените на обычный.",
+                    tr("Проходной выключатель{0} без второго проходного выключателя: добавьте второй или замените на обычный.", where),
                     sw.id,
-                    if (sw.children.none { it.type.isMultiWay }) Fix("Заменить на обычный выключатель") { r ->
+                    if (sw.children.none { it.type.isMultiWay }) Fix(tr("Заменить на обычный выключатель")) { r ->
                         r.update(sw.id) { it.copy(type = BlockType.SCHAKELAAR) }
                     } else null,
                 )
@@ -715,7 +717,7 @@ object RuleEngine {
             if (sw.type == BlockType.KRUISSCHAKELAAR && sw.descendants().none { it.type == BlockType.WISSELSCHAKELAAR }) {
                 out += Finding(
                     "INTERMEDIATE_SWITCH", Severity.WARNING,
-                    "Перекрёстный выключатель$where должен стоять между двумя проходными: после него нужен проходной выключатель.",
+                    tr("Перекрёстный выключатель{0} должен стоять между двумя проходными: после него нужен проходной выключатель.", where),
                     sw.id,
                 )
             }

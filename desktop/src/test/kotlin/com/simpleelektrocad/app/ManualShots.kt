@@ -41,6 +41,8 @@ class ManualShots {
 
     private val ui = object : PlatformUi {
         override val version = "0.9.10"
+        override val installKind = com.simpleelektrocad.core.update.Updates.Kind.SETUP_EXE
+        override fun openUrl(url: String) {}
         override fun toast(text: String, long: Boolean) {}
         override fun save(fileName: String, mime: String, write: (OutputStream) -> Unit) {}
         override fun openText(onText: (String) -> Unit) {}

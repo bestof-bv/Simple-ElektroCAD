@@ -24,12 +24,14 @@ import java.io.OutputStream
 import java.util.Base64
 import java.util.prefs.Preferences
 import javax.imageio.ImageIO
+import com.simpleelektrocad.core.i18n.tr
+import com.simpleelektrocad.core.update.Updates
 
 /** An image file chosen on the computer. */
 class Photo(private val file: File) {
     /** JPEG with the long side at most [maxSide] px, base64. */
     fun base64Jpeg(maxSide: Int = 1800): String {
-        val src = ImageIO.read(file) ?: error("Не удалось открыть изображение")
+        val src = ImageIO.read(file) ?: error(tr("Не удалось открыть изображение"))
         val k = minOf(1.0, maxSide.toDouble() / maxOf(src.width, src.height))
         val img = BufferedImage((src.width * k).toInt(), (src.height * k).toInt(), BufferedImage.TYPE_INT_RGB)
         img.createGraphics().apply {
@@ -108,6 +110,11 @@ private object Java2D {
 /** File dialogs, settings and messages of the desktop app; [toast] is shown by the window. */
 class DesktopPlatform(private val frame: () -> Frame?, private val onToast: (String) -> Unit) : PlatformUi {
     override val version: String = DesktopPlatform::class.java.`package`?.implementationVersion ?: "dev"
+    override val installKind = Updates.Kind.SETUP_EXE
+
+    override fun openUrl(url: String) {
+        runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(url)) }.onFailure { toast(url) }
+    }
 
     override fun toast(text: String, long: Boolean) = onToast(text)
 
@@ -119,17 +126,17 @@ class DesktopPlatform(private val frame: () -> Frame?, private val onToast: (Str
     }
 
     override fun save(fileName: String, mime: String, write: (OutputStream) -> Unit) {
-        val f = choose("Сохранить", FileDialog.SAVE, name = fileName) ?: return
+        val f = choose(tr("Сохранить"), FileDialog.SAVE, name = fileName) ?: return
         f.outputStream().use(write)
-        toast("Сохранено: ${f.name}")
+        toast(tr("Сохранено: {0}", f.name))
     }
 
     override fun openText(onText: (String) -> Unit) {
-        choose("Открыть", FileDialog.LOAD, pattern = "*.json")?.let { onText(it.readText()) }
+        choose(tr("Открыть"), FileDialog.LOAD, pattern = "*.json")?.let { onText(it.readText()) }
     }
 
     override fun pickPhoto(onPhoto: (Photo) -> Unit) {
-        choose("Фото щита или схемы", FileDialog.LOAD, pattern = "*.jpg;*.jpeg;*.png")?.let { onPhoto(Photo(it)) }
+        choose(tr("Фото щита или схемы"), FileDialog.LOAD, pattern = "*.jpg;*.jpeg;*.png")?.let { onPhoto(Photo(it)) }
     }
 
     override val takePhoto: ((onPhoto: (Photo) -> Unit) -> Unit)? = null

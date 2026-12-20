@@ -54,13 +54,17 @@ import com.simpleelektrocad.core.ai.LineStatus
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.font.FontFamily
+import com.simpleelektrocad.core.i18n.tr
+import com.simpleelektrocad.core.i18n.I18n
+import com.simpleelektrocad.core.i18n.Lang
+import com.simpleelektrocad.core.i18n.label
 
 @Composable
 private fun DescriptionEntryCard(e: DescriptionEntry) {
     val who = when (e.source) {
-        DescSource.TEXT -> "Описание"
-        DescSource.AI -> "Описание · ИИ"
-        DescSource.SCHEMA -> "Изменено на схеме"
+        DescSource.TEXT -> tr("Описание")
+        DescSource.AI -> tr("Описание · ИИ")
+        DescSource.SCHEMA -> tr("Изменено на схеме")
     }
     val time = if (e.time > 0) java.text.SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(java.util.Date(e.time)) else ""
     Card(
@@ -69,7 +73,7 @@ private fun DescriptionEntryCard(e: DescriptionEntry) {
         ),
     ) {
         Column(Modifier.padding(10.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("$who  $time".trim(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text("${who}  ${time}".trim(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             for (l in e.lines) {
                 val (mark, color) = when (l.status) {
                     LineStatus.OK -> "✓" to Color(0xFF2E7D32)
@@ -90,12 +94,33 @@ private fun DescriptionEntryCard(e: DescriptionEntry) {
     }
 }
 
-private const val EXAMPLE = """Ввод 40A.
+/** A sample description in the interface language (the parser reads all four). */
+private fun example(): String = when (I18n.lang) {
+    Lang.RU -> """Ввод 40A.
 Кухня: 8 розеток, варочная панель, духовка, посудомойка, 3 светильника
 Ванная: 2 розетки, 2 светильника, выключатель
 Гостиная: 7 розеток, 4 светильника, 2 выключателя
 Спальня: 4 розетки, светильник
 Гараж: стиральная машина, сушилка"""
+    Lang.NL -> """Aansluiting 40A.
+Keuken: 8 stopcontacten, kookplaat, oven, vaatwasser, 3 lichtpunten
+Badkamer: 2 stopcontacten, 2 lichtpunten, schakelaar
+Woonkamer: 7 stopcontacten, 4 lichtpunten, 2 schakelaars
+Slaapkamer: 4 stopcontacten, lichtpunt
+Garage: wasmachine, droogkast"""
+    Lang.FR -> """Raccordement 40A.
+Cuisine: 8 prises, plaque de cuisson, 1 four, lave-vaisselle, 3 points lumineux
+Salle de bain: 2 prises, 2 points lumineux, interrupteur
+Séjour: 7 prises, 4 points lumineux, 2 interrupteurs
+Chambre: 4 prises, point lumineux
+Garage: lave-linge, sèche-linge"""
+    Lang.EN -> """Main 40A.
+Kitchen: 8 sockets, hob, oven, dishwasher, 3 lights
+Bathroom: 2 sockets, 2 lights, switch
+Living room: 7 sockets, 4 lights, 2 switches
+Bedroom: 4 sockets, light
+Garage: washing machine, dryer"""
+}
 
 @Composable
 fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: () -> Unit) {
@@ -148,8 +173,8 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
                         else androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (engineStatus.canDownload) Button(onClick = { vm.downloadModel() }) { Text("Скачать модель") }
-                        OutlinedButton(onClick = { vm.refreshEngine() }) { Text("Проверить снова") }
+                        if (engineStatus.canDownload) Button(onClick = { vm.downloadModel() }) { Text(tr("Скачать модель")) }
+                        OutlinedButton(onClick = { vm.refreshEngine() }) { Text(tr("Проверить снова")) }
                     }
                 }
             }
@@ -159,36 +184,36 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
         item {
             Card {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Описание схемы", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Описание схемы"), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Опишите помещения и приборы (русский, нидерландский или английский). Число задаёт количество в помещении " +
-                            "(«Кухня: 8 розеток»), «+2 розетки» или «ещё» добавляет, «-1 светильник» или «убрать» удаляет. " +
-                            "Помещения, которых нет в тексте, не меняются; пустая схема собирается целиком. " +
-                            "Все записи сохраняются ниже с отметками, а изменения, сделанные на схеме, попадают в историю сами.",
+                        tr("Опишите помещения и приборы (русский, нидерландский, французский или английский). Число задаёт количество в помещении ") +
+                            tr("(«Кухня: 8 розеток»), «+2 розетки» или «ещё» добавляет, «-1 светильник» или «убрать» удаляет. ") +
+                            tr("Помещения, которых нет в тексте, не меняются; пустая схема собирается целиком. ") +
+                            tr("Все записи сохраняются ниже с отметками, а изменения, сделанные на схеме, попадают в историю сами."),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     if (currentText.isNotBlank()) {
-                        Text("Схема сейчас", style = MaterialTheme.typography.labelLarge)
+                        Text(tr("Схема сейчас"), style = MaterialTheme.typography.labelLarge)
                         SelectionContainer {
                             Text(currentText, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
                         }
-                        TextButton(onClick = { description = currentText }) { Text("Править как текст") }
+                        TextButton(onClick = { description = currentText }) { Text(tr("Править как текст")) }
                     }
                     OutlinedTextField(
                         description, { description = it }, modifier = Modifier.fillMaxWidth(), minLines = 3,
-                        label = { Text(if (currentText.isBlank()) "Описание жилья" else "Что изменить: «Гараж: +2 розетки»") },
+                        label = { Text(if (currentText.isBlank()) tr("Описание жилья") else tr("Что изменить: «Гараж: +2 розетки»")) },
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AssistChip(onClick = { description = EXAMPLE }, label = { Text("Пример") })
+                        AssistChip(onClick = { description = example() }, label = { Text(tr("Пример")) })
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { vm.generateOffline(description) }, enabled = description.isNotBlank() && !ai.busy) {
-                            Text("Применить (офлайн)")
+                            Text(tr("Применить (офлайн)"))
                         }
                         OutlinedButton(
                             onClick = { withAi { vm.generateWithAi(description) } },
                             enabled = description.isNotBlank() && !ai.busy && (engine.needsKey || engineStatus.ready),
-                        ) { Text("С ${engine.name}") }
+                        ) { Text(tr("С {0}", engine.name)) }
                     }
                 }
             }
@@ -198,8 +223,8 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
         if (log.isNotEmpty()) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("История описания", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { vm.clearDescriptionLog() }) { Text("Очистить") }
+                    Text(tr("История описания"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { vm.clearDescriptionLog() }) { Text(tr("Очистить")) }
                 }
             }
             items(log.asReversed().take(40)) { e -> DescriptionEntryCard(e) }
@@ -209,23 +234,23 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
         item {
             Card {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Схема щита по фото", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Схема щита по фото"), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Сфотографируйте открытый щит (маркировку автоматов и УЗО) или бумажную схему. ${engine.name} распознает аппараты, " +
-                            "номиналы и кабели, соберёт дерево блоков и запустит проверку с расчётом. Личные данные со штампа не переносятся.",
+                        tr("Сфотографируйте открытый щит (маркировку автоматов и УЗО) или бумажную схему. {0} распознает аппараты, ", engine.name) +
+                            tr("номиналы и кабели, соберёт дерево блоков и запустит проверку с расчётом. Личные данные со штампа не переносятся."),
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    OutlinedTextField(hint, { hint = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Подсказка (необязательно): «щит гаража, ввод 3x400V»") })
+                    OutlinedTextField(hint, { hint = it }, modifier = Modifier.fillMaxWidth(), label = { Text(tr("Подсказка (необязательно): «щит гаража, ввод 3x400V»")) })
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(asNewBoard, { asNewBoard = it })
-                        Text("Добавить как ещё один щит проекта (иначе заменить основной)", style = MaterialTheme.typography.bodySmall)
+                        Text(tr("Добавить как ещё один щит проекта (иначе заменить основной)"), style = MaterialTheme.typography.bodySmall)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ui.takePhoto?.let { take ->
-                            Button(onClick = { take(::read) }, enabled = !ai.busy) { Icon(Icons.Default.PhotoCamera, null); Text(" Камера") }
+                            Button(onClick = { take(::read) }, enabled = !ai.busy) { Icon(Icons.Default.PhotoCamera, null); Text(tr(" Камера")) }
                         }
                         OutlinedButton(onClick = { ui.pickPhoto(::read) }, enabled = !ai.busy) {
-                            Icon(Icons.Default.PhotoLibrary, null); Text(if (ui.takePhoto == null) " Открыть фото" else " Галерея")
+                            Icon(Icons.Default.PhotoLibrary, null); Text(if (ui.takePhoto == null) tr(" Открыть фото") else tr(" Галерея"))
                         }
                     }
                 }
@@ -246,14 +271,14 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
         item {
             Card {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Проверка по AREI", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Проверка по AREI"), style = MaterialTheme.typography.titleMedium)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (summary.errors == 0 && summary.warnings == 0) Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF2E7D32))
-                        Text("Ошибок: ${summary.errors} · Предупреждений: ${summary.warnings}")
+                        Text(tr("Ошибок: {0} · Предупреждений: {1}", summary.errors, summary.warnings))
                     }
                     if (findings.any { it.fix != null && it.severity != com.simpleelektrocad.core.rules.Severity.INFO }) {
                         FilledTonalButton(onClick = vm::autoFixAll) {
-                            Icon(Icons.Default.AutoFixHigh, null); Text("  Исправить всё автоматически")
+                            Icon(Icons.Default.AutoFixHigh, null); Text(tr("  Исправить всё автоматически"))
                         }
                     }
                 }
@@ -266,7 +291,7 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
                     Text(f.message, style = MaterialTheme.typography.bodyMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         f.fix?.let { fix -> TextButton(onClick = { vm.applyFix(f) }) { Text(fix.title) } }
-                        f.blockId?.let { id -> TextButton(onClick = { onShowBlock(id) }) { Text("Показать") } }
+                        f.blockId?.let { id -> TextButton(onClick = { onShowBlock(id) }) { Text(tr("Показать")) } }
                     }
                 }
             }
@@ -276,33 +301,33 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
         item {
             Card {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Расчёт линий", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Расчёт линий"), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Ib — расчётный ток, In — автомат, Iz — допустимый ток кабеля (Iz' — с поправками на прокладку), ΔU — падение напряжения от ввода " +
-                            "(лимит ${fmtNum(project.checks.dropLimitLightPct)} % свет / ${fmtNum(project.checks.dropLimitOtherPct)} % прочее, профиль ${project.checks.name}), " +
-                            "Ik — минимальный ток КЗ в конце линии (Zнет = ${project.networkImpedanceOhm} Ом), Ik,max — максимальный ток КЗ у автомата " +
-                            "(ввод ${fmtNum(project.effectiveIkMaxKa)} кА${if (project.ikMaxKa == null) ", принято" else ""}) против его Icn.",
+                        tr("Ib — расчётный ток, In — автомат, Iz — допустимый ток кабеля (Iz' — с поправками на прокладку), ΔU — падение напряжения от ввода ") +
+                            tr("(лимит {0} % свет / {1} % прочее, профиль {2}), ", fmtNum(project.checks.dropLimitLightPct), fmtNum(project.checks.dropLimitOtherPct), project.checks.name) +
+                            tr("Ik — минимальный ток КЗ в конце линии (Zнет = {0} Ом), Ik,max — максимальный ток КЗ у автомата ", project.networkImpedanceOhm) +
+                            tr("(ввод {0} кА{1}) против его Icn.", fmtNum(project.effectiveIkMaxKa), if (project.ikMaxKa == null) tr(", принято") else ""),
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    if (calcs.isEmpty()) Text("Нет линий.")
+                    if (calcs.isEmpty()) Text(tr("Нет линий."))
                     calcs.forEach { c ->
                         Column(Modifier.fillMaxWidth()) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(c.name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-                                TextButton(onClick = { onShowBlock(c.circuitId) }) { Text("Показать") }
+                                TextButton(onClick = { onShowBlock(c.circuitId) }) { Text(tr("Показать")) }
                             }
                             Text(
                                 "In ${c.inA ?: "?"} A ${c.curve}${if (c.threePhase) " 3~" else ""}" +
-                                    (c.lengthM?.let { " · L ${String.format(Locale.ROOT, "%.0f", it)} м" } ?: ""),
+                                    (c.lengthM?.let { tr(" · L {0} м", String.format(Locale.ROOT, "%.0f", it)) } ?: ""),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                             CalcLine(c)
                         }
                     }
                     project.roots.forEach { r -> Calculations.phaseBalance(project, r)?.let { bal ->
-                        Text("Распределение по фазам — ${project.titleOf(r)} (предложение)", style = MaterialTheme.typography.labelLarge)
+                        Text(tr("Распределение по фазам — {0} (предложение)", project.titleOf(r)), style = MaterialTheme.typography.labelLarge)
                         bal.forEach { (ph, v) ->
-                            Text("$ph: ${String.format(Locale.ROOT, "%.1f", v.first)} A — ${v.second.joinToString(", ").ifBlank { "—" }}", style = MaterialTheme.typography.bodySmall)
+                            Text("${ph}: ${String.format(Locale.ROOT, "%.1f", v.first)} A — ${v.second.joinToString(", ").ifBlank { "—" }}", style = MaterialTheme.typography.bodySmall)
                         }
                     } }
                 }
@@ -315,25 +340,25 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
             val bom = remember(project) { Bom.of(project) }
             Card {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Щиты и материалы", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Щиты и материалы"), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Модули DIN по 17,5 мм: автомат 1P+N = 1, УЗО 2P = 2, 3P/4P = 4. Резерв — по профилю проверки (${project.checks.spareModulesPct} %).",
+                        tr("Модули DIN по 17,5 мм: автомат 1P+N = 1, УЗО 2P = 2, 3P/4P = 4. Резерв — по профилю проверки ({0} %).", project.checks.spareModulesPct),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     sizes.forEach { r ->
                         Text(
-                            "${r.title}: ${r.modules} мод., с резервом ${r.withReserve} → " + r.rows.entries.joinToString(" или ") { (w, n) -> "$n ряд(а) по $w" },
+                            tr("{0}: {1} мод., с резервом {2} → ", r.title, r.modules, r.withReserve) + r.rows.entries.joinToString(tr(" или ")) { (w, n) -> tr("{0} ряд(а) по {1}", n, w) },
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
                     HorizontalDividerCompat()
                     bom.groupBy { it.group }.forEach { (g, lines) ->
-                        Text(g.ru, style = MaterialTheme.typography.labelLarge)
+                        Text(g.label, style = MaterialTheme.typography.labelLarge)
                         lines.forEach { l -> Text("${l.qtyText} ${l.unit} — ${l.description}", style = MaterialTheme.typography.bodySmall) }
                     }
                     OutlinedButton(onClick = {
                         runCatching { ui.bomCsv(project) }
-                    }) { Text("Перечень материалов (CSV)") }
+                    }) { Text(tr("Перечень материалов (CSV)")) }
                 }
             }
         }
@@ -342,15 +367,15 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
         item {
             Card {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Спросить ${engine.name} о схеме", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Спросить {0} о схеме", engine.name), style = MaterialTheme.typography.titleMedium)
                     OutlinedTextField(
                         question, { question = it }, modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Вопрос (необязательно)") },
+                        label = { Text(tr("Вопрос (необязательно)")) },
                     )
                     OutlinedButton(
                         onClick = { withAi { vm.reviewWithAi(question) } },
                         enabled = !ai.busy && (engine.needsKey || engineStatus.ready),
-                    ) { Text("Анализ схемы") }
+                    ) { Text(tr("Анализ схемы")) }
                 }
             }
         }

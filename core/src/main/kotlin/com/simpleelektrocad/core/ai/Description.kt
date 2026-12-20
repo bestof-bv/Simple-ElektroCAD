@@ -9,6 +9,10 @@ import com.simpleelektrocad.core.model.parentOf
 import com.simpleelektrocad.core.model.remove
 import com.simpleelektrocad.core.model.update
 import com.simpleelektrocad.core.model.walk
+import com.simpleelektrocad.core.i18n.I18n
+import com.simpleelektrocad.core.i18n.Lang
+import com.simpleelektrocad.core.i18n.label
+import com.simpleelektrocad.core.i18n.tr
 import kotlinx.serialization.Serializable
 
 /** Who wrote a [DescriptionEntry]: the user (offline parser), the AI engine, or a change made on the schema itself. */
@@ -81,8 +85,70 @@ object Description {
         BlockType.ZONNEPANELEN to Triple("солнечная установка", "солнечные установки", "солнечных установок"),
     )
 
-    fun word(type: BlockType, n: Int): String {
-        val (one, few, many) = ruWords[type] ?: return type.ru.lowercase()
+    /** Singular / plural words for NL, FR and EN; every form contains a keyword [TextParser] knows. */
+    private val otherWords: Map<Lang, Map<BlockType, Pair<String, String>>> = mapOf(
+        Lang.NL to mapOf(
+            BlockType.STOPCONTACT to ("stopcontact" to "stopcontacten"), BlockType.LICHTPUNT to ("lichtpunt" to "lichtpunten"),
+            BlockType.SCHAKELAAR to ("schakelaar" to "schakelaars"), BlockType.WISSELSCHAKELAAR to ("wisselschakelaar" to "wisselschakelaars"),
+            BlockType.KRUISSCHAKELAAR to ("kruisschakelaar" to "kruisschakelaars"), BlockType.KOOKFORNUIS to ("kookplaat" to "kookplaten"),
+            BlockType.OVEN to ("oven" to "ovens"), BlockType.VAATWASSER to ("vaatwasser" to "vaatwassers"),
+            BlockType.WASMACHINE to ("wasmachine" to "wasmachines"), BlockType.DROOGKAST to ("droogkast" to "droogkasten"),
+            BlockType.BOILER to ("boiler" to "boilers"), BlockType.VERWARMING to ("verwarming" to "verwarmingen"),
+            BlockType.WARMTEPOMP to ("warmtepomp" to "warmtepompen"), BlockType.LAADPAAL to ("laadpaal" to "laadpalen"),
+            BlockType.VENTILATIE to ("ventilatie" to "ventilaties"), BlockType.KOELKAST to ("koelkast" to "koelkasten"),
+            BlockType.DIEPVRIES to ("diepvriezer" to "diepvriezers"), BlockType.MICROGOLF to ("microgolf" to "microgolven"),
+            BlockType.KOFFIEMACHINE to ("koffiemachine" to "koffiemachines"), BlockType.SAUNA to ("sauna" to "sauna's"),
+            BlockType.POMP to ("pomp" to "pompen"), BlockType.ZONNEPANELEN to ("zonnepanelen" to "zonnepanelen"),
+        ),
+        Lang.FR to mapOf(
+            BlockType.STOPCONTACT to ("prise" to "prises"), BlockType.LICHTPUNT to ("point lumineux" to "points lumineux"),
+            BlockType.SCHAKELAAR to ("interrupteur" to "interrupteurs"), BlockType.WISSELSCHAKELAAR to ("va-et-vient" to "va-et-vient"),
+            BlockType.KRUISSCHAKELAAR to ("permutateur" to "permutateurs"), BlockType.KOOKFORNUIS to ("plaque de cuisson" to "plaques de cuisson"),
+            BlockType.OVEN to ("four" to "fours"), BlockType.VAATWASSER to ("lave-vaisselle" to "lave-vaisselle"),
+            BlockType.WASMACHINE to ("lave-linge" to "lave-linge"), BlockType.DROOGKAST to ("sèche-linge" to "sèche-linge"),
+            BlockType.BOILER to ("chauffe-eau" to "chauffe-eau"), BlockType.VERWARMING to ("chauffage" to "chauffages"),
+            BlockType.WARMTEPOMP to ("pompe à chaleur" to "pompes à chaleur"), BlockType.LAADPAAL to ("borne de recharge" to "bornes de recharge"),
+            BlockType.VENTILATIE to ("ventilation" to "ventilations"), BlockType.KOELKAST to ("réfrigérateur" to "réfrigérateurs"),
+            BlockType.DIEPVRIES to ("congélateur" to "congélateurs"), BlockType.MICROGOLF to ("micro-ondes" to "micro-ondes"),
+            BlockType.KOFFIEMACHINE to ("machine à café" to "machines à café"), BlockType.SAUNA to ("sauna" to "saunas"),
+            BlockType.POMP to ("pompe" to "pompes"), BlockType.ZONNEPANELEN to ("installation solaire" to "installations solaires"),
+        ),
+        Lang.EN to mapOf(
+            BlockType.STOPCONTACT to ("socket" to "sockets"), BlockType.LICHTPUNT to ("light" to "lights"),
+            BlockType.SCHAKELAAR to ("switch" to "switches"), BlockType.WISSELSCHAKELAAR to ("two-way switch" to "two-way switches"),
+            BlockType.KRUISSCHAKELAAR to ("intermediate switch" to "intermediate switches"), BlockType.KOOKFORNUIS to ("hob" to "hobs"),
+            BlockType.OVEN to ("oven" to "ovens"), BlockType.VAATWASSER to ("dishwasher" to "dishwashers"),
+            BlockType.WASMACHINE to ("washing machine" to "washing machines"), BlockType.DROOGKAST to ("dryer" to "dryers"),
+            BlockType.BOILER to ("boiler" to "boilers"), BlockType.VERWARMING to ("heater" to "heaters"),
+            BlockType.WARMTEPOMP to ("heat pump" to "heat pumps"), BlockType.LAADPAAL to ("EV charger" to "EV chargers"),
+            BlockType.VENTILATIE to ("ventilation" to "ventilations"), BlockType.KOELKAST to ("fridge" to "fridges"),
+            BlockType.DIEPVRIES to ("freezer" to "freezers"), BlockType.MICROGOLF to ("microwave" to "microwaves"),
+            BlockType.KOFFIEMACHINE to ("coffee machine" to "coffee machines"), BlockType.SAUNA to ("sauna" to "saunas"),
+            BlockType.POMP to ("pump" to "pumps"), BlockType.ZONNEPANELEN to ("solar installation" to "solar installations"),
+        ),
+    )
+
+    private val otherRooms: Map<Lang, Map<String, String>> = mapOf(
+        Lang.EN to mapOf(
+            "Badkamer" to "Bathroom", "Keuken" to "Kitchen", "Woonkamer" to "Living room", "Slaapkamer" to "Bedroom",
+            "Kinderkamer" to "Kids room", "Bureau" to "Office", "Hal" to "Hallway", "Toilet" to "Toilet",
+            "Wasplaats" to "Laundry", "Garage" to "Garage", "Berging" to "Storage", "Zolder" to "Attic",
+            "Kelder" to "Basement", "Buiten" to "Outside", "Algemeen" to "General",
+        ),
+        Lang.FR to mapOf(
+            "Badkamer" to "Salle de bain", "Keuken" to "Cuisine", "Woonkamer" to "Séjour", "Slaapkamer" to "Chambre",
+            "Kinderkamer" to "Chambre d'enfant", "Bureau" to "Bureau", "Hal" to "Hall", "Toilet" to "Toilette",
+            "Wasplaats" to "Buanderie", "Garage" to "Garage", "Berging" to "Débarras", "Zolder" to "Grenier",
+            "Kelder" to "Cave", "Buiten" to "Extérieur", "Algemeen" to "Général",
+        ),
+    )
+
+    fun word(type: BlockType, n: Int, lang: Lang = I18n.lang): String {
+        if (lang != Lang.RU) {
+            val (one, many) = otherWords[lang]?.get(type) ?: return type.label.lowercase()
+            return if (n == 1) one else many
+        }
+        val (one, few, many) = ruWords[type] ?: return type.label.lowercase()
         val m10 = n % 10
         val m100 = n % 100
         return when {
@@ -92,8 +158,17 @@ object Description {
         }
     }
 
-    /** "6 розеток", "розетка" (a single item without number). */
-    fun quantity(type: BlockType, n: Int): String = if (n == 1) word(type, 1) else "$n ${word(type, n)}"
+    /** "6 розеток", "розетка" (a single item without number); other languages always carry the number ("1 oven"). */
+    fun quantity(type: BlockType, n: Int, lang: Lang = I18n.lang): String =
+        if (n == 1 && lang == Lang.RU) word(type, 1, lang) else "$n ${word(type, n, lang)}"
+
+    /** "Ввод 40A, трёхфазный" in the current language. */
+    fun mainLine(ampere: Int, three: Boolean, lang: Lang = I18n.lang): String = when (lang) {
+        Lang.RU -> "Ввод ${ampere}A" + if (three) ", трёхфазный" else ""
+        Lang.NL -> "Aansluiting ${ampere}A" + if (three) ", driefasig" else ""
+        Lang.FR -> "Raccordement ${ampere}A" + if (three) ", triphasé" else ""
+        Lang.EN -> "Main ${ampere}A" + if (three) ", three-phase" else ""
+    }
 
     /** Canonical room key: the parser's room name ("Keuken", "Slaapkamer 2"), or the name itself. */
     fun canon(room: String): String {
@@ -102,11 +177,12 @@ object Description {
         return TextParser.detectRoom(r) ?: r.replaceFirstChar { it.uppercase() }
     }
 
-    /** Russian display name of a canonical room ("Slaapkamer 2" -> "Спальня 2"). */
-    fun roomName(canonical: String): String {
+    /** Display name of a canonical room in the current language ("Slaapkamer 2" -> "Спальня 2"); NL keeps the key. */
+    fun roomName(canonical: String, lang: Lang = I18n.lang): String {
         val base = canonical.substringBefore(' ')
         val rest = canonical.substringAfter(' ', "")
-        val ru = ruRooms[base] ?: return canonical
+        val map = if (lang == Lang.RU) ruRooms else otherRooms[lang] ?: return canonical
+        val ru = map[base] ?: return canonical
         return if (rest.isBlank()) ru else "$ru $rest"
     }
 
@@ -128,7 +204,7 @@ object Description {
         if (inv.isEmpty()) return ""
         val sb = StringBuilder()
         val three = p.root.poles >= 3
-        sb.append("Ввод ${p.root.ampere ?: 40}A").append(if (three) ", трёхфазный" else "").append('\n')
+        sb.append(mainLine(p.root.ampere ?: 40, three)).append('\n')
         for ((room, items) in inv) {
             val list = countedTypes.filter { (items[it] ?: 0) > 0 }.joinToString(", ") { quantity(it, items.getValue(it)) }
             sb.append(roomName(room)).append(": ").append(list).append('\n')
@@ -152,7 +228,7 @@ object Description {
             }
             if (parts.isNotEmpty()) lines += DescLine("${roomName(room)}: ${parts.joinToString(", ")}", LineStatus.CHANGE)
         }
-        if ((before.root.ampere ?: 40) != (after.root.ampere ?: 40)) lines += DescLine("Ввод ${after.root.ampere}A", LineStatus.CHANGE)
+        if ((before.root.ampere ?: 40) != (after.root.ampere ?: 40)) lines += DescLine(mainLine(after.root.ampere ?: 40, after.root.poles >= 3), LineStatus.CHANGE)
         return lines
     }
 
@@ -212,11 +288,11 @@ object Description {
         }
 
         val lines = parts.map { pt ->
-            if (!pt.recognized) return@map DescLine(pt.text, LineStatus.UNKNOWN, "не распознано")
+            if (!pt.recognized) return@map DescLine(pt.text, LineStatus.UNKNOWN, tr("не распознано"))
             val room = canon(pt.room)
             val sign = when (pt.mode) { TextParser.Mode.SET -> ""; TextParser.Mode.ADD -> "+"; TextParser.Mode.REMOVE -> "−" }
             val note = "${roomName(room)} · $sign${quantity(pt.type!!, pt.count)}"
-            if ((room to pt.type) in notFound) DescLine(pt.text, LineStatus.NOT_FOUND, "$note — нет в схеме")
+            if ((room to pt.type) in notFound) DescLine(pt.text, LineStatus.NOT_FOUND, tr("{0} — нет в схеме", note))
             else DescLine(pt.text, LineStatus.OK, note)
         }
         return Applied(root, lines, root != root0)

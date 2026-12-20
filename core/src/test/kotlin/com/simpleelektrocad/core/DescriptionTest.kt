@@ -3,6 +3,8 @@ package com.simpleelektrocad.core
 import com.simpleelektrocad.core.ai.Description
 import com.simpleelektrocad.core.ai.LineStatus
 import com.simpleelektrocad.core.ai.TextParser
+import com.simpleelektrocad.core.i18n.I18n
+import com.simpleelektrocad.core.i18n.Lang
 import com.simpleelektrocad.core.io.ProjectJson
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.Examples
@@ -28,6 +30,35 @@ class DescriptionTest {
             // applying the summary of a schema to itself changes nothing
             val a = Description.apply(p, back.parts, null)
             assertEquals(false, a.changed, "summary changed the schema:\n$text")
+        }
+    }
+
+    @Test
+    fun summaryRoundTripsInEveryLanguage() {
+        try {
+            for (lang in Lang.entries) {
+                I18n.lang = lang
+                for (t in Description.countedTypes) for (n in listOf(1, 2, 5)) {
+                    val q = Description.quantity(t, n)
+                    val part = TextParser.parse("${Description.roomName("Keuken")}: $q").parts.single()
+                    assertEquals(t, part.type, "$lang: '$q'")
+                    assertEquals(n, part.count, "$lang: '$q'")
+                    assertEquals("Keuken", part.room, "$lang: '$q'")
+                }
+                for (room in listOf("Badkamer", "Keuken", "Woonkamer", "Slaapkamer", "Kinderkamer", "Bureau", "Hal", "Toilet",
+                    "Wasplaats", "Garage", "Berging", "Zolder", "Kelder", "Buiten", "Algemeen")) {
+                    assertEquals(room, Description.canon(Description.roomName(room)), "$lang room $room")
+                }
+                for (p in Examples.all.map { it.build() }) {
+                    val text = Description.summary(p)
+                    val back = TextParser.parse(text)
+                    assertTrue(back.unrecognized.isEmpty(), "$lang unrecognised in:\n$text\n-> ${back.unrecognized}")
+                    assertEquals(p.root.poles >= 3, back.spec.threePhase, "$lang phase:\n$text")
+                    assertEquals(false, Description.apply(p, back.parts, null).changed, "$lang summary changed the schema:\n$text")
+                }
+            }
+        } finally {
+            I18n.lang = Lang.RU
         }
     }
 

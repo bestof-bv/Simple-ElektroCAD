@@ -24,6 +24,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.rules.Severity
+import com.simpleelektrocad.core.i18n.tr
+import com.simpleelektrocad.core.i18n.label
 
 /** Simple labelled dropdown. */
 @Composable
@@ -50,10 +52,10 @@ fun <T> ChoiceField(label: String, options: List<T>, selected: T, text: (T) -> S
 fun AddBlockMenu(parent: BlockType, expanded: Boolean, onDismiss: () -> Unit, onPick: (BlockType) -> Unit) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         val allowed = BlockType.allowedChildren(parent)
-        if (allowed.isEmpty()) DropdownMenuItem(text = { Text("Сюда нельзя добавлять блоки") }, onClick = onDismiss)
+        if (allowed.isEmpty()) DropdownMenuItem(text = { Text(tr("Сюда нельзя добавлять блоки")) }, onClick = onDismiss)
         allowed.forEach { t ->
             DropdownMenuItem(
-                text = { Text("${t.ru}  ·  ${t.nl}") },
+                text = { Text(if (t.label == t.nl) t.nl else "${t.label}  ·  ${t.nl}") },
                 onClick = { onDismiss(); onPick(t) },
             )
         }
@@ -67,9 +69,9 @@ fun severityColor(s: Severity) = when (s) {
 }
 
 fun severityText(s: Severity) = when (s) {
-    Severity.ERROR -> "Ошибка"
-    Severity.WARNING -> "Предупреждение"
-    Severity.INFO -> "Инфо"
+    Severity.ERROR -> tr("Ошибка")
+    Severity.WARNING -> tr("Предупреждение")
+    Severity.INFO -> tr("Инфо")
 }
 
 /** Pinch or drag (touch, mouse) and the mouse wheel: [onChange] gets centroid, pan and zoom factor. */

@@ -40,6 +40,8 @@ class DesktopTest {
         vm.loadExample(0)
         val ui = object : PlatformUi {
             override val version = "test"
+            override val installKind = com.simpleelektrocad.core.update.Updates.Kind.SETUP_EXE
+            override fun openUrl(url: String) {}
             override fun toast(text: String, long: Boolean) {}
             override fun save(fileName: String, mime: String, write: (OutputStream) -> Unit) {}
             override fun openText(onText: (String) -> Unit) {}
@@ -65,6 +67,8 @@ class BlocksDragTest {
         vm.loadExample(0)
         val ui = object : PlatformUi {
             override val version = "test"
+            override val installKind = com.simpleelektrocad.core.update.Updates.Kind.SETUP_EXE
+            override fun openUrl(url: String) {}
             override fun toast(text: String, long: Boolean) { println("toast: $text") }
             override fun save(fileName: String, mime: String, write: (OutputStream) -> Unit) {}
             override fun openText(onText: (String) -> Unit) {}
@@ -94,7 +98,8 @@ class BlocksDragTest {
 }
 
 internal class MemorySettings : Settings {
-    private val m = mutableMapOf<String, Any>()
+    // tests read the Russian texts and never ask GitHub for updates
+    private val m = mutableMapOf<String, Any>("lang" to "ru", "update_checked" to Long.MAX_VALUE.toString())
     override fun getBoolean(key: String, default: Boolean) = m[key] as? Boolean ?: default
     override fun putBoolean(key: String, value: Boolean) { m[key] = value }
     override fun getString(key: String) = m[key] as? String ?: ""

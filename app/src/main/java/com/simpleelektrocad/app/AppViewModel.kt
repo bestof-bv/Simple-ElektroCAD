@@ -40,11 +40,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.simpleelektrocad.core.i18n.tr
+import com.simpleelektrocad.core.i18n.I18n
+import com.simpleelektrocad.core.i18n.Lang
+import com.simpleelektrocad.core.update.Updates
 
 /**
  * @param dataDir where project.json lives
@@ -56,13 +61,17 @@ class AppViewModel(
     newEngine: (apiKey: () -> String) -> AiEngine,
 ) : ViewModel() {
 
+    // the interface language comes first: the texts made below (findings, examples) use it
+    private val _lang = MutableStateFlow((Lang.of(prefs.getString("lang")) ?: Lang.system()).also { I18n.lang = it })
+    val lang: StateFlow<Lang> = _lang.asStateFlow()
+    fun setLang(l: Lang) { I18n.lang = l; prefs.putString("lang", l.code); _lang.value = l }
+
     private val file = File(dataDir, "project.json")
 
     private val _project = MutableStateFlow(load())
     val project: StateFlow<Project> = _project.asStateFlow()
 
-    val findings: StateFlow<List<Finding>> = _project
-        .map { RuleEngine.check(it) }
+    val findings: StateFlow<List<Finding>> = combine(_project, _lang) { p, _ -> RuleEngine.check(p) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, RuleEngine.check(_project.value))
 
     val calcs: StateFlow<List<Calculations.CircuitCalc>> = _project
@@ -87,6 +96,38 @@ class AppViewModel(
     data class AiState(val busy: Boolean = false, val message: String = "", val isError: Boolean = false)
     private val _ai = MutableStateFlow(AiState())
     val ai: StateFlow<AiState> = _ai.asStateFlow()
+
+    // ------------------------------------------------------------------ updates
+
+    private val _update = MutableStateFlow<Updates.Release?>(null)
+    /** A newer release than the installed one, while its dialog is open. */
+    val update: StateFlow<Updates.Release?> = _update.asStateFlow()
+    fun dismissUpdate(skip: Boolean = false) {
+        if (skip) _update.value?.let { prefs.putString("update_skip", it.version) }
+        _update.value = null
+    }
+
+    /**
+     * Looks for a newer release on GitHub. Automatic checks run at most once a day and keep quiet about errors and
+     * skipped versions; [onMessage] gets the answer of a check the user asked for.
+     */
+    fun checkUpdates(current: String, manual: Boolean, onMessage: (String) -> Unit = {}) {
+        val now = System.currentTimeMillis()
+        if (!manual) {
+            val last = prefs.getString("update_checked").toLongOrNull() ?: 0L
+            if (now - last < 24 * 3600_000L || Updates.numbers(current) == null) return
+        }
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { Updates.fetch() } }
+            prefs.putString("update_checked", now.toString())
+            r.onSuccess { rel ->
+                when {
+                    Updates.isNewer(rel.version, current) && (manual || prefs.getString("update_skip") != rel.version) -> _update.value = rel
+                    manual -> onMessage(tr("Установлена последняя версия ({0})", current))
+                }
+            }.onFailure { if (manual) onMessage(tr("Не удалось проверить обновления: {0}", it.message ?: it.javaClass.simpleName)) }
+        }
+    }
 
     // ------------------------------------------------------------------ persistence
 
@@ -226,7 +267,7 @@ class AppViewModel(
     fun loadExample(i: Int) {
         val ex = Examples.all.getOrNull(i) ?: return
         commit(ex.build(), record = false); _selected.value = null
-        _ai.value = AiState(message = "Загружен пример: ${ex.title}")
+        _ai.value = AiState(message = tr("Загружен пример: {0}", ex.title))
     }
 
     // ------------------------------------------------------------------ quick edits ("на лету")
@@ -420,7 +461,7 @@ class AppViewModel(
     fun generateOffline(text: String) {
         val r = TextParser.parse(text)
         if (r.parts.none { it.recognized }) {
-            _ai.value = AiState(message = "Не удалось распознать ни одного элемента. Пример: «Кухня: 6 розеток, плита; Ванная: 2 светильника».", isError = true)
+            _ai.value = AiState(message = tr("Не удалось распознать ни одного элемента. Пример: «Кухня: 6 розеток, плита; Ванная: 2 светильника»."), isError = true)
             return
         }
         val cur = _project.value
@@ -433,8 +474,8 @@ class AppViewModel(
         changeBase = null
         val ok = entry.lines.count { it.status == LineStatus.OK }
         val bad = entry.lines.count { it.status == LineStatus.UNKNOWN || it.status == LineStatus.NOT_FOUND }
-        val what = if (a.changed) "Схема обновлена" else "Схема не изменилась"
-        _ai.value = AiState(message = "$what. Распознано: $ok" + if (bad > 0) ", не распознано: $bad (отмечено в истории)." else ".")
+        val what = if (a.changed) tr("Схема обновлена") else tr("Схема не изменилась")
+        _ai.value = AiState(message = tr("{0}. Распознано: {1}", what, ok) + if (bad > 0) tr(", не распознано: {0} (отмечено в истории).", bad) else ".")
     }
 
     fun setApiKey(key: String) {
@@ -452,19 +493,19 @@ class AppViewModel(
 
     private fun withEngine(busyText: String, block: suspend (AiEngine) -> Unit) {
         if (engine.needsKey && _apiKey.value.isBlank()) {
-            _ai.value = AiState(message = "Укажите ключ Anthropic API в настройках.", isError = true); return
+            _ai.value = AiState(message = tr("Укажите ключ Anthropic API в настройках."), isError = true); return
         }
         _ai.value = AiState(busy = true, message = busyText)
         viewModelScope.launch {
             try {
                 block(engine)
             } catch (e: Exception) {
-                _ai.value = AiState(message = "Ошибка ${engine.name}: ${e.message ?: e.javaClass.simpleName}", isError = true)
+                _ai.value = AiState(message = tr("Ошибка {0}: {1}", engine.name, e.message ?: e.javaClass.simpleName), isError = true)
             }
         }
     }
 
-    fun generateWithAi(text: String) = withEngine("${engine.name} думает…") { a ->
+    fun generateWithAi(text: String) = withEngine(tr("{0} думает…", engine.name)) { a ->
         val d = a.design(text)
         // what the model understood, as description fragments; removals are read by the offline parser
         val parts = d.spec.rooms.flatMap { room ->
@@ -479,7 +520,7 @@ class AppViewModel(
     /** Photo of a distribution board or of a paper schema -> block tree, then error evaluation. */
     /** @param asNewBoard add the recognised board to the project instead of replacing the main board */
     fun readPhoto(photo: Photo, hint: String, asNewBoard: Boolean = false) =
-        withEngine("${engine.name} читает фото… (это может занять до минуты)") { a ->
+        withEngine(tr("{0} читает фото… (это может занять до минуты)", engine.name)) { a ->
             val r = a.readPhoto(photo, hint)
             val cur = _project.value
             val p = if (asNewBoard) cur.copy(extraBoards = cur.extraBoards + NamedBoard(r.boardName.ifBlank { "BORD ${cur.extraBoards.size + 2}" }, r.root))
@@ -489,9 +530,9 @@ class AppViewModel(
             val f = RuleEngine.check(p).filter { it.rootId == r.root.id }
             val s = RuleEngine.summary(f)
             _ai.value = AiState(
-                message = "Распознано устройств: ${r.deviceCount}. Проверка: ошибок ${s.errors}, предупреждений ${s.warnings}." +
-                    (if (r.notes.isNotBlank()) "\n\nЗаметки распознавания: ${r.notes}" else "") +
-                    "\n\nПроверьте значения на схеме — их можно поправить касанием.",
+                message = tr("Распознано устройств: {0}. Проверка: ошибок {1}, предупреждений {2}.", r.deviceCount, s.errors, s.warnings) +
+                    (if (r.notes.isNotBlank()) tr("\n\nЗаметки распознавания: {0}", r.notes) else "") +
+                    tr("\n\nПроверьте значения на схеме — их можно поправить касанием."),
             )
         }
 
@@ -501,7 +542,7 @@ class AppViewModel(
         b.copy(breakingCapacityKa = list[(list.indexOf(b.breakingCapacityKa) + 1) % list.size])
     }
 
-    fun reviewWithAi(question: String) = withEngine("${engine.name} думает…") { a ->
+    fun reviewWithAi(question: String) = withEngine(tr("{0} думает…", engine.name)) { a ->
         _ai.value = AiState(message = a.review(_project.value, findings.value, question))
     }
 }

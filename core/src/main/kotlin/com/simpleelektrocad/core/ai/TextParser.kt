@@ -4,7 +4,7 @@ import com.simpleelektrocad.core.model.BlockType
 
 /**
  * Offline natural-language understanding for short installation descriptions in
- * Russian, Dutch or English, e.g.
+ * Russian, Dutch, French or English, e.g.
  *
  *   "Кухня: 6 розеток, варочная панель, духовка, посудомойка; ванная: 2 розетки, 2 светильника"
  *   "keuken 6 stopcontacten en kookplaat. badkamer: 3 lichtpunten. aansluiting 40A"
@@ -34,7 +34,7 @@ object TextParser {
     /** SET: "6 розеток" = there are 6; ADD: "+2 / ещё 2 розетки"; REMOVE: "-1 / убрать розетку". */
     enum class Mode { SET, ADD, REMOVE }
 
-    private val addWords = listOf("добав", "ещё", "еще", "дополнит", "extra", "bijkomend", "add", "more", "another")
+    private val addWords = listOf("добав", "ещё", "еще", "дополнит", "extra", "bijkomend", "add", "more", "another", "ajout", "en plus", "supplément")
 
     private fun modeOf(p: String): Mode {
         val t = p.lowercase().trim()
@@ -43,7 +43,7 @@ object TextParser {
         return Mode.SET
     }
 
-    private val removeWords = listOf("убра", "убер", "удал", "минус", "без ", "verwijder", "zonder", "remove", "delete", "without")
+    private val removeWords = listOf("убра", "убер", "удал", "минус", "без ", "verwijder", "zonder", "remove", "delete", "without", "supprim", "retir", "enlev", "sans ")
 
     private fun isRemoval(p: String): Boolean {
         val t = " ${p.lowercase().trim()}"
@@ -52,47 +52,48 @@ object TextParser {
 
     private val itemKeywords: List<Pair<BlockType, List<String>>> = listOf(
         // order matters: more specific first
-        BlockType.WARMTEPOMP to listOf("warmtepomp", "heat pump", "heatpump", "тепловой насос", "теплонасос", "тепловых насос"),
-        BlockType.LAADPAAL to listOf("laadpaal", "laadstation", "wallbox", "charger", "ev ", "зарядк", "зарядн", "электромобил"),
-        BlockType.VAATWASSER to listOf("vaatwas", "dishwasher", "посудомо"),
-        BlockType.WASMACHINE to listOf("wasmachine", "washing", "washer", "стиральн", "стиралк"),
-        BlockType.DROOGKAST to listOf("droogkast", "droger", "dryer", "сушильн", "сушилк"),
-        BlockType.KOOKFORNUIS to listOf("kookplaat", "kookfornuis", "fornuis", "inductie", "kookvuur", "hob", "stove", "cooktop", "плит", "варочн", "индукц"),
-        BlockType.ZONNEPANELEN to listOf("zonnepane", "zonnepaneel", "omvormer", "solar", "inverter", " pv ", "pv-", "солнечн", "инвертор"),
-        BlockType.KOFFIEMACHINE to listOf("koffie", "coffee", "espresso", "кофе"),
+        BlockType.WARMTEPOMP to listOf("warmtepomp", "heat pump", "heatpump", "тепловой насос", "теплонасос", "тепловых насос", "pompe à chaleur", "pompes à chaleur", "pac "),
+        BlockType.LAADPAAL to listOf("laadpaal", "laadstation", "wallbox", "charger", "ev ", "зарядк", "зарядн", "электромобил", "borne", "recharge", "laadpal"),
+        BlockType.VAATWASSER to listOf("vaatwas", "dishwasher", "посудомо", "vaisselle"),
+        BlockType.WASMACHINE to listOf("wasmachine", "washing", "washer", "стиральн", "стиралк", "lave-linge", "machine à laver", "machines à laver"),
+        BlockType.DROOGKAST to listOf("droogkast", "droger", "dryer", "сушильн", "сушилк", "sèche-linge", "seche-linge", "séchoir", "sechoir"),
+        BlockType.KOOKFORNUIS to listOf("kookplaat", "kookfornuis", "fornuis", "inductie", "kookvuur", "hob", "stove", "cooktop", "плит", "варочн", "индукц", "kookplat", "cuisson", "taque", "cuisinière", "cuisiniere"),
+        BlockType.ZONNEPANELEN to listOf("zonnepane", "zonnepaneel", "omvormer", "solar", "inverter", " pv ", "pv-", "солнечн", "инвертор", "solaire", "onduleur"),
+        BlockType.KOFFIEMACHINE to listOf("koffie", "coffee", "espresso", "кофе", "café", "cafetière"),
         BlockType.SAUNA to listOf("sauna", "саун"),
         BlockType.POMP to listOf("pomp", "pump", "насос"),
-        BlockType.MICROGOLF to listOf("microgolf", "magnetron", "microwave", "микроволн", "свч"),
+        BlockType.MICROGOLF to listOf("microgolf", "magnetron", "microwave", "микроволн", "свч", "micro-onde", "micro onde", "microgolv"),
         BlockType.OVEN to listOf("oven", "духов", "печь", "печк"),
         // a fridge with a freezer compartment is a fridge
-        BlockType.KOELKAST to listOf("koelkast", "frigo", "fridge", "refrigerator", "холодильн"),
-        BlockType.DIEPVRIES to listOf("diepvries", "vriezer", "freezer", "морозил"),
-        BlockType.BOILER to listOf("boiler", "бойлер", "водонагрев"),
-        BlockType.VENTILATIE to listOf("ventilat", "dampkap", "afzuig", "hood", "fan", "вентиля", "вытяжк"),
-        BlockType.VERWARMING to listOf("verwarming", "convector", "radiator", "heater", "vloerverwarming", "обогрев", "отоплен", "радиатор", "конвектор", "тёплый пол", "теплый пол"),
-        BlockType.WISSELSCHAKELAAR to listOf("wisselschakelaar", "wissel", "two-way", "two way", "2-way", "проходн"),
-        BlockType.KRUISSCHAKELAAR to listOf("kruisschakelaar", "intermediate", "перекрёстн", "перекрестн"),
-        BlockType.SCHAKELAAR to listOf("schakelaar", "switch", "выключател"),
-        BlockType.STOPCONTACT to listOf("stopcontact", "contactdoos", "socket", "outlet", "розет"),
-        BlockType.LICHTPUNT to listOf("lichtpunt", "verlichting", "licht", "lamp", "spot", "light", "свет", "ламп", "люстр", "освещ"),
+        BlockType.KOELKAST to listOf("koelkast", "frigo", "fridge", "refrigerator", "холодильн", "réfrigérateur", "refrigerateur"),
+        BlockType.DIEPVRIES to listOf("diepvries", "vriezer", "freezer", "морозил", "congélateur", "congelateur", "diepvri"),
+        BlockType.BOILER to listOf("boiler", "бойлер", "водонагрев", "chauffe-eau", "chauffe eau"),
+        BlockType.VENTILATIE to listOf("ventilat", "dampkap", "afzuig", "hood", "fan", "вентиля", "вытяжк", "hotte", "vmc"),
+        BlockType.VERWARMING to listOf("verwarming", "convector", "radiator", "heater", "vloerverwarming", "обогрев", "отоплен", "радиатор", "конвектор", "тёплый пол", "теплый пол", "chauffage", "convecteur", "radiateur"),
+        BlockType.WISSELSCHAKELAAR to listOf("wisselschakelaar", "wissel", "two-way", "two way", "2-way", "проходн", "va-et-vient", "va et vient"),
+        BlockType.KRUISSCHAKELAAR to listOf("kruisschakelaar", "intermediate", "перекрёстн", "перекрестн", "permutateur"),
+        BlockType.SCHAKELAAR to listOf("schakelaar", "switch", "выключател", "interrupteur"),
+        BlockType.STOPCONTACT to listOf("stopcontact", "contactdoos", "socket", "outlet", "розет", "prise"),
+        BlockType.LICHTPUNT to listOf("lichtpunt", "verlichting", "licht", "lamp", "spot", "light", "свет", "ламп", "люстр", "освещ", "lumin", "éclairage", "eclairage", "lumière", "lumiere"),
     )
 
     private val roomKeywords: List<Pair<String, List<String>>> = listOf(
-        "Badkamer" to listOf("badkamer", "bathroom", "ванн", "санузел", "douche", "душ"),
-        "Keuken" to listOf("keuken", "kitchen", "кухн"),
-        "Woonkamer" to listOf("woonkamer", "living", "salon", "гостин", "зал"),
-        "Slaapkamer" to listOf("slaapkamer", "bedroom", "спальн"),
-        "Kinderkamer" to listOf("kinderkamer", "детск"),
+        "Badkamer" to listOf("badkamer", "bathroom", "ванн", "санузел", "douche", "душ", "salle de bain", "sdb"),
+        "Keuken" to listOf("keuken", "kitchen", "кухн", "cuisine"),
+        "Woonkamer" to listOf("woonkamer", "living", "salon", "гостин", "зал", "séjour", "sejour"),
+        // before "Slaapkamer": "chambre d'enfant" also contains "chambre"
+        "Kinderkamer" to listOf("kinderkamer", "детск", "kids", "children", "nursery", "enfant"),
+        "Slaapkamer" to listOf("slaapkamer", "bedroom", "спальн", "chambre"),
         "Bureau" to listOf("bureau", "office", "кабинет"),
-        "Hal" to listOf("hal", "gang", "inkom", "hallway", "corridor", "коридор", "прихож"),
+        "Hal" to listOf("hal", "gang", "inkom", "hallway", "corridor", "коридор", "прихож", "hall", "entrée", "couloir"),
         "Toilet" to listOf("toilet", "wc", "туалет"),
-        "Wasplaats" to listOf("wasplaats", "washok", "laundry", "прачечн"),
+        "Wasplaats" to listOf("wasplaats", "washok", "laundry", "прачечн", "buanderie"),
         "Garage" to listOf("garage", "гараж"),
-        "Berging" to listOf("berging", "storage", "кладов"),
-        "Zolder" to listOf("zolder", "attic", "чердак", "мансард"),
-        "Kelder" to listOf("kelder", "basement", "подвал"),
-        "Algemeen" to listOf("algemeen", "общее", "общие", "general"),
-        "Buiten" to listOf("buiten", "tuin", "terras", "outside", "garden", "улиц", "сад", "террас", "двор"),
+        "Berging" to listOf("berging", "storage", "кладов", "débarras", "debarras", "remise"),
+        "Zolder" to listOf("zolder", "attic", "чердак", "мансард", "grenier", "combles"),
+        "Kelder" to listOf("kelder", "basement", "подвал", "cave"),
+        "Algemeen" to listOf("algemeen", "общее", "общие", "general", "général"),
+        "Buiten" to listOf("buiten", "tuin", "terras", "outside", "garden", "улиц", "сад", "террас", "двор", "extérieur", "exterieur", "jardin"),
     )
 
     private val numberWords: Map<String, Int> = mapOf(
@@ -100,12 +101,15 @@ object TextParser {
         "one" to 1, "two" to 2, "three" to 3, "four" to 4, "five" to 5, "six" to 6, "seven" to 7, "eight" to 8, "nine" to 9, "ten" to 10,
         "один" to 1, "одна" to 1, "одну" to 1, "два" to 2, "две" to 2, "три" to 3, "четыре" to 4, "пять" to 5, "шесть" to 6,
         "семь" to 7, "восемь" to 8, "девять" to 9, "десять" to 10,
+        "un" to 1, "une" to 1, "deux" to 2, "trois" to 3, "quatre" to 4, "cinq" to 5, "sept" to 7, "huit" to 8, "neuf" to 9, "dix" to 10,
         "dubbel" to 2, "dubbele" to 2, "double" to 2, "двойн" to 2,
     )
 
     fun detectItem(text: String): BlockType? {
         val t = " ${text.lowercase()} "
         return itemKeywords.firstOrNull { (_, kws) -> kws.any { t.contains(it) } }?.first
+            // French "four" (oven) is also the English number: only as a whole word and only when nothing else matched
+            ?: if (Regex("(^|[^\\p{L}])fours?([^\\p{L}]|$)").containsMatchIn(t)) BlockType.OVEN else null
     }
 
     fun detectRoom(text: String): String? {
@@ -120,11 +124,15 @@ object TextParser {
         }
     }
 
+    private val stems = setOf("dubbel", "double", "двойн")
+
     private fun detectCount(text: String): Int {
         val t = text.lowercase()
         Regex("(\\d+)\\s*[x×]?").find(t)?.let { return it.groupValues[1].toInt().coerceIn(1, 100) }
         for ((w, n) in numberWords) {
-            if (Regex("(^|[^\\p{L}])${Regex.escape(w)}").containsMatchIn(t)) return n
+            // whole words ("un" must not match "une"/"unit"); "dubbel"/"double"/"двойн" are stems ("dubbelstopcontact")
+            val end = if (w in stems) "" else "([^\\p{L}]|$)"
+            if (Regex("(^|[^\\p{L}])${Regex.escape(w)}$end").containsMatchIn(t)) return n
         }
         return 1
     }
@@ -135,13 +143,13 @@ object TextParser {
         var threePhase = false
         Regex("(\\d{2,3})\\s*a\\b", RegexOption.IGNORE_CASE).findAll(text).forEach { m ->
             val ctx = text.substring(maxOf(0, m.range.first - 25), m.range.first).lowercase()
-            if (listOf("aansluit", "ввод", "main", "hoofd", "connection", "teller", "счётчик", "счетчик").any { ctx.contains(it) }) {
+            if (listOf("aansluit", "ввод", "main", "hoofd", "connection", "teller", "счётчик", "счетчик", "raccord", "compteur", "branchement").any { ctx.contains(it) }) {
                 mainAmpere = m.groupValues[1].toInt()
                 mainAmpereGiven = true
             }
         }
         val lower = text.lowercase()
-        if (listOf("3-fas", "3 fas", "driefas", "three-phase", "3-phase", "трёхфаз", "трехфаз", "3 фаз", "3x400", "3n400").any { lower.contains(it) }) {
+        if (listOf("3-fas", "3 fas", "driefas", "three-phase", "3-phase", "трёхфаз", "трехфаз", "3 фаз", "3x400", "3n400", "triphas").any { lower.contains(it) }) {
             threePhase = true
         }
 
@@ -165,7 +173,7 @@ object TextParser {
                 if (r != null && detectItem(firstWords.split(Regex("\\s+")).first()) == null) currentRoom = r
             }
             // "+" joins items ("розетки + плита") but a leading "+" means "add" ("+2 розетки")
-            val parts = body.split(',', '/').flatMap { it.trim().split(Regex("(?<=\\S)\\s+\\+\\s+|(?<=[^\\s+])\\+(?=\\S)")) }.flatMap { it.split(Regex("\\s+(en|и|and|met|with|с)\\s+", RegexOption.IGNORE_CASE)) }
+            val parts = body.split(',', '/').flatMap { it.trim().split(Regex("(?<=\\S)\\s+\\+\\s+|(?<=[^\\s+])\\+(?=\\S)")) }.flatMap { it.split(Regex("\\s+(en|и|and|met|with|с|et|avec)\\s+", RegexOption.IGNORE_CASE)) }
             for (p in parts.map { it.trim() }.filter { it.isNotEmpty() }) {
                 val type = detectItem(p)
                 if (type == null) {
@@ -196,6 +204,6 @@ object TextParser {
 
     private fun isPhaseOnly(p: String): Boolean {
         val t = p.lowercase()
-        return listOf("фаз", "fas", "phase", "3x400", "3n400", "230", "ввод", "aansluit").any { t.contains(it) }
+        return listOf("фаз", "fas", "phase", "3x400", "3n400", "230", "ввод", "aansluit", "phas", "raccord").any { t.contains(it) }
     }
 }

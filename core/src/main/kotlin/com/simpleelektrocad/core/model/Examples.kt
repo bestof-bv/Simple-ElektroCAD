@@ -2,18 +2,20 @@ package com.simpleelektrocad.core.model
 
 import com.simpleelektrocad.core.ai.SchemaGenerator
 import com.simpleelektrocad.core.ai.TextParser
+import com.simpleelektrocad.core.i18n.tr
 
 /** Built-in example projects (fictitious data). */
 object Examples {
 
     data class Example(val title: String, val description: String, val build: () -> Project)
 
-    val all: List<Example> by lazy {
+    /** Built on each call: the titles follow the interface language. */
+    val all: List<Example> get() = run {
         listOf(
-            Example("Квартирный дом: общий щит + щит квартиры", "ALGEMEEN BORD 3x230V с фидерами на щиты квартир, подщит APP_ZOLDER") { apartmentBuilding() },
-            Example("Частный дом (сгенерирован ИИ)", "Кухня, ванная, гостиная, спальни, гараж с зарядкой") { house() },
-            Example("Ошибки для проверки", "Схема с типичными ошибками: 10 розеток, тонкий кабель, нет 30 mA, длинная линия") { withErrors() },
-            Example("Дом с планом помещений", "Situatieschema этажа: комнаты, розетки, свет, проходные выключатели в коридоре; заземление TT 22 Ω") { houseWithPlan() },
+            Example(tr("Квартирный дом: общий щит + щит квартиры"), tr("ALGEMEEN BORD 3x230V с фидерами на щиты квартир, подщит APP_ZOLDER")) { apartmentBuilding() },
+            Example(tr("Частный дом (сгенерирован ИИ)"), tr("Кухня, ванная, гостиная, спальни, гараж с зарядкой")) { house() },
+            Example(tr("Ошибки для проверки"), tr("Схема с типичными ошибками: 10 розеток, тонкий кабель, нет 30 mA, длинная линия")) { withErrors() },
+            Example(tr("Дом с планом помещений"), tr("Situatieschema этажа: комнаты, розетки, свет, проходные выключатели в коридоре; заземление TT 22 Ω")) { houseWithPlan() },
         )
     }
 

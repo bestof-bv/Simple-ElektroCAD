@@ -1,5 +1,8 @@
 package com.simpleelektrocad.core.model
 
+import com.simpleelektrocad.core.i18n.label
+import com.simpleelektrocad.core.i18n.tr
+
 /** Where a dragged block lands relative to the block it is dropped on. */
 enum class Drop { BEFORE, INTO, AFTER }
 
@@ -58,6 +61,6 @@ object Macros {
 
     /** Text of the macro for the picker. */
     fun describe(type: BlockType): String = circuitFor(type).let { k ->
-        "новый автомат ${k.ampere} A · ${k.cableSection.toString().replace('.', ',')} мм² + ${type.ru.lowercase()}"
+        tr("новый автомат {0} A · {1} мм² + {2}", k.ampere, k.cableSection.toString().replace('.', ','), type.label.lowercase())
     }
 }

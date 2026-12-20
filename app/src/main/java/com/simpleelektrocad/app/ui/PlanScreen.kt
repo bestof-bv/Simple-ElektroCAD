@@ -78,6 +78,8 @@ import com.simpleelektrocad.core.model.feedsBoard
 import com.simpleelektrocad.core.model.walk
 import com.simpleelektrocad.core.model.ancestorsOf
 import com.simpleelektrocad.core.render.PlanLayout
+import com.simpleelektrocad.core.i18n.tr
+import com.simpleelektrocad.core.i18n.label
 
 /**
  * Where devices can be put, with its name for the picker: a circuit, or a group (an RCD, or a board without RCD)
@@ -100,8 +102,8 @@ private fun circuitChoices(p: Project): List<CircuitChoice> = Boards.all(p).flat
     fun walk(b: Block, depth: Int) {
         for (c in b.children) when (c.type) {
             BlockType.DIFFERENTIEEL -> {
-                val rcd = listOfNotNull(c.label.ifBlank { null }, c.sensitivityMa?.let { "$it mA" }).joinToString(" ")
-                out += CircuitChoice(c.id, "  ".repeat(depth) + "▸ " + listOfNotNull(if (several) title else null, "группа: $rcd").joinToString(" · ") + " (+ новый автомат)", group = true)
+                val rcd = listOfNotNull(c.label.ifBlank { null }, c.sensitivityMa?.let { "${it} mA" }).joinToString(" ")
+                out += CircuitChoice(c.id, "  ".repeat(depth) + "▸ " + listOfNotNull(if (several) title else null, tr("группа: {0}", rcd)).joinToString(" · ") + tr(" (+ новый автомат)"), group = true)
                 walk(c, depth + 1)
             }
             BlockType.HOOFDSCHAKELAAR -> walk(c, depth)
@@ -110,7 +112,7 @@ private fun circuitChoices(p: Project): List<CircuitChoice> = Boards.all(p).flat
         }
     }
     walk(board, 0)
-    if (out.none { it.group }) out.add(0, CircuitChoice(board.id, "▸ " + title + " (+ новый автомат)", group = true))
+    if (out.none { it.group }) out.add(0, CircuitChoice(board.id, "▸ " + title + tr(" (+ новый автомат)"), group = true))
     // circuits the walk did not reach stay pickable
     out + circuits.values.filter { k -> out.none { it.id == k.id } }.map(::circuit)
 }
@@ -151,13 +153,13 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
         Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
             Card {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("План помещений (situatieschema)", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("План помещений (situatieschema)"), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Нарисуйте комнаты этажа и расставьте розетки, светильники и выключатели. Каждый аппарат сразу " +
-                            "попадает в выбранную линию однолинейной схемы, а план выводится отдельным листом в PDF и DXF.",
+                        tr("Нарисуйте комнаты этажа и расставьте розетки, светильники и выключатели. Каждый аппарат сразу ") +
+                            tr("попадает в выбранную линию однолинейной схемы, а план выводится отдельным листом в PDF и DXF."),
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    Button(onClick = { levelId = vm.addLevel("Gelijkvloers") }) { Icon(Icons.Default.Add, null); Text(" Создать этаж") }
+                    Button(onClick = { levelId = vm.addLevel("Gelijkvloers") }) { Icon(Icons.Default.Add, null); Text(tr(" Создать этаж")) }
                 }
             }
         }
@@ -212,20 +214,20 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
         val (x, y) = sheet.toMetres(px, py)
         when (mode) {
             Mode.PLACE -> {
-                val c = circuit ?: run { ui.toast("Сначала добавьте линию (automaat) в схему"); return }
+                val c = circuit ?: run { ui.toast(tr("Сначала добавьте линию (automaat) в схему")); return }
                 if (!nearPlan(x, y, px)) return
                 if (fromSchema) {
-                    val b = existing ?: run { ui.toast("Все аппараты этой линии уже на плане"); return }
+                    val b = existing ?: run { ui.toast(tr("Все аппараты этой линии уже на плане")); return }
                     vm.placeExisting(level.id, b.id, x, y, free)
                 } else {
                     val on = vm.placeOn(level.id, c.id, type, x, y, free)
                     when {
-                        on == null && type == BlockType.VERDEELBORD -> ui.toast("Щит ставится для линии, а не для группы")
-                        on == null -> ui.toast("Перекрёстный выключатель ставится после проходного в той же линии", long = true)
+                        on == null && type == BlockType.VERDEELBORD -> ui.toast(tr("Щит ставится для линии, а не для группы"))
+                        on == null -> ui.toast(tr("Перекрёстный выключатель ставится после проходного в той же линии"), long = true)
                         on != c.id -> {
                             // the macro made a new circuit: the next devices go there
                             circuitId = on
-                            ui.toast("Добавлен новый автомат с аппаратом; следующие аппараты — в эту линию")
+                            ui.toast(tr("Добавлен новый автомат с аппаратом; следующие аппараты — в эту линию"))
                         }
                     }
                 }
@@ -304,18 +306,18 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                             DropdownMenuItem(text = { Text(l.name) }, onClick = { levelMenu = false; levelId = l.id; selected = null })
                         }
                         HorizontalDivider()
-                        DropdownMenuItem(text = { Text("Добавить этаж…") }, onClick = { levelMenu = false; addingLevel = true })
-                        DropdownMenuItem(text = { Text("Переименовать этаж…") }, onClick = { levelMenu = false; renamingLevel = true })
-                        DropdownMenuItem(text = { Text("Удалить этаж") }, onClick = {
+                        DropdownMenuItem(text = { Text(tr("Добавить этаж…")) }, onClick = { levelMenu = false; addingLevel = true })
+                        DropdownMenuItem(text = { Text(tr("Переименовать этаж…")) }, onClick = { levelMenu = false; renamingLevel = true })
+                        DropdownMenuItem(text = { Text(tr("Удалить этаж")) }, onClick = {
                             levelMenu = false; vm.removeLevel(level.id); levelId = null; selected = null
                         })
                     }
                 }
-                AssistChip(onClick = { addingRoom = true }, label = { Text("Комната") }, leadingIcon = { Icon(Icons.Default.Add, null) })
-                FilterChip(selected = mode == Mode.SELECT, onClick = { mode = Mode.SELECT }, label = { Text("Выбор") })
-                FilterChip(selected = mode == Mode.PLACE, onClick = { mode = Mode.PLACE; selected = null }, label = { Text("Поставить") })
-                FilterChip(selected = mode == Mode.OBJECT, onClick = { mode = Mode.OBJECT; selected = null }, label = { Text("Мебель") })
-                IconButton(onClick = { fit() }) { Icon(Icons.Default.FitScreen, "Вписать") }
+                AssistChip(onClick = { addingRoom = true }, label = { Text(tr("Комната")) }, leadingIcon = { Icon(Icons.Default.Add, null) })
+                FilterChip(selected = mode == Mode.SELECT, onClick = { mode = Mode.SELECT }, label = { Text(tr("Выбор")) })
+                FilterChip(selected = mode == Mode.PLACE, onClick = { mode = Mode.PLACE; selected = null }, label = { Text(tr("Поставить")) })
+                FilterChip(selected = mode == Mode.OBJECT, onClick = { mode = Mode.OBJECT; selected = null }, label = { Text(tr("Мебель")) })
+                IconButton(onClick = { fit() }) { Icon(Icons.Default.FitScreen, tr("Вписать")) }
             }
         }
 
@@ -324,75 +326,75 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 when {
                     mode == Mode.PLACE -> {
-                        if (circuits.isEmpty()) Text("В схеме нет линий (automaat): добавьте их на вкладке «Блоки».", style = MaterialTheme.typography.bodySmall)
+                        if (circuits.isEmpty()) Text(tr("В схеме нет линий (automaat): добавьте их на вкладке «Блоки»."), style = MaterialTheme.typography.bodySmall)
                         else {
-                            ChoiceField("Линия или группа (УЗО)", circuits, circuit!!, { it.name }) { circuitId = it.id }
+                            ChoiceField(tr("Линия или группа (УЗО)"), circuits, circuit!!, { it.name }) { circuitId = it.id }
                             if (circuit.group && !fromSchema) Text(com.simpleelektrocad.core.model.Macros.describe(type), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                FilterChip(selected = !fromSchema, onClick = { fromSchema = false }, label = { Text("Новая точка") })
-                                FilterChip(selected = fromSchema, onClick = { fromSchema = true }, label = { Text("Со схемы (${unplaced.size})") })
+                                FilterChip(selected = !fromSchema, onClick = { fromSchema = false }, label = { Text(tr("Новая точка")) })
+                                FilterChip(selected = fromSchema, onClick = { fromSchema = true }, label = { Text(tr("Со схемы ({0})", unplaced.size)) })
                             }
                             if (fromSchema) {
-                                if (existing == null) Text("Все аппараты этой линии уже стоят на плане.", style = MaterialTheme.typography.bodySmall)
-                                else ChoiceField("Аппарат схемы", unplaced, existing, { b ->
+                                if (existing == null) Text(tr("Все аппараты этой линии уже стоят на плане."), style = MaterialTheme.typography.bodySmall)
+                                else ChoiceField(tr("Аппарат схемы"), unplaced, existing, { b ->
                                     val left = b.count - Plans.placedCount(project, b.id)
-                                    listOf("${b.type.ru} · ${b.type.nl}", b.room, b.label, if (b.count > 1) "осталось $left из ${b.count}" else "")
+                                    listOf("${b.type.label} · ${b.type.nl}", b.room, b.label, if (b.count > 1) tr("осталось {0} из {1}", left, b.count) else "")
                                         .filter { it.isNotBlank() }.joinToString(" · ")
                                 }) { existingId = it.id }
-                            } else ChoiceField("Аппарат", Plans.placeable + BlockType.VERDEELBORD, type,
-                                { if (it == BlockType.VERDEELBORD) "Щит этой линии · verdeelbord" else "${it.ru} · ${it.nl}" }) { type = it }
+                            } else ChoiceField(tr("Аппарат"), Plans.placeable + BlockType.VERDEELBORD, type,
+                                { if (it == BlockType.VERDEELBORD) tr("Щит этой линии · verdeelbord") else "${it.label} · ${it.nl}" }) { type = it }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(free, { free = it })
-                                Text("Свободное расположение (не к стене)", style = MaterialTheme.typography.bodyMedium)
+                                Text(tr("Свободное расположение (не к стене)"), style = MaterialTheme.typography.bodyMedium)
                             }
-                            Text("Каждое касание — новая точка; аппараты прилипают к ближайшей стене (светильники — нет). Двойную/тройную розетку задайте кнопками «+ розетка» у выбранной точки. Перетаскивайте аппараты, двери, окна и мебель пальцем.", style = MaterialTheme.typography.bodySmall)
+                            Text(tr("Каждое касание — новая точка; аппараты прилипают к ближайшей стене (светильники — нет). Двойную/тройную розетку задайте кнопками «+ розетка» у выбранной точки. Перетаскивайте аппараты, двери, окна и мебель пальцем."), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     mode == Mode.OBJECT -> {
-                        ChoiceField("Объект", ObjectPreset.entries, preset, { "${it.ru} · ${it.nl} (${fmtNum(it.w)} × ${fmtNum(it.h)} м)" }) { preset = it }
-                        Text("Коснитесь плана, чтобы поставить. Мебель рисуется пунктиром и не входит в схему; тяните её за середину, а выбранную — за края и углы. Ванна, душ и раковина — мокрая зона: объёмы видны на плане, а проверка AREI предупреждает о розетках и выключателях в них.", style = MaterialTheme.typography.bodySmall)
+                        ChoiceField(tr("Объект"), ObjectPreset.entries, preset, { tr("{0} · {1} ({2} × {3} м)", it.label, it.nl, fmtNum(it.w), fmtNum(it.h)) }) { preset = it }
+                        Text(tr("Коснитесь плана, чтобы поставить. Мебель рисуется пунктиром и не входит в схему; тяните её за середину, а выбранную — за края и углы. Ванна, душ и раковина — мокрая зона: объёмы видны на плане, а проверка AREI предупреждает о розетках и выключателях в них."), style = MaterialTheme.typography.bodySmall)
                     }
                     selItem != null -> {
                         val b = project.findBlock(selItem.blockId)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(b?.let { "${it.type.ru} · ${it.type.nl}" } ?: "?", style = MaterialTheme.typography.titleSmall)
-                                b?.let { Text(listOf(it.room, if (it.count > 1) "в блоке ×${it.count}" else "", if (it.outlets > 1) "${it.outlets}× розетка = 1 точка" else "").filter { s -> s.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall) }
+                                Text(b?.let { if (it.type.label == it.type.nl) it.type.nl else "${it.type.label} · ${it.type.nl}" } ?: "?", style = MaterialTheme.typography.titleSmall)
+                                b?.let { Text(listOf(it.room, if (it.count > 1) tr("в блоке ×{0}", it.count) else "", if (it.outlets > 1) tr("{0}× розетка = 1 точка", it.outlets) else "").filter { s -> s.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall) }
                             }
-                            IconButton(onClick = { selected = null }) { Icon(Icons.Default.Close, "Закрыть") }
+                            IconButton(onClick = { selected = null }) { Icon(Icons.Default.Close, tr("Закрыть")) }
                         }
                         // the circuit of the point: pick another one to move it there
                         val own = b?.let { project.rootOf(it.id)?.ancestorsOf(it.id)?.lastOrNull { a -> a.type == BlockType.AUTOMAAT } }
                         val ownChoice = circuits.firstOrNull { it.id == own?.id }
                         if (b != null && ownChoice != null && !Plans.isBoard(b)) {
-                            ChoiceField("Линия (выберите другую, чтобы перенести)", circuits.filter { !it.group }, ownChoice, { it.name.trim() }) { ch ->
+                            ChoiceField(tr("Линия (выберите другую, чтобы перенести)"), circuits.filter { !it.group }, ownChoice, { it.name.trim() }) { ch ->
                                 if (ch.id != ownChoice.id) vm.moveToCircuit(level.id, selItem.id, ch.id)
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                             if (b?.type == BlockType.STOPCONTACT) {
-                                FilledTonalButton(onClick = { vm.setOutlets(level.id, selItem.id, b.outlets - 1) }, enabled = b.outlets > 1) { Text("− розетка") }
-                                FilledTonalButton(onClick = { vm.setOutlets(level.id, selItem.id, b.outlets + 1) }, enabled = b.outlets < 4) { Text("+ розетка") }
+                                FilledTonalButton(onClick = { vm.setOutlets(level.id, selItem.id, b.outlets - 1) }, enabled = b.outlets > 1) { Text(tr("− розетка")) }
+                                FilledTonalButton(onClick = { vm.setOutlets(level.id, selItem.id, b.outlets + 1) }, enabled = b.outlets < 4) { Text(tr("+ розетка")) }
                             }
-                            FilterChip(selected = selItem.free, onClick = { vm.setFree(level.id, selItem.id, !selItem.free) }, label = { Text("Свободно") })
-                            FilledTonalButton(onClick = { onShowBlock(selItem.blockId) }) { Text("На схеме") }
-                            IconButton(onClick = { vm.removeItem(level.id, selItem.id); selected = null }) { Icon(Icons.Default.Delete, "Удалить") }
+                            FilterChip(selected = selItem.free, onClick = { vm.setFree(level.id, selItem.id, !selItem.free) }, label = { Text(tr("Свободно")) })
+                            FilledTonalButton(onClick = { onShowBlock(selItem.blockId) }) { Text(tr("На схеме")) }
+                            IconButton(onClick = { vm.removeItem(level.id, selItem.id); selected = null }) { Icon(Icons.Default.Delete, tr("Удалить")) }
                         }
                     }
                     selObject != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("${selObject.name} · ${fmtNum(selObject.w)} × ${fmtNum(selObject.h)} м" + if (selObject.wet != WetKind.NONE) " · мокрая зона (${selObject.wet.ru})" else "", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                        TextButton(onClick = { vm.rotateObject(level.id, selObject.id) }) { Text("Повернуть") }
-                        TextButton(onClick = { editingObject = true }) { Text("Изменить") }
-                        IconButton(onClick = { vm.removeObject(level.id, selObject.id); selected = null }) { Icon(Icons.Default.Delete, "Удалить") }
-                        IconButton(onClick = { selected = null }) { Icon(Icons.Default.Close, "Закрыть") }
+                        Text(tr("{0} · {1} × {2} м", selObject.name, fmtNum(selObject.w), fmtNum(selObject.h)) + if (selObject.wet != WetKind.NONE) tr(" · мокрая зона ({0})", selObject.wet.label) else "", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        TextButton(onClick = { vm.rotateObject(level.id, selObject.id) }) { Text(tr("Повернуть")) }
+                        TextButton(onClick = { editingObject = true }) { Text(tr("Изменить")) }
+                        IconButton(onClick = { vm.removeObject(level.id, selObject.id); selected = null }) { Icon(Icons.Default.Delete, tr("Удалить")) }
+                        IconButton(onClick = { selected = null }) { Icon(Icons.Default.Close, tr("Закрыть")) }
                     }
                     selRoom != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("${selRoom.name} · ${fmtNum(selRoom.w)} × ${fmtNum(selRoom.h)} м · тяните за край или угол", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                        TextButton(onClick = { addingRoom = true }) { Text("Изменить") }
-                        IconButton(onClick = { selected = null }) { Icon(Icons.Default.Close, "Закрыть") }
+                        Text(tr("{0} · {1} × {2} м · тяните за край или угол", selRoom.name, fmtNum(selRoom.w), fmtNum(selRoom.h)), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        TextButton(onClick = { addingRoom = true }) { Text(tr("Изменить")) }
+                        IconButton(onClick = { selected = null }) { Icon(Icons.Default.Close, tr("Закрыть")) }
                     }
                     else -> Text(
-                        "«Комната» — добавить комнату; «Поставить» — аппараты; «Мебель» — свободные объекты. Аппараты, двери, окна и мебель тяните пальцем; комнату — сначала коснитесь, потом тяните (за край или угол — размер).",
+                        tr("«Комната» — добавить комнату; «Поставить» — аппараты; «Мебель» — свободные объекты. Аппараты, двери, окна и мебель тяните пальцем; комнату — сначала коснитесь, потом тяните (за край или угол — размер)."),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -419,26 +421,26 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
         fun d(s: String) = s.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
         AlertDialog(
             onDismissRequest = { editingObject = false },
-            title = { Text("Объект") },
+            title = { Text(tr("Объект")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(name, { name = it }, label = { Text("Название") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(name, { name = it }, label = { Text(tr("Название")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(w, { w = it }, label = { Text("Ширина, м") }, singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(h, { h = it }, label = { Text("Глубина, м") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(w, { w = it }, label = { Text(tr("Ширина, м")) }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(h, { h = it }, label = { Text(tr("Глубина, м")) }, singleLine = true, modifier = Modifier.weight(1f))
                     }
                     var wet by remember { mutableStateOf(o.wet) }
-                    ChoiceField("Мокрая зона (AREI 7.01)", WetKind.entries, wet, {
+                    ChoiceField(tr("Мокрая зона (AREI 7.01)"), WetKind.entries, wet, {
                         when (it) {
-                            WetKind.NONE -> "нет"
-                            WetKind.SINK -> "раковина — зона брызг 0,60 м"
-                            else -> "${it.ru} — объёмы V1, V2 (+0,60 м), V3 (+2,40 м)"
+                            WetKind.NONE -> tr("нет")
+                            WetKind.SINK -> tr("раковина — зона брызг 0,60 м")
+                            else -> tr("{0} — объёмы V1, V2 (+0,60 м), V3 (+2,40 м)", it.label)
                         }
                     }) { wet = it; vm.updateObject(level.id, (Plans.level(vm.project.value, level.id)?.objects?.firstOrNull { x -> x.id == o.id } ?: o).copy(wet = it)) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         var round by remember { mutableStateOf(o.round) }
                         Checkbox(round, { round = it; vm.updateObject(level.id, (Plans.level(vm.project.value, level.id)?.objects?.firstOrNull { x -> x.id == o.id } ?: o).copy(round = it)) })
-                        Text("Круглый / овальный")
+                        Text(tr("Круглый / овальный"))
                     }
                 }
             },
@@ -447,24 +449,24 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                     val cur = Plans.level(vm.project.value, level.id)?.objects?.firstOrNull { it.id == o.id } ?: o
                     vm.updateObject(level.id, cur.copy(name = name.trim().ifBlank { o.name }, w = d(w) ?: o.w, h = d(h) ?: o.h))
                     editingObject = false
-                }) { Text("Сохранить") }
+                }) { Text(tr("Сохранить")) }
             },
-            dismissButton = { TextButton(onClick = { editingObject = false }) { Text("Отмена") } },
+            dismissButton = { TextButton(onClick = { editingObject = false }) { Text(tr("Отмена")) } },
         )
     }
     if (addingLevel || renamingLevel) {
         var name by remember { mutableStateOf(if (renamingLevel) level.name else "Verdieping ${project.plan.levels.size}") }
         AlertDialog(
             onDismissRequest = { addingLevel = false; renamingLevel = false },
-            title = { Text(if (renamingLevel) "Название этажа" else "Новый этаж") },
+            title = { Text(if (renamingLevel) tr("Название этажа") else tr("Новый этаж")) },
             text = { OutlinedTextField(name, { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
             confirmButton = {
                 TextButton(onClick = {
                     if (renamingLevel) vm.renameLevel(level.id, name.trim()) else levelId = vm.addLevel(name.trim())
                     addingLevel = false; renamingLevel = false
-                }) { Text("Сохранить") }
+                }) { Text(tr("Сохранить")) }
             },
-            dismissButton = { TextButton(onClick = { addingLevel = false; renamingLevel = false }) { Text("Отмена") } },
+            dismissButton = { TextButton(onClick = { addingLevel = false; renamingLevel = false }) { Text(tr("Отмена")) } },
         )
     }
 }
