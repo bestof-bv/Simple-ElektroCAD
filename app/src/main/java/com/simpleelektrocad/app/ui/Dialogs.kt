@@ -198,7 +198,12 @@ fun ProjectDialog(project: Project, onSave: (Project) -> Unit, onDismiss: () -> 
                 field(p.client, "Заказчик (Klant)") { p = p.copy(client = it) }
                 field(p.clientAddress, "Адрес заказчика") { p = p.copy(clientAddress = it) }
                 field(p.boardNumber, "Номер щита (Bordnummer)") { p = p.copy(boardNumber = it) }
-                field(p.installer, "Установщик / фирма") { p = p.copy(installer = it) }
+                Text("Установщик (Installateur)", style = MaterialTheme.typography.labelLarge)
+                field(p.installer, "Фирма / имя") { p = p.copy(installer = it) }
+                field(p.installerAddress, "Адрес установщика") { p = p.copy(installerAddress = it) }
+                field(p.installerVat, "BTW-nummer") { p = p.copy(installerVat = it) }
+                field(p.installerPhone, "Телефон") { p = p.copy(installerPhone = it) }
+                field(p.installerEmail, "E-mail") { p = p.copy(installerEmail = it) }
                 field(p.drawnBy, "Чертил (Getekend)") { p = p.copy(drawnBy = it) }
                 field(p.createdOn, "Дата") { p = p.copy(createdOn = it) }
                 OutlinedTextField(

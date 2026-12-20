@@ -62,12 +62,15 @@ object SheetFrame {
                 s += Text(x + 6, tbT + (if (big) 36f else 26f) + i * 12.5f, txt, if (big && i == 0) 15f else 9.5f, bold = big && i == 0)
             }
         }
-        cell(cols[0], "Ontwerper / Installateur", project.installer.ifBlank { "Simple ElektroCAD" }, project.drawnBy.let { if (it.isBlank()) "" else "Getekend: $it" }, big = true)
+        cell(
+            cols[0], "Ontwerper / Installateur", project.installer.ifBlank { "Simple ElektroCAD" }, project.installerAddress,
+            project.installerVat.let { if (it.isBlank()) "" else "BTW $it" }, project.installerContact, big = true,
+        )
         cell(cols[1], "Bedrijf / Klant", project.client, project.clientAddress)
         cell(cols[2], "Installatie-adres", project.address)
         cell(cols[3], "Bordnummer", project.boardNumber.ifBlank { "—" }, title, "Type: $kind", info)
         val today = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-        cell(cols[4], "Datum / Blad", "Gemaakt: ${project.createdOn.ifBlank { today }}", "Bewerkt: $today", sheet)
+        cell(cols[4], "Datum / Blad", "Gemaakt: ${project.createdOn.ifBlank { today }}", "Bewerkt: $today", project.drawnBy.let { if (it.isBlank()) "" else "Getekend: $it" }, sheet)
         s += Text(tbR - 6, tbB - 6, "AREI / RGIE", 7f, anchor = Anchor.END, color = Color.MUTED)
         return s
     }

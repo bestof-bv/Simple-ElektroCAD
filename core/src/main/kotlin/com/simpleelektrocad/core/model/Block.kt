@@ -106,6 +106,7 @@ data class Block(
  * @param name board / drawing title ("ALGEMEEN BORD")
  * @param address installation address
  * @param installer company that draws / installs
+ * @param installerAddress, installerVat, installerPhone, installerEmail the installer's address, BTW number and contact
  * @param networkImpedanceOhm assumed loop impedance of the grid at the connection point (Zs upstream)
  */
 @Serializable
@@ -113,6 +114,11 @@ data class Project(
     val name: String = "Mijn woning",
     val address: String = "",
     val installer: String = "",
+    val installerAddress: String = "",
+    /** BTW / VAT number ("BE 0123.456.789"). */
+    val installerVat: String = "",
+    val installerPhone: String = "",
+    val installerEmail: String = "",
     val client: String = "",
     val clientAddress: String = "",
     val boardNumber: String = "",
@@ -141,6 +147,9 @@ data class Project(
     val roots: List<Block> get() = listOf(root) + extraBoards.map { it.root }
 
     val hasSeveralSupplies: Boolean get() = extraBoards.isNotEmpty()
+
+    /** Contact line of the installer for the title block: "tel · e-mail". */
+    val installerContact: String get() = listOf(installerPhone, installerEmail).filter { it.isNotBlank() }.joinToString(" · ")
 
     /** Ik max at the connection point used by the calculation: the given value, else the assumed default. */
     val effectiveIkMaxKa: Double get() = ikMaxKa ?: Standards.ASSUMED_IK_MAX_KA

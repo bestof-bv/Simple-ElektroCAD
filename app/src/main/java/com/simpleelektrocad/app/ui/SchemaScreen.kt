@@ -81,7 +81,7 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
 
     val errorIds = remember(findings) { findings.filter { it.severity == Severity.ERROR }.mapNotNull { it.blockId }.toSet() }
     val drawings = remember(project, errorIds, selected, eplan) {
-        if (eplan) EplanLayout().layout(project, errorIds, selected)
+        if (eplan) EplanLayout().layout(project, errorIds, selected, covers = false)  // title sheets only in PDF / DXF
         else project.roots.map { r -> SchemaLayout().layout(r, project.titleOf(r), errorIds, selected).copy(title = project.titleOf(r)) }
     }
     val pageIdx = page.coerceIn(0, drawings.lastIndex)

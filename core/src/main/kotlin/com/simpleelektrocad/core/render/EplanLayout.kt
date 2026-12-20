@@ -62,7 +62,11 @@ class EplanLayout {
     private var selected: String? = null
     private var boardPage: Map<String, Int> = emptyMap()
 
-    private class Page(val board: Block, val title: String, val kind: String = "Eendraadschema", val info: String = "") {
+    private class Page(
+        val board: Block, val title: String, val kind: String = "Eendraadschema", val info: String = "",
+        /** Supply tree whose title sheet this is (filled in once every sheet is known); null: not a title sheet. */
+        val coverOf: Block? = null,
+    ) {
         val shapes = mutableListOf<Shape>()
         val hits = mutableListOf<HitBox>()
         /** Shapes before this index (sheet title) stay where they are when the content is centred. */
@@ -70,12 +74,17 @@ class EplanLayout {
     }
 
     private val pages = mutableListOf<Page>()
+    private var covers = true
 
     /**
      * @param extras append the situatieschema of every level, the bill of materials and the calculation report
+     * @param covers start every eendraadschema (each supply: main board and every board with its own meter) with a title sheet
      */
-    fun layout(project: Project, highlight: Set<String> = emptySet(), selected: String? = null, extras: Boolean = true): List<Drawing> {
+    fun layout(
+        project: Project, highlight: Set<String> = emptySet(), selected: String? = null, extras: Boolean = true, covers: Boolean = extras,
+    ): List<Drawing> {
         this.project = project
+        this.covers = covers
         this.highlight = highlight
         this.selected = selected
         names = project.roots.fold(emptyMap()) { m, r -> m + Numbering.compute(r) }
@@ -84,14 +93,15 @@ class EplanLayout {
         // pass 1: find the first sheet of every board (for cross references); pass 2: final drawing
         boardPage = emptyMap()
         run()
-        boardPage = pages.withIndex().groupBy { it.value.board.id }.mapValues { it.value.first().index + 1 }
+        boardPage = pages.withIndex().filter { it.value.coverOf == null }.groupBy { it.value.board.id }.mapValues { it.value.first().index + 1 }
         run()
         pages.forEach(::centre)
         if (extras) extraPages()
+        pages.forEach { p -> p.coverOf?.let { coverSheet(p, it) } }
         val total = pages.size
         return pages.mapIndexed { i, p ->
             frame(p, i + 1, total)
-            Drawing(PAGE_W, PAGE_H, p.shapes.toList(), p.hits.toList(), p.title)
+            Drawing(PAGE_W, PAGE_H, p.shapes.toList(), p.hits.toList(), if (p.coverOf != null) "Titelblad · ${p.title}" else p.title)
         }
     }
 
@@ -99,6 +109,7 @@ class EplanLayout {
         pages.clear()
         for (r in project.roots) {
             tree = r
+            if (covers) pages += Page(r, project.titleOf(r), "Titelblad", coverOf = r)
             for (board in Numbering.boards(r)) layoutBoard(board)
         }
     }
@@ -163,7 +174,7 @@ class EplanLayout {
         val best = size.rows.entries.minByOrNull { (w, n) -> w * n }
         val info = "Modules: ${size.modules} (+${project.checks.spareModulesPct} %)" + (best?.let { " → ${it.value}×${it.key}" } ?: "")
         val p = Page(board, title, info = info)
-        val cont = pages.count { it.board.id == board.id }
+        val cont = pages.count { it.board.id == board.id && it.coverOf == null }
         p.shapes += Text(areaL + 6, areaT - 14, title.uppercase() + if (cont > 0) "  (vervolg ${cont + 1})" else "", 14f, bold = true, underline = true)
         if (board.type == BlockType.VERDEELBORD) {
             val feeder = tree.parentOf(board.id)
@@ -605,6 +616,72 @@ class EplanLayout {
     private fun frame(p: Page, n: Int, total: Int) {
         p.shapes.addAll(0, SheetFrame.shapes(project, p.title, p.kind, "Blad $n / $total", p.info))
     }
+
+    // ------------------------------------------------------------------ title sheet
+
+    /**
+     * Title sheet (titelblad) of one eendraadschema: what it is, where, for whom, by whom (address, BTW, contact),
+     * the supply data and the list of its sheets.
+     */
+    private fun coverSheet(p: Page, r: Block) {
+        val s = p.shapes
+        val cx = (areaL + areaR) / 2
+        s += Text(cx, areaT + 40, "EENDRAADSCHEMA", 34f, bold = true, anchor = Anchor.MIDDLE)
+        s += Text(cx, areaT + 76, project.titleOf(r).uppercase(), 20f, bold = true, anchor = Anchor.MIDDLE)
+        s += Text(cx, areaT + 98, "Elektrische installatie in een woning — AREI / RGIE", 11f, anchor = Anchor.MIDDLE, color = Color.MUTED)
+
+        val boxT = areaT + 125; val boxH = 150f; val gap = 16f
+        val boxW = (areaR - areaL - 2 * gap) / 3
+        fun box(i: Int, title: String, lines: List<String>, first: Boolean = false) {
+            val x = areaL + i * (boxW + gap)
+            s += Rect(x, boxT, boxW, boxH, 1f)
+            s += Text(x + 10, boxT + 16, title, 8.5f, color = Color.MUTED)
+            lines.filter { it.isNotBlank() }.take(8).forEachIndexed { k, t ->
+                val big = first && k == 0
+                s += Text(x + 10, boxT + 38 + k * 15f + if (big || !first) 0f else 4f, t, if (big) 14f else 10.5f, bold = big)
+            }
+        }
+        box(0, "Installatie-adres / Klant", listOf(project.address.ifBlank { "—" }, "", project.client, project.clientAddress), first = false)
+        box(1, "Installateur", listOf(
+            project.installer.ifBlank { "—" }, project.installerAddress,
+            project.installerVat.let { if (it.isBlank()) "" else "BTW: $it" },
+            project.installerPhone.let { if (it.isBlank()) "" else "Tel: $it" },
+            project.installerEmail.let { if (it.isBlank()) "" else "E-mail: $it" },
+            project.drawnBy.let { if (it.isBlank()) "" else "Getekend: $it" },
+        ), first = true)
+        val supply = r.takeIf { it.type == BlockType.AANSLUITING }
+        box(2, "Aansluiting", listOf(
+            supply?.let { listOfNotNull(it.label.ifBlank { null }, it.polesText, it.ampere?.takeIf { a -> a > 0 }?.let { a -> "$a A" }).joinToString(" · ") } ?: "",
+            "Aardingsstelsel: ${project.earthing}",
+            project.earthResistanceOhm?.let { "Spreidingsweerstand Ra: ${fmt(it)} Ω" } ?: "",
+            "Ik max: ${fmt(project.effectiveIkMaxKa)} kA" + if (project.ikMaxKa == null) " (aangenomen)" else "",
+            "Zs net: ${fmt(project.networkImpedanceOhm)} Ω",
+            project.boardNumber.let { if (it.isBlank()) "" else "Bordnummer: $it" },
+        ))
+
+        // contents: the sheets of this supply, then the sheets common to the project
+        val ids = Numbering.boards(r).map { it.id }.toSet()
+        val own = setOf("Eendraadschema", "Bordaanzicht")
+        val list = pages.withIndex().filter { (_, q) ->
+            q.coverOf == null && (if (q.kind in own) q.board.id in ids else true)
+        }
+        var y = boxT + boxH + 34
+        s += Text(areaL, y, "Inhoud", 13f, bold = true, underline = true)
+        y += 22
+        val colW = (areaR - areaL) / 2
+        val perCol = ((areaB - y) / 14f).toInt().coerceAtLeast(1)
+        val shown = if (list.size > 2 * perCol) list.take(2 * perCol - 1) else list
+        shown.forEachIndexed { k, (i, q) ->
+            val x = areaL + (k / perCol) * colW
+            val yy = y + (k % perCol) * 14f
+            s += Text(x, yy, "Blad ${i + 1}", 10f, bold = true)
+            s += Text(x + 56, yy, (if (q.title == q.kind) q.kind else "${q.kind} — ${q.title}") + if (q.info.isNotBlank() && q.kind != "Eendraadschema") "  (${q.info})" else "", 10f)
+        }
+        if (shown.size < list.size) s += Text(areaL + colW, y + (perCol - 1) * 14f, "… en ${list.size - shown.size} bladen meer", 10f, color = Color.MUTED)
+        p.fixed = s.size
+    }
+
+    private fun fmt(v: Double): String = if (v == Math.floor(v)) v.toLong().toString() else "%.2f".format(java.util.Locale.ROOT, v).trimEnd('0').trimEnd('.')
 
     // ------------------------------------------------------------------ plans and reports
 

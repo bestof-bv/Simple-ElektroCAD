@@ -160,6 +160,8 @@ object Examples {
         )
         return Project(
             name = "ALGEMEEN BORD", address = "Voorbeeldstraat 1, 9000 Gent", installer = "Voorbeeld Elektro BV",
+            installerAddress = "Ambachtsweg 3, 9000 Gent", installerVat = "BE 0000.000.000",
+            installerPhone = "+32 9 000 00 00", installerEmail = "info@voorbeeld.be",
             client = "Voorbeeld Klant", clientAddress = "Klantlaan 10, 8500 Kortrijk", boardNumber = "VB_001_ALGEMEEN",
             drawnBy = "SE", root = root,
         )
