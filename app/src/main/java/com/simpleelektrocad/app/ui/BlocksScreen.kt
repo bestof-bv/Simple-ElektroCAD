@@ -277,15 +277,18 @@ private fun BlockRow(
         // drag handle: hold and move the block up, down, into another breaker or group
         if (handle != null) Icon(Icons.Default.DragIndicator, tr("Перетащить"), handle.size(28.dp).padding(2.dp), tint = MaterialTheme.colorScheme.outline)
         else Spacer(Modifier.width(28.dp))
-        Box(
-            Modifier.size(34.dp).background(categoryColor(b.type.category), RoundedCornerShape(6.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(number ?: b.type.short, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-        }
-        if (com.simpleelektrocad.core.render.ApplianceSymbols.has(b.type)) {
+        // circuit number on the colour of its category, then the symbol of the block
+        if (number != null) {
+            Box(
+                Modifier.size(34.dp).background(categoryColor(b.type.category), RoundedCornerShape(6.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(number, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+            }
             Spacer(Modifier.width(6.dp))
-            ApplianceIcon(b.type)
+        }
+        Box(Modifier.size(34.dp).background(categoryColor(b.type.category), RoundedCornerShape(6.dp)).padding(2.dp)) {
+            BlockIcon(b.type, 30.dp)
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
@@ -314,18 +317,3 @@ private fun BlockRow(
 }
 
 
-/** The pictogram of a known appliance, as on the schema and the plan. */
-@Composable
-fun ApplianceIcon(type: com.simpleelektrocad.core.model.BlockType, size: androidx.compose.ui.unit.Dp = 28.dp) {
-    val drawing = remember(type) {
-        val shapes = mutableListOf<com.simpleelektrocad.core.render.Shape>()
-        com.simpleelektrocad.core.render.ApplianceSymbols.draw(type, 12f, 12f, 22f, shapes)
-        com.simpleelektrocad.core.render.Drawing(24f, 24f, shapes, emptyList())
-    }
-    androidx.compose.foundation.Canvas(Modifier.size(size).background(Color.White, RoundedCornerShape(4.dp))) {
-        val k = this.size.width / 24f
-        withTransform({ scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) }) {
-            drawIntoCanvas { com.simpleelektrocad.app.ShapeRenderer.draw(it.nativeCanvas, drawing) }
-        }
-    }
-}

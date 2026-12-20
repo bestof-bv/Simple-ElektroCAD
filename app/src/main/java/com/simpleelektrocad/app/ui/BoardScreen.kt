@@ -1,5 +1,7 @@
 package com.simpleelektrocad.app.ui
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -189,6 +191,7 @@ fun BoardScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                     pos != null && (slot != null) -> {
                         val b = slot.block
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (b != null) { BlockIcon(b.type, 32.dp); Spacer(Modifier.width(8.dp)) }
                             Column(Modifier.weight(1f)) {
                                 if (b != null) {
                                     val tag = Numbering.tags(root)[b.id] ?: ""

@@ -1,5 +1,7 @@
 package com.simpleelektrocad.app.ui
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -342,7 +344,7 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                                         .filter { it.isNotBlank() }.joinToString(" · ")
                                 }) { existingId = it.id }
                             } else ChoiceField(tr("Аппарат"), Plans.placeable + BlockType.VERDEELBORD, type,
-                                { if (it == BlockType.VERDEELBORD) tr("Щит этой линии · verdeelbord") else "${it.label} · ${it.nl}" }) { type = it }
+                                { if (it == BlockType.VERDEELBORD) tr("Щит этой линии · verdeelbord") else if (it.label == it.nl) it.nl else "${it.label} · ${it.nl}" }, icon = { it }) { type = it }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(free, { free = it })
                                 Text(tr("Свободное расположение (не к стене)"), style = MaterialTheme.typography.bodyMedium)
@@ -357,6 +359,7 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                     selItem != null -> {
                         val b = project.findBlock(selItem.blockId)
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            b?.let { BlockIcon(it.type, 32.dp); Spacer(Modifier.width(8.dp)) }
                             Column(Modifier.weight(1f)) {
                                 Text(b?.let { if (it.type.label == it.type.nl) it.type.nl else "${it.type.label} · ${it.type.nl}" } ?: "?", style = MaterialTheme.typography.titleSmall)
                                 b?.let { Text(listOf(it.room, if (it.count > 1) tr("в блоке ×{0}", it.count) else "", if (it.outlets > 1) tr("{0}× розетка = 1 точка", it.outlets) else "").filter { s -> s.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall) }

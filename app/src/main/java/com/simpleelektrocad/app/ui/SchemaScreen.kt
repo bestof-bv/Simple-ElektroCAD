@@ -1,5 +1,7 @@
 package com.simpleelektrocad.app.ui
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -183,6 +185,8 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
             Card(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        BlockIcon(block.type, 36.dp)
+                        Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
                             Text(listOfNotNull(names[block.id], tags[block.id], block.displayName()).joinToString("  "), style = MaterialTheme.typography.titleMedium)
                             Text(block.type.label + (block.summary().takeIf { it.isNotBlank() }?.let { " · ${it}" } ?: ""), style = MaterialTheme.typography.bodySmall)

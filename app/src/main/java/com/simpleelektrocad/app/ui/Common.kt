@@ -23,24 +23,38 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import com.simpleelektrocad.core.model.BlockType
+import com.simpleelektrocad.core.render.TypeIcons
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.simpleelektrocad.core.rules.Severity
 import com.simpleelektrocad.core.i18n.tr
 import com.simpleelektrocad.core.i18n.label
 
 /** Simple labelled dropdown. */
 @Composable
-fun <T> ChoiceField(label: String, options: List<T>, selected: T, text: (T) -> String, onSelect: (T) -> Unit) {
+fun <T> ChoiceField(label: String, options: List<T>, selected: T, text: (T) -> String, icon: ((T) -> BlockType?)? = null, onSelect: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.labelMedium)
         Box {
             OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+                icon?.invoke(selected)?.let { BlockIcon(it, 24.dp); Spacer(Modifier.width(8.dp)) }
                 Text(text(selected), modifier = Modifier.weight(1f))
                 Icon(Icons.Default.ArrowDropDown, null)
             }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 options.forEach { o ->
-                    DropdownMenuItem(text = { Text(text(o)) }, onClick = { open = false; onSelect(o) })
+                    val t = icon?.invoke(o)
+                    DropdownMenuItem(text = { Text(text(o)) }, leadingIcon = t?.let { { BlockIcon(it, 24.dp) } }, onClick = { open = false; onSelect(o) })
                 }
             }
         }
@@ -56,8 +70,21 @@ fun AddBlockMenu(parent: BlockType, expanded: Boolean, onDismiss: () -> Unit, on
         allowed.forEach { t ->
             DropdownMenuItem(
                 text = { Text(if (t.label == t.nl) t.nl else "${t.label}  ·  ${t.nl}") },
+                leadingIcon = { BlockIcon(t, 24.dp) },
                 onClick = { onDismiss(); onPick(t) },
             )
+        }
+    }
+}
+
+/** The icon of a block type (plan symbol, appliance pictogram or board symbol) on a white tile. */
+@Composable
+fun BlockIcon(type: BlockType, size: Dp = 28.dp) {
+    val drawing = TypeIcons.drawing(type)
+    Canvas(Modifier.size(size).background(Color.White, RoundedCornerShape(4.dp))) {
+        val k = this.size.width / TypeIcons.SIZE
+        withTransform({ scale(k, k, pivot = Offset.Zero) }) {
+            drawIntoCanvas { com.simpleelektrocad.app.ShapeRenderer.draw(it.nativeCanvas, drawing) }
         }
     }
 }
