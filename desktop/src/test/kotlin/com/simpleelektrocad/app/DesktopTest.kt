@@ -93,7 +93,7 @@ class BlocksDragTest {
     }
 }
 
-private class MemorySettings : Settings {
+internal class MemorySettings : Settings {
     private val m = mutableMapOf<String, Any>()
     override fun getBoolean(key: String, default: Boolean) = m[key] as? Boolean ?: default
     override fun putBoolean(key: String, value: Boolean) { m[key] = value }
@@ -101,6 +101,6 @@ private class MemorySettings : Settings {
     override fun putString(key: String, value: String) { m[key] = value }
 }
 
-private object Resumed : LifecycleOwner {
+internal object Resumed : LifecycleOwner {
     override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
 }

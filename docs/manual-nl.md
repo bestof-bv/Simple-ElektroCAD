@@ -1,342 +1,407 @@
-# Simple ElektroCAD — gebruikershandleiding
+# Simple ElektroCAD — handleiding voor beginners
 
-*Versie 0.9.9 en hoger · Android en Windows 10/11 · [Русская версия](manual-ru.md)*
+*Versie 0.9.10 en hoger · Android en Windows 10/11 · [Русская версия](manual-ru.md)*
 
-Simple ElektroCAD maakt het Belgische **eendraadschema** en het **situatieschema** van een woninginstallatie
-volgens het AREI/RGIE, controleert ze, berekent de kringen en levert een set A3-bladen in PDF en DXF.
+Simple ElektroCAD helpt u het Belgische **eendraadschema** en het **situatieschema** van een woning of
+appartement te tekenen, controleert ze zelf op de regels van het AREI en drukt een volledige set A3-bladen
+af (PDF, of DXF voor AutoCAD).
 
-> De controle is een vereenvoudigd model van het AREI voor woningen. Het programma helpt de ontwerper,
-> maar vervangt het reglement en de keuring niet.
+Deze handleiding neemt u bij de hand: eerst de installatie, dan kennismaking met een kant-en-klaar
+voorbeeld (9 stappen, ongeveer 20 minuten), daarna hoe u een eigen project begint. Achteraan: naslag en
+een woordenlijst.
 
-> **Over de schermteksten.** De menu's en knoppen van de app zijn (nog) in het Russisch. In deze handleiding
-> staat bij elke knop eerst de tekst zoals u ze op het scherm ziet, met de Nederlandse betekenis erachter,
+> De controle in het programma is een vereenvoudigd model van het AREI voor woningen. Ze helpt de
+> ontwerper, maar vervangt het reglement en de keuring niet.
+
+> **Over de schermteksten.** De knoppen en menu's van de app zijn (nog) in het Russisch. In deze
+> handleiding staat bij elke knop eerst de tekst zoals op het scherm, met de Nederlandse betekenis erachter,
 > bv. **Меню** (Menu). De tekeningen zelf (PDF/DXF) zijn in het Nederlands.
 
 ## Inhoud
 
-1. [Installatie](#1-installatie)
-2. [Eerste start en scherm](#2-eerste-start-en-scherm)
-3. [Projecteigenschappen en titelhoek](#3-projecteigenschappen-en-titelhoek)
-4. [Tabblad Schema](#4-tabblad-schema)
-5. [Tabblad Blokken](#5-tabblad-blokken)
-6. [Meerdere borden](#6-meerdere-borden)
-7. [Tabblad Plan](#7-tabblad-plan)
-8. [Tabblad Bord](#8-tabblad-bord)
-9. [Tabblad AI: beschrijving, foto, controle, berekening](#9-tabblad-ai)
-10. [AREI-controle en controleprofiel](#10-arei-controle-en-controleprofiel)
-11. [Export en de set bladen](#11-export-en-de-set-bladen)
-12. [Tips en veelgestelde vragen](#12-tips-en-veelgestelde-vragen)
+- [Wat u nodig hebt](#wat-u-nodig-hebt)
+- [Installatie](#installatie)
+- [Het scherm](#het-scherm)
+- **Eerste project, stap voor stap**
+  [1 Voorbeeld](#stap-1-een-voorbeeld-openen) · [2 Eigenschappen](#stap-2-projecteigenschappen-en-uw-gegevens) ·
+  [3 Schema](#stap-3-het-schema) · [4 Blokken](#stap-4-blokken-een-stopcontact-toevoegen) ·
+  [5 Plan](#stap-5-het-situatieschema) · [6 Bord](#stap-6-het-bordaanzicht) ·
+  [7 Controle](#stap-7-de-arei-controle) · [8 Beschrijving](#stap-8-schema-uit-een-beschrijving) ·
+  [9 PDF](#stap-9-pdf-afdrukken)
+- [Een eigen project van nul](#een-eigen-project-van-nul)
+- [Naslag](#naslag)
+- [Woordenlijst](#woordenlijst)
+- [Veelgestelde vragen](#veelgestelde-vragen)
 
 ---
 
-## 1. Installatie
+## Wat u nodig hebt
 
-### Android (8.0 en hoger)
-
-De bestanden staan bij **Releases** van de repository op GitHub:
-
-| Bestand | Waarvoor |
-|---|---|
-| `SimpleElektroCAD-<versie>.apk` | Hoofdapp. AI via Claude (Anthropic API-sleutel nodig). |
-| `SimpleElektroCAD-Nano-<versie>.apk` | Variant met Gemini Nano op de telefoon zelf: geen sleutel, geen internet; enkel op telefoons met Gemini Nano (Pixel 9/10, Galaxy S25/S26 e.a.). |
-
-Download de APK op de telefoon en open hem. Vraagt Android erom, sta installatie uit deze bron toe.
-Beide varianten kunnen naast elkaar staan. Zonder AI werkt al de rest (schema, plan, bord, controle,
-berekening, export) hetzelfde.
-
-### Windows 10/11 (64-bit)
-
-1. **Java 17 of nieuwer** (gratis). Nog niet geïnstalleerd? Open
-   [Adoptium Temurin JRE 21](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21),
-   kies **JRE** en het **.msi**-bestand, en installeer.
-2. Het installatieprogramma — één van beide:
-   - `SimpleElektroCAD-Setup-<versie>.exe` — gewone installatiewizard; controleert zelf of Java er is en
-     biedt anders de downloadpagina aan;
-   - `SimpleElektroCAD-<versie>.msi` — voor installatie via MSI (ook in bedrijven).
-3. Het installatieprogramma is niet ondertekend. Toont Windows SmartScreen: **Meer info → Toch uitvoeren**.
-
-Na de installatie staan in het Startmenu **Simple ElektroCAD** en de link **Java downloaden**, en op het
-bureaublad een snelkoppeling. Vindt het programma geen Java, dan meldt het dat bij het starten en opent het
-de downloadpagina.
-
-Project en instellingen staan onder `%APPDATA%\SimpleElektroCAD`. Zoomen met het muiswiel, verschuiven door
-te slepen. Camera en Gemini Nano zijn er niet op de computer; een foto van het bord opent u als bestand (JPG/PNG).
+- Een telefoon met Android 8.0+ **of** een computer met Windows 10/11 (64-bit).
+- Voor Windows: het gratis **Java 17+** (hieronder staat waar u het vindt).
+- Internet enkel om het programma te downloaden en voor de functies met de AI Claude. Al de rest werkt offline.
+- Handig: een plan van de woning met de maten van de ruimtes, en een lijst van wat waar komt
+  (stopcontacten, licht, toestellen).
 
 ---
 
-## 2. Eerste start en scherm
+## Installatie
 
-Onderaan vijf tabbladen: **Схема** (Schema) · **План** (Plan) · **Щит** (Bord) · **Блоки** (Blokken) ·
-**ИИ** (AI). Bovenaan het **Меню** (Menu):
+### Android
 
-| Menu-item | Wat het doet |
-|---|---|
-| Новый проект (Nieuw project) | Leeg project (het huidige komt terug met «Отменить» / Ongedaan maken). |
-| Примеры схем (Voorbeelden) | Appartementsgebouw (algemeen bord + 5 onderverdeelborden), woning uit een beschrijving, schema met fouten. Fictieve gegevens. |
-| Свойства проекта (Projecteigenschappen) | Naam, adressen, installateur, titelhoek, net en aarding — zie [hoofdstuk 3](#3-projecteigenschappen-en-titelhoek). |
-| Профиль проверки (Controleprofiel) | Grenzen van de controle, presets AREI / Streng, profiel importeren en exporteren. |
-| Экспорт PDF / DXF / SVG | Tekenbladen — zie [hoofdstuk 11](#11-export-en-de-set-bladen). |
-| Перечень материалов (CSV) (Stuklijst) | Stuklijst voor Excel. |
-| Экспорт / Импорт проекта (JSON) | Project opslaan als bestand of openen op een ander toestel. |
-| Настройки ИИ (AI-instellingen) | Anthropic API-sleutel (enkel in de Claude-versie). |
-| Отменить (Ongedaan maken) | Laatste wijziging terugdraaien. |
+1. Open op de telefoon de pagina **Releases** van het project op GitHub.
+2. Download `SimpleElektroCAD-<versie>.apk`. Hebt u een nieuwe telefoon met Gemini Nano (Pixel 9/10,
+   Galaxy S25/S26 e.a.), dan kan ook `SimpleElektroCAD-Nano-<versie>.apk`: AI op de telefoon zelf,
+   zonder sleutel en zonder internet.
+3. Open het gedownloade bestand. Android vraagt of installeren uit deze bron mag — sta het toe.
+4. Het pictogram **Simple ElektroCAD** verschijnt bij de apps.
 
-Het project wordt automatisch bewaard.
+### Windows 10/11
 
-**Snel beginnen:** Menu → Voorbeelden → kies een voorbeeld → bekijk de tabbladen → Menu →
-Projecteigenschappen → vul uw gegevens in → Menu → Export PDF.
-
----
-
-## 3. Projecteigenschappen en titelhoek
-
-**Menu → Свойства проекта (Projecteigenschappen).** Deze gegevens komen in de titelhoek van elk blad en op
-de titelbladen.
-
-| Veld | Waar zichtbaar |
-|---|---|
-| Название (Naam) | Naam van het hoofdbord en het project («ALGEMEEN BORD», «Mijn woning»). |
-| Адрес установки (Installatieadres) | Titelhoek «Installatie-adres», titelblad. |
-| Заказчик (Klant), Адрес заказчика (adres klant) | Titelhoek «Bedrijf / Klant», titelblad. |
-| Номер щита (Bordnummer) | Titelhoek «Bordnummer», titelblad. |
-| **Установщик (Installateur):** firma / naam, adres, **BTW-nummer**, telefoon, e-mail | Titelhoek «Ontwerper / Installateur» (firma groot, daaronder adres, «BTW …», «telefoon · e-mail») en het vak «Installateur» op het titelblad. |
-| Чертил (Getekend) | Titelhoek «Datum / Blad», titelblad. |
-| Дата (Datum) | «Gemaakt» in de titelhoek (leeg = vandaag). |
-| Zнет, Ом (netimpedantie) | Impedantie van het net tot de aansluiting, voor Zs en Ik. |
-| Система заземления (Aardingsstelsel) | TT (gebruikelijk in België), TN-S, TN-C-S, IT. |
-| Ra, Ом (spreidingsweerstand) | Bij TT: ≤ 30 Ω in orde, tot 100 Ω enkel met 30 mA op alle kringen. |
-| Ik max, кА | Geeft de netbeheerder (Fluvius, Sibelga, ORES, RESA). Leeg = 3 kA aangenomen. Nodig voor het onderbrekingsvermogen (Icn) van de automaten. |
+1. **Java.** Niet zeker of het er is? Installeer het:
+   [Adoptium Temurin JRE 21](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21)
+   → kies **JRE** en het **.msi**-bestand → installeer zoals een gewoon programma.
+2. Download van de pagina **Releases** `SimpleElektroCAD-Setup-<versie>.exe` (het eenvoudigst) of de `.msi`.
+3. Start het. Toont Windows het blauwe SmartScreen-venster: **Meer info → Toch uitvoeren**
+   (het installatieprogramma is niet ondertekend, dat is normaal).
+4. Vindt het geen Java, dan biedt het de downloadpagina aan. In het Startmenu staan
+   **Simple ElektroCAD** en de link **Java downloaden**; op het bureaublad een snelkoppeling.
 
 ---
 
-## 4. Tabblad Schema
+## Het scherm
 
-Eendraadschema in EPLAN-stijl op A3-bladen: de aansluiting (TELLER) onderaan, de algemene schakelaar en de
-differentieelschakelaars gaan naar de rail, elke volgende differentieelgroep hoger, de kringen gaan omhoog,
-de verbruikers bovenaan. Benamingen -Q0, -FD1, -FI1, -F1…, kringletters A, B, C…, punten A.1, A.2…, kabel
-langs de kring («XVB 3G2,5 · 25 m»), streepjes per aantal aders. Een onderverdeelbord verschijnt als pijl
-«=APP_ZOLDER /4» en krijgt een eigen blad.
+<table><tr>
+<td width="40%"><img src="img/01_start.png" width="300" alt="Leeg project op de telefoon"></td>
+<td>
 
-- **Zoomen en verschuiven:** met twee vingers / muiswiel; **Вписать** (Passend) — heel het blad op het scherm.
-- **Назад / Вперёд** (Vorige / Volgende) — bladen. **Щиты** (Borden) — naar een bord springen;
-  **Добавить щит…** (Bord toevoegen) — zie [hoofdstuk 6](#6-meerdere-borden).
-- **EPLAN / Обзор** (Overzicht) — volledig blad of compacte weergave.
-- **Tik op een toestel** voor het bewerkingspaneel: ± nominale stroom, ± sectie, polen 2P/3P/4P, curve B/C/D,
-  30/100/300 mA, aantal, kabellengte, **Удалить** (Verwijderen). Schema, controle en berekening worden meteen
-  herberekend; onderaan staat de ΔU van de kring.
-- Toestellen met een fout zijn rood; **Исправить** (Herstellen) past de automatische correctie toe.
+Bij de eerste start opent een leeg project «Mijn woning».
 
-Titelbladen staan niet op het scherm (enkel in PDF/DXF); de bladnummers op het scherm liggen daardoor iets
-lager dan in de PDF.
+- **Bovenaan:** de naam van het project, de pijl **↶ Ongedaan maken** en **⋮ Menu**.
+- **Onder de titel** (op het tabblad Schema): **Щиты** (Borden), **EPLAN / Обзор** (Overzicht),
+  bladeren **‹ 1/3 ›**.
+- **In het midden:** het tekenblad. Met twee vingers zoomen en verschuiven.
+- **Onderaan vijf tabbladen:**
+  - **Схема** (Schema) — het eendraadschema;
+  - **План** (Plan) — het situatieschema;
+  - **Щит** (Bord) — hoe het bord er vooraan uitziet;
+  - **Блоки** (Blokken) — het schema als lijst, om te bewerken;
+  - **ИИ** (AI) — beschrijving, controle, berekening. Het rode bolletje met een getal = aantal fouten.
 
----
+Het project wordt vanzelf bewaard — er is geen knop «Opslaan».
 
-## 5. Tabblad Blokken
+</td></tr></table>
 
-Het schema als boom: aansluiting → algemene schakelaar → differentieel → automaten (kringen) →
-stopcontacten, lichtpunten, schakelaars, toestellen. Enkel toegelaten blokken kunnen worden toegevoegd
-(bv. een stopcontact enkel in een automaat).
+Op Windows is alles hetzelfde, enkel breder; zoomen met het muiswiel, verschuiven door te slepen:
 
-- **Добавить** (Toevoegen) — nieuw blok in het geselecteerde: aansluiting, algemene schakelaar,
-  differentieel (30/100/300 mA, type AC/A/B), automaat 1P / 1P+N / 2P / 3P / 4P, schakelaar (enkelpolig,
-  wissel-, kruisschakelaar), teleruptor, stopcontact, lichtpunt, toestellen (kookplaat, oven, microgolf,
-  was-, droog-, vaatwasmachine, koelkast, diepvries, boiler, verwarming, warmtepomp, laadpaal,
-  ventilatie, koffiemachine, sauna, pomp, zonnepanelen), transformator, relais, **bordcomponent**
-  (contactor, tijdrelais, overspanningsbeveiliging… — breedte in modules zelf in te vullen).
-- **Выше / Ниже** (Hoger / Lager), **Дублировать** (Dupliceren), **Переименовать** (Hernoemen),
-  **Удалить** (Verwijderen) — in het blokmenu **Ещё** (Meer).
-- **Slepen:** neem een blok bij het handvat **⠿** en zet het boven/onder een ander, in een automaat of
-  differentieel, of in een ander bord. Kan het daar niet, dan verschijnt een melding.
-- **Перенести в…** (Verplaatsen naar…) — lijst van alle geschikte plaatsen als slepen lastig is.
-- **×N** — aantal gelijke toestellen in één punt (bv. 6 stopcontacten).
-
-In het blokmenu stelt u in: nominale stroom, polen, curve, Icn, type en gevoeligheid van het differentieel,
-kabeltype en sectie, aantal aders, lengte, legwijze (wijze, aantal kringen in een bundel, temperatuur —
-correcties op Iz volgens IEC 60364-5-52), vermogen van het toestel, ruimte («Badkamer» vraagt 30 mA),
-EPLAN-benaming (leeg = automatisch).
+<img src="img/13_windows.png" width="720" alt="Programmavenster op Windows">
 
 ---
 
-## 6. Meerdere borden
+## Eerste project, stap voor stap
 
-**Schema → Добавить щит…** (Bord toevoegen):
+### Stap 1. Een voorbeeld openen
 
-- **Подщит** (Onderverdeelbord) **— vanuit een kring van een ander bord.** In het gekozen bord komt een
-  voedingskring (automaat + kabel), daarna het onderverdeelbord met een differentieel 300 mA. Het krijgt een
-  eigen schemablad en een eigen bordaanzicht.
-- **Отдельный ввод** (Eigen aansluiting, eigen meter). Nieuwe aansluiting (TELLER) met een algemeen
-  differentieel 300 mA, eigen nummering en eigen bladen — bv. een apart appartement of een garage met eigen meter.
+<table><tr>
+<td width="33%"><img src="img/02_menu.png" width="250" alt="Menu"></td>
+<td width="33%"><img src="img/04_examples.png" width="250" alt="Voorbeelden"></td>
+<td>
 
-Een foto van een bord op het tabblad AI kan ook als extra bord aan het project worden toegevoegd.
+1. Tik op **⋮** (Menu) rechtsboven.
+2. Kies **Примеры схем** (Voorbeelden).
+3. Tik op **Дом с планом помещений** (Woning met situatieschema).
 
----
+Het voorbeeld heeft al een schema, een verdieping en een bord — ideaal om alles uit te proberen.
+Er kan niets mislopen: elke actie maakt u ongedaan met **↶**.
 
-## 7. Tabblad Plan
+</td></tr></table>
 
-Situatieschema per verdieping. Elk toestel op het plan is een punt van het schema.
+### Stap 2. Projecteigenschappen en uw gegevens
 
-**Verdiepingen:** in het verdiepingsmenu — **Новый этаж** (Nieuwe verdieping), **Переименовать этаж…**
-(Hernoemen), **Удалить этаж** (Verwijderen).
+<table><tr>
+<td width="33%"><img src="img/03_project.png" width="250" alt="Projecteigenschappen"></td>
+<td width="33%"><img src="img/03b_project_installer.png" width="250" alt="Gegevens installateur"></td>
+<td>
 
-**Modi (knoppen bovenaan):**
+**⋮ → Свойства проекта** (Projecteigenschappen). Dit komt in de titelhoek van elk blad en op het titelblad:
 
-| Modus | Wat hij doet |
-|---|---|
-| **Выбор** (Selecteren) | Tik om te selecteren; het geselecteerde kunt u verslepen. |
-| **Комната** (Ruimte) | Nieuwe ruimte: naam (Keuken, Badkamer…), breedte en diepte. De naam komt in het veld «ruimte» van haar toestellen. In het ruimtemenu: deuren en ramen (muur, afstand, breedte; de deur draait naar binnen, scharnieren aan het begin of het einde). |
-| **Поставить** (Plaatsen) | Elke tik = een **nieuw punt** van het gekozen toestel. Stopcontacten en schakelaars kleven aan de dichtstbijzijnde muur, lichtpunten niet. Zet **Свободное расположение** (Vrije plaatsing, niet aan de muur) aan om overal te plaatsen. |
-| **Мебель** (Meubels) | Vrije objecten in stippellijn (kast, tafel, bad, douche, lavabo…); horen niet bij het schema. |
+- **Название** (Naam) — bv. «ALGEMEEN BORD»;
+- **Адрес установки** (Installatieadres), **Заказчик** (Klant) en diens adres;
+- **Номер щита** (Bordnummer);
+- **Установщик** (Installateur): firma, adres, **BTW-nummer**, **Телефон** (telefoon), e-mail;
+- **Чертил** (Getekend) — uw initialen, **Дата** (datum).
 
-**Verslepen:** toestellen, deuren, ramen en meubels sleept u met de vinger of de muis. Een ruimte: eerst
-tikken, dan slepen — in het midden verplaatst, aan een rand of hoek verandert de maat. Deur en raam: in het
-midden (langs de muur schuiven) of aan de uiteinden (breedte). **Повернуть** (Draaien) voor meubels en symbolen.
+Lager (scrollen) staan de netgegevens: **aardingsstelsel** (in België meestal TT), **Ra** van de
+aardelektrode, **Ik max** van de netbeheerder. Weet u ze niet, laat ze dan staan.
 
-**Waar komt het punt terecht?** Kies een **kring (automaat)** of een **groep (differentieel)**:
-- op een kring — het punt komt in die kring;
-- op een groep — een **macro** maakt zelf een nieuwe automaat (stopcontacten 20 A / 2,5 mm², licht 16 A /
-  1,5 mm², zwaar toestel — een eigen kring), en de volgende punten komen daarin.
+Tik op **Сохранить** (Opslaan).
 
-**Со схемы (N)** (Uit het schema) — toestellen uit het schema die nog niet op het plan staan, plaatsen.
-**Dubbel / driedubbel stopcontact** — één punt (AREI «meervoudig»): knoppen **+ розетка / − розетка**
-(+ / − stopcontact) bij het geselecteerde punt.
-**Naar een andere kring** — selecteer het punt en kies in het menu een andere kring.
-**Щит этой линии** (Bord van deze kring, verdeelbord) — het bord zelf aan de muur plaatsen.
+</td></tr></table>
 
-**Natte ruimte (AREI 7.01).** Bad, douche en lavabo (meubels met natte zone) tonen op het plan de volumes
-V1 / V2 (0,60 m) en de spatzone van de lavabo. De controle verbiedt stopcontacten, schakelaars en borden in
-volume 1–2, en vraagt 30 mA voor volume 3 en voor een ruimte met bad of douche.
+### Stap 3. Het schema
 
-**Buiten.** Een toestel bij de gevel (tot 1 m) komt aan de buitenkant van de muur, verder weg staat het vrij
-(tuin, terras, oprit). Zulke punten krijgen de ruimte «Buiten», en hun kringen moeten op 30 mA.
+<table><tr>
+<td width="33%"><img src="img/05_schema.png" width="250" alt="Schema"></td>
+<td width="33%"><img src="img/06_schema_edit.png" width="250" alt="Automaat bewerken"></td>
+<td>
 
-De schaal van het blad wordt zelf gekozen (1:25 … 1:500). Het planblad met de tabel «Overzicht punten»,
-legende en opmerkingen zit in de PDF en DXF.
+Tabblad **Схема** (Schema) — eendraadschema in EPLAN-stijl. Spreid twee vingers om in te zoomen.
 
----
+**Tik op een automaat** — onderaan verschijnt een paneel:
 
-## 8. Tabblad Bord
+- **− 20 A +** — nominale stroom van de automaat;
+- **− 2,5 mm² +** — kabelsectie;
+- curve, polen, kabellengte;
+- een rekenregel: Ib, Iz, **ΔU** (spanningsval), Ik;
+- **Все свойства** (Alle eigenschappen), **Добавить** (Toevoegen), 🗑 verwijderen.
 
-Bordaanzicht: DIN-rails, toestellen op ware breedte (1 module = 17,5 mm), opschriften (-F3, C16, 2P,
-40A 30mA), strook met kringnamen, reservemodules, legende en bezetting.
+Alles wordt meteen herberekend. Zet de sectie eens op 1,5 mm² — de automaat wordt rood (fout) en het
+getal op het tabblad **ИИ** stijgt. Terug met **↶**.
 
-- De indeling wordt **automatisch** gemaakt uit het schema: elk differentieel met zijn kringen op één rail.
-  Nieuwe kringen uit het schema komen er vanzelf bij.
-- **Шкаф** (Kast): Hager Volta (12 mod./rij), Gamma (13), Vega (18), Vega D (24) — de kleinste die past,
-  wordt zelf gekozen; kies er een in het menu of **Свой размер…** (Eigen maat: 4–36 modules per rij,
-  1–12 rijen). Rijen die niet passen, zijn rood («past niet»).
-- **Шина** (Kamrail) — boven naast elkaar staande automaten van één differentieelgroep (lengte in de stuklijst).
-- **Tik op een toestel:** **Влево / Вправо** (Links / Rechts), **На ряд выше / ниже** (Rij hoger / lager),
-  **Резерв перед** (Reserve ervoor), breedte van een component (**− / + мод.**). Tik op een lege plaats —
-  **Добавить резерв** (Reserve toevoegen); op een reserve — **Убрать резерв** (Reserve weg).
-- **Авто** (Auto) zet de automatische indeling terug.
+**‹ 1/6 ›** — bladeren; **Обзор** (Overzicht) — compacte weergave in plaats van het A3-blad.
 
-Breedte: automaat 1P = 1 module, compacte 1P+N = 1, 2P = 2, 3P = 3, 4P = 4; differentieel 2P = 2, 4P = 4.
-Een component zonder breedte krijgt een rood «?» — vul ze in met de knoppen of in het blokmenu.
+</td></tr></table>
 
----
+### Stap 4. Blokken: een stopcontact toevoegen
 
-## 9. Tabblad AI
+<table><tr>
+<td width="33%"><img src="img/07_blocks.png" width="250" alt="Blokken"></td>
+<td>
 
-### Beschrijving van de woning → schema
+Tabblad **Блоки** (Blokken) toont het schema als lijst: aansluiting **TELLER** →
+**Hoofddifferentieel** → kringen **A Keuken, B Living…** → punten **A.1, A.2…** (stopcontacten, licht).
 
-Beschrijf ruimtes en toestellen in het Nederlands, Engels of Russisch:
+- **+** rechts van een regel — een blok erin toevoegen. Bv. **+** bij de kring «Keuken» → stopcontact.
+  Het programma biedt enkel aan wat daar mag.
+- **⋮** — blokmenu: hoger / lager, dupliceren, hernoemen, verplaatsen naar…, verwijderen, alle eigenschappen.
+- **⠿** links — het blok vastnemen en ergens anders neerzetten (andere kring, ander differentieel).
+- Potlood bij de naam van het bord — bord hernoemen; **+ Щит** — nog een bord toevoegen.
 
-> Keuken: 6 stopcontacten, kookplaat, oven, vaatwasser; Badkamer: 2 lichtpunten, 1 stopcontact; Garage: laadpaal
+</td></tr></table>
 
-- **Применить (офлайн)** (Toepassen, offline) — ontleden zonder internet. Een getal = het aantal in die
-  ruimte; «+2 …» voegt toe, «-1 …» haalt weg. Ruimtes die niet in de tekst staan, blijven ongewijzigd;
-  een leeg schema wordt volledig opgebouwd.
-- **С Claude** / **С Gemini Nano** (Met Claude / Gemini Nano) — de AI ontleedt vrije tekst, dezelfde
-  generator maakt het schema, daarna volgt de AREI-controle.
-- **История описания** (Geschiedenis) bewaart alle invoer met ✓ herkend / ✗ niet herkend / ! niet in het
-  schema. Wijzigingen op het schema komen er zelf bij («Garage: +2 stopcontacten»).
-- **Схема сейчас** (Schema nu) toont het schema als tekst; **Править как текст** (Als tekst bewerken) —
+Op Windows hetzelfde in een breed venster:
+
+<img src="img/16_windows_blocks.png" width="720" alt="Blokken op Windows">
+
+### Stap 5. Het situatieschema
+
+<table><tr>
+<td width="33%"><img src="img/08_plan.png" width="250" alt="Plan op de telefoon"></td>
+<td>
+
+Tabblad **План** (Plan). De knoppen bovenaan:
+
+- **Gelijkvloers** — de verdieping (menu: nieuwe verdieping, hernoemen, verwijderen);
+- **+ Комната** (Ruimte) — nieuwe ruimte (naam, breedte, diepte), daarna in haar menu deuren en ramen;
+- **Выбор** (Selecteren) — kiezen en verslepen: een ruimte eerst aantikken, dan slepen
+  (aan een rand of hoek = maat wijzigen);
+- **Поставить** (Plaatsen) — stopcontacten, licht, schakelaars: **elke tik = een nieuw punt**;
+  stopcontacten en schakelaars kleven vanzelf aan de muur;
+- **Мебель** (Meubels) — kast, tafel, bad, douche, lavabo (stippellijn, niet in het schema).
+
+Kies vóór het plaatsen een **kring** (bv. «A Keuken») — het punt komt daarin. Kiest u een
+**groep (differentieel)**, dan maakt het programma zelf een nieuwe automaat met de juiste kabel.
+
+</td></tr></table>
+
+<img src="img/14_windows_plan.png" width="720" alt="Plan op Windows">
+
+Kijk naar de badkamer: rond bad en douche staat een stippellijn **V1 / V2**. Dat zijn de natte zones
+volgens het AREI: een stopcontact of schakelaar daarin is een fout.
+
+### Stap 6. Het bordaanzicht
+
+<table><tr>
+<td width="33%"><img src="img/09_board.png" width="250" alt="Bord"></td>
+<td>
+
+Tabblad **Щит** (Bord) — hoe het bord er vooraan uitziet: DIN-rails, toestellen op ware breedte, opschriften.
+
+- De kast wordt zelf gekozen (Hager Volta, Gamma, Vega, Vega D); een andere met de knop bovenaan
+  (**Gamma 2×13**).
+- **Tik op een toestel** — naar links/rechts, een rij hoger/lager, reserve invoegen.
+- **Авто** (Auto) — de automatische indeling terugzetten.
+
+Nieuwe kringen uit het schema komen vanzelf in het bord.
+
+</td></tr></table>
+
+<img src="img/15_windows_board.png" width="720" alt="Bord op Windows">
+
+### Stap 7. De AREI-controle
+
+<table><tr>
+<td width="33%"><img src="img/11_ai_errors.png" width="250" alt="AREI-controle"></td>
+<td width="33%"><img src="img/12_schema_errors.png" width="250" alt="Fouten op het schema"></td>
+<td>
+
+Open hiervoor het voorbeeld **Ошибки для проверки** (Schema met fouten) via ⋮ → Voorbeelden.
+
+Scroll op het tabblad **ИИ** naar **Проверка по AREI** (AREI-controle): het aantal fouten en
+waarschuwingen, daaronder elke opmerking in gewone woorden. Bv. «Kring C: wasmachine — differentieel
+30 mA vereist».
+
+- de blauwe link onder de opmerking (**Перенести линию под УЗО 30 mA** — kring onder 30 mA zetten) —
+  één ding herstellen;
+- **Показать** (Tonen) — naar die plaats op het schema (rood gemarkeerd);
+- **Исправить всё автоматически** (Alles automatisch herstellen).
+
+Tik op «Alles automatisch herstellen» en bekijk het schema. Niet goed? **↶**.
+
+</td></tr></table>
+
+### Stap 8. Schema uit een beschrijving
+
+<table><tr>
+<td width="33%"><img src="img/10_ai.png" width="250" alt="Beschrijving"></td>
+<td>
+
+Bovenaan het tabblad **ИИ** staat **Описание схемы** (Beschrijving). U hoeft niet te tekenen, u kunt schrijven:
+
+> Keuken: 6 stopcontacten, kookplaat, oven, vaatwasser; Badkamer: 2 lichtpunten, 1 stopcontact
+
+en tikken op **Применить (офлайн)** (Toepassen, offline). Het programma maakt zelf kringen, automaten,
+differentiëlen en kabels volgens het AREI.
+
+- «Garage: +2 stopcontacten» — toevoegen aan wat er is; «-1 lichtpunt» — weghalen.
+- **Схема сейчас** (Schema nu) — uw schema als tekst; **Править как текст** (Als tekst bewerken) —
   aanpassen en opnieuw toepassen.
+- **Пример** (Voorbeeld) — voorbeeldtekst invullen.
+- **С Claude** (Met Claude) — begrijpt vrije tekst («in de keuken bij het raam twee dubbele
+  stopcontacten…»); sleutel nodig (⋮ → Настройки ИИ, AI-instellingen). In de Nano-versie:
+  **С Gemini Nano**, zonder sleutel.
 
-### Bordschema uit een foto
+Lager op dit tabblad: **Схема щита по фото** (Bordschema uit een foto: fotografeer een open bord — de AI
+herkent de automaten), **Расчёт линий** (Kringberekening), **Распределение по фазам** (Fasenverdeling),
+**Щиты и материалы** (Borden en materiaal).
 
-Fotografeer een open bord (opschriften van automaten en differentiëlen) of een papieren schema. De AI
-herkent toestellen, waarden, kabels en onderverdeelborden, bouwt de blokkenboom en start controle en
-berekening. Een hint («bord garage, aansluiting 3x400V») helpt. Vinkje **Добавить как ещё один щит**
-(Toevoegen als extra bord) — anders wordt het hoofdbord vervangen. Persoonsgegevens uit de titelhoek worden
-niet overgenomen.
+</td></tr></table>
 
-### Controle, berekening, materiaal
+### Stap 9. PDF afdrukken
 
-- **Проверка по AREI** (AREI-controle) — fouten en waarschuwingen met uitleg; **Исправить** (Herstellen).
-- **Анализ схемы** (Schema-analyse, Claude / Gemini Nano) — uitleg en advies; u kunt een vraag stellen.
-- **Расчёт линий** (Kringberekening) — Ib, In, Iz / Iz', ΔU, Zs, Ik,min / Ik,max, Icn per kring.
-- **Распределение по фазам** (Fasenverdeling) — voorstel L1 / L2 / L3 bij een driefasige aansluiting.
-- **Щиты и материалы** (Borden en materiaal) — DIN-modules, reserve, stuklijst; export als CSV.
+**⋮ → Экспорт PDF (EPLAN A3, все листы)** (Export PDF, alle bladen). Op de telefoon opent «Delen»
+(mail, Drive, afdrukken), op Windows het venster «Opslaan als». In de PDF zit de volledige set:
 
-### AI-sleutel
-
-- **Claude:** Menu → Настройки ИИ (AI-instellingen) → Anthropic API-sleutel. De sleutel blijft op dit toestel.
-  Zonder sleutel zijn de AI-functies niet beschikbaar; al de rest werkt.
-- **Gemini Nano** (Nano-variant): geen sleutel; het model wordt één keer gedownload met **Скачать модель**
-  (Model downloaden). Vragen lopen enkel zolang de app op het scherm staat.
-
----
-
-## 10. AREI-controle en controleprofiel
-
-De controle loopt voortdurend en zonder internet. De belangrijkste regels:
-
-- differentieel ≤ 300 mA aan de aansluiting; 30 mA voor badkamer, was-, droog- en vaatwasmachine, natte
-  zones en buitenpunten; bij Ra 30–100 Ω 30 mA op alle kringen; Ra·IΔn ≤ 50 V;
-- ≤ 8 stopcontacten per kring, stopcontactkringen ≥ 2,5 mm² en ≤ 20 A; sectie ↔ nominale stroom van de automaat;
-- eigen kringen voor zware toestellen; laadpaal op differentieel type A/B; selectiviteit; lege kringen;
-- ΔU ≤ 3 % verlichting / 5 % andere (cumulatief over onderverdeelborden); Ik,min ≥ 5/10/20·In voor curve
-  B/C/D; Icn ≥ Ik,max; In ≤ Iz' met de legwijze;
-- belasting van de aansluiting; modules en reserve in het bord; natte zones (V1/V2/spatzone).
-
-Elke opmerking heeft uitleg, veel ook een automatische correctie.
-
-**Controleprofiel** (Menu): grenzen voor ΔU, stopcontacten per kring, minimale sectie en maximale automaat
-van stopcontactkringen, reserve op het vermogen van de aansluiting, reservemodules in het bord. Presets
-**AREI** en **Streng**, import en export als JSON. Een profiel kan het AREI enkel strenger maken, nooit soepeler.
-
----
-
-## 11. Export en de set bladen
-
-| Formaat | Inhoud |
+| | |
 |---|---|
-| **PDF** (EPLAN A3) | Alle bladen — zie hieronder. |
-| **DXF** (AutoCAD R12, mm) | Dezelfde bladen naast elkaar in één bestand. |
-| **SVG** | Het huidige blad. |
-| **CSV** | Stuklijst (puntkomma, UTF-8), opent in Excel. |
-| **JSON** | Het hele project — als back-up en om over te zetten; openen via «Импорт проекта (JSON)». |
+| <img src="img/s1_titelblad.jpg" width="340" alt="Titelblad"> | **Titelblad** — vóór het schema van elk bord en onderverdeelbord: adres, klant, installateur met BTW en contact, gegevens van de aansluiting, lijst van de bladen. |
+| <img src="img/s2_eendraadschema.jpg" width="340" alt="Eendraadschema"> | **Eendraadschema** — met benamingen (-Q0, -FD1, -F1…), kabels en puntnummers. |
+| <img src="img/s3_situatieschema.jpg" width="340" alt="Situatieschema"> | **Situatieschema** — verdieping met punten, natte zones, tabel «Overzicht punten» en legende. |
+| <img src="img/s4_bordaanzicht.jpg" width="340" alt="Bordaanzicht"> | **Bordaanzicht** — vooraanzicht van het bord met bezetting en reserve. |
+| <img src="img/s6_stuklijst.jpg" width="340" alt="Stuklijst"> | **Stuklijst** — toestellen, punten, meters kabel, kast. |
+| <img src="img/s5_berekeningen.jpg" width="340" alt="Berekeningen"> | **Berekeningen** — per kring: Ib, In, Iz, ΔU, Zs, Ik. |
 
-**Volgorde van de bladen in PDF / DXF:**
+Onderaan elk blad staat de titelhoek met uw gegevens (stap 2) en «Blad n / N».
 
-1. **Titelblad** vóór het schema van **elk bord** — het hoofdbord, elk onderverdeelbord en elk bord met eigen
-   aansluiting. Daarop: «EENDRAADSCHEMA» en de naam van het bord; installatieadres en klant; de installateur
-   met adres, BTW, telefoon en e-mail; voor het hoofdbord de aansluiting (TELLER, polen, stroom),
-   aardingsstelsel, Ra, Ik max, Zs net en bordnummer; voor een onderverdeelbord waar het gevoed wordt
-   (benaming van de kring, polen, In, kabel, schemablad); de lijst van zijn bladen («Inhoud»).
-2. **Eendraadschema** — de schemabladen van dat bord (met vervolgbladen en kruisverwijzingen).
-3. Na alle borden: het **Bordaanzicht** van elk bord, het **Situatieschema** van elke verdieping,
-   de **Stuklijst** en de **Berekeningen**.
-
-Elk blad heeft een kader met raster 1–10 / A–F en een titelhoek: installateur (met adres, BTW en contact),
-klant, installatieadres, bordnummer en soort blad, datums, «Getekend», «Blad n / N».
+Ook in het menu: **DXF** (alle bladen voor AutoCAD), **SVG** (huidig blad), **Перечень материалов (CSV)**
+(stuklijst voor Excel), **Экспорт проекта (JSON)** (back-up).
 
 ---
 
-## 12. Tips en veelgestelde vragen
+## Een eigen project van nul
 
-**Plan en schema verschillen?** Plan en schema zijn één model: een punt op het plan is een toestel van het
-schema. «Со схемы» (Uit het schema) zet ontbrekende toestellen op het plan.
+1. **⋮ → Новый проект** (Nieuw project).
+2. **⋮ → Свойства проекта** — adres, klant, uw gegevens (stap 2).
+3. **ИИ → Описание схемы** — som ruimtes en toestellen op, **Применить (офлайн)** (stap 8).
+   Zo hebt u het snelst een eerste schema.
+4. **План → + Комната** voor elke ruimte (naam, maten), daarna deuren en ramen.
+5. **План → Со схемы** (Uit het schema) — de punten uit het schema plaatsen; extra punten met **Поставить**.
+6. **Схема / Блоки** — nominale stromen, kabels en lengtes nakijken.
+7. **ИИ → Проверка по AREI** — tot «Ошибок: 0» (0 fouten).
+8. **Щит** — indeling en kast nakijken.
+9. **⋮ → Экспорт PDF.**
 
-**Waarom is het stopcontact in de badkamer rood?** Het staat in volume V1/V2 of de kring heeft geen 30 mA.
-Verschuif het punt of tik op «Исправить» (Herstellen).
+Nog een bord nodig (garage, appartement, onderverdeelbord op een verdieping)? **Схема → Щиты →
+Добавить щит…** (Bord toevoegen): een *onderverdeelbord* wordt gevoed vanuit een kring van een ander bord,
+een *eigen aansluiting* heeft een eigen meter.
 
-**Hoe maak ik een dubbel stopcontact?** Selecteer het punt op het plan → «+ розетка». Eén punt met twee stopcontacten.
+---
 
-**Opnieuw beginnen zonder werk te verliezen?** Menu → Экспорт проекта (JSON), daarna Новый проект.
+## Naslag
 
-**Windows: het programma start niet.** Installeer Java 17+ (link «Java downloaden» in het Startmenu of
-[Adoptium](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21)).
+### Menu ⋮
 
-**Is internet nodig?** Nee — behalve voor de functies met Claude. De Nano-variant werkt volledig op de telefoon.
+| Item | Wat het doet |
+|---|---|
+| Свойства проекта (Projecteigenschappen) | Naam, adressen, klant, installateur (adres, BTW, telefoon, e-mail), bordnummer, aarding, Ra, Ik max, Zs net. |
+| Новый проект (Nieuw project) | Leeg project (het vorige terug met ↶). |
+| Примеры схем (Voorbeelden) | 4 voorbeelden: appartementsgebouw, woning, schema met fouten, woning met plan. Fictieve gegevens. |
+| Экспорт PDF / DXF / SVG | Tekenbladen. |
+| Перечень материалов (CSV) | Stuklijst voor Excel. |
+| Экспорт / Импорт проекта (JSON) | Back-up en overzetten naar een ander toestel. |
+| Профиль проверки (Controleprofiel) | Grenzen van de controle (ΔU, stopcontacten per kring, reserve…), presets AREI en Streng. Kan het AREI enkel strenger maken. |
+| Настройки ИИ (AI-instellingen) | Anthropic API-sleutel voor Claude (blijft op dit toestel). |
+
+### Wat het programma controleert
+
+- Differentieel ≤ 300 mA aan de aansluiting; 30 mA voor badkamer, was-, droog- en vaatwasmachine, natte
+  zones en buitenpunten; bij Ra 30–100 Ω 30 mA op alle kringen.
+- Hoogstens 8 stopcontacten per kring; stopcontactkringen minstens 2,5 mm² en hoogstens 20 A.
+- Kabelsectie past bij de automaat, rekening houdend met de legwijze (buis, bundel, temperatuur).
+- Zware toestellen op een eigen kring; laadpaal op differentieel type A/B.
+- Spanningsval ΔU ≤ 3 % voor verlichting en 5 % voor de rest.
+- Kortsluitstroom groot genoeg om de automaat te laten afschakelen; onderbrekingsvermogen Icn ≥ Ik max.
+- Natte zones V1/V2 en spatzone van de lavabo; buitenpunten.
+- Belasting van de aansluiting, plaats en reserve in het bord.
+
+### Handig om te weten
+
+- **Dubbel stopcontact** = één punt: selecteer het punt op het plan → **+ розетка** (+ stopcontact).
+- **Свободное расположение** (Vrije plaatsing) op het plan — een punt niet aan de muur (bv. een lichtpunt
+  in het midden).
+- **Buiten** kunt u ook punten plaatsen: bij de gevel komen ze aan de buitenmuur, verder weg staan ze vrij
+  (tuin, terras); die kringen moeten op 30 mA.
+- **Punt naar een andere kring** — selecteer het punt op het plan en kies in het menu een andere kring.
+- **Wissel- en kruisschakelaar** staan in de lijst van toestellen.
+- **Bordcomponent** (contactor, tijdrelais, overspanningsbeveiliging) — breedte in modules zelf invullen.
+
+---
+
+## Woordenlijst
+
+| Term | Betekenis |
+|---|---|
+| **Eendraadschema** | Schema waarin elke kring met één lijn getekend is. Verplicht voor de keuring. |
+| **Situatieschema** | Plan van de ruimtes met de plaats van de punten. |
+| **AREI / RGIE** | Algemeen Reglement op de Elektrische Installaties. |
+| **Keuring** | Controle van de installatie door een erkend organisme. |
+| **Kring** | Eén stroomkring vanaf een automaat, bv. alle stopcontacten van de keuken. Letter A, B, C… |
+| **Automaat** | Automatische schakelaar van een kring (-F1, -F2…). |
+| **Differentieel** | Verliesstroomschakelaar (-FD1, -FI1…): 300 mA aan de aansluiting, 30 mA voor natte ruimtes. |
+| **Hoofdschakelaar** | Algemene schakelaar (-Q0). |
+| **TELLER** | Meter, de aansluiting op het net. |
+| **(Onder)verdeelbord** | (Onder)verdeelbord, zekeringkast. |
+| **Bordaanzicht** | Vooraanzicht van het bord. |
+| **Stuklijst** | Materiaallijst. |
+| **Punt** | Eén aansluitpunt: stopcontact, lichtpunt, schakelaar. Nummer A.1, A.2… |
+| **ΔU** | Spanningsval in de kabel, in %. |
+| **Ib / In / Iz** | Belastingsstroom / nominale stroom van de automaat / toelaatbare stroom van de kabel. |
+| **Ik, Zs** | Kortsluitstroom en lusimpedantie — bepalen of de automaat op tijd afschakelt. |
+| **TT, Ra** | Aardingsstelsel (in België meestal TT) en spreidingsweerstand van de aardelektrode. |
+| **BTW** | Btw-nummer van de firma (BE 0123.456.789). |
+
+---
+
+## Veelgestelde vragen
+
+**Er liep iets mis — hoe zet ik het terug?** De knop **↶** bovenaan maakt acties één voor één ongedaan.
+
+**Waar wordt het project bewaard?** Automatisch, op het toestel. Voor een kopie: **⋮ → Экспорт проекта
+(JSON)**; op een ander toestel openen met **Импорт проекта (JSON)**.
+
+**Waarom is het stopcontact in de badkamer rood?** Het staat in natte zone V1/V2 of de kring heeft geen
+30 mA. Verschuif het punt op het plan of tik op «Исправить» (Herstellen) op het tabblad **ИИ**.
+
+**Zijn schema en plan twee aparte dingen?** Nee, één model: een punt op het plan is een toestel van het
+schema. De knop **Со схемы** (Uit het schema) op het plan zet toestellen die nog niet op het plan staan.
+
+**Waarom zijn er op het scherm minder bladen dan in de PDF?** Titelbladen staan enkel in PDF en DXF.
+
+**Windows: het programma start niet.** Java 17+ is nodig: link **Java downloaden** in het Startmenu of
+[Adoptium](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21).
+
+**Is internet nodig?** Nee, behalve voor de functies met Claude. De Nano-variant met AI werkt volledig
+op de telefoon.
+
+**Mag ik deze PDF voorleggen op de keuring?** Het is een goede basis, maar de installateur is
+verantwoordelijk voor het schema: controleer het vóór u het indient.

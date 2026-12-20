@@ -97,8 +97,15 @@ launch4j {
     messagesJreNotFoundError.set("Simple ElektroCAD heeft Java 17 of nieuwer nodig (gratis). De downloadpagina wordt geopend.")
 }
 tasks.withType<Jar> { manifest { attributes("Implementation-Version" to project.version) } }
-dependencies { testImplementation(kotlin("test")) }
-tasks.test { useJUnitPlatform() }
+dependencies {
+    testImplementation(kotlin("test"))
+    // screenshots for the user manual (ManualShots, run with -PmanualShots)
+    testImplementation(compose.desktop.uiTestJUnit4)
+}
+tasks.test {
+    useJUnitPlatform()
+    systemProperty("manualShots", findProperty("manualShots")?.toString() ?: "")
+}
 
 // the jar with every library inside (on the Windows runner: the Windows natives of Skia); Compose makes the task late
 afterEvaluate { launch4j { setJarTask(tasks.getByName("packageReleaseUberJarForCurrentOS")) } }
