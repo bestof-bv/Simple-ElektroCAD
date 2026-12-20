@@ -33,19 +33,28 @@ class EplanTest {
         ).let { it.copy(extraBoards = listOf(com.simpleelektrocad.core.model.NamedBoard("APP 1"))) }
         val pages = EplanLayout().layout(p)
         val covers = pages.withIndex().filter { it.value.title.startsWith("Titelblad") }
-        assertEquals(2, covers.size)
+        assertEquals(com.simpleelektrocad.core.model.Boards.all(p).size, covers.size, "one title sheet per board, sub-boards included")
         assertEquals(0, covers[0].index)
         val texts = { i: Int -> pages[i].shapes.filterIsInstance<com.simpleelektrocad.core.render.Shape.Text>().map { it.text } }
         val first = texts(0)
         assertTrue("EENDRAADSCHEMA" in first)
         assertTrue("BTW: BE 0123.456.789" in first && "Tel: +32 470 12 34 56" in first && "E-mail: info@peeters.be" in first)
         assertTrue(first.any { it.startsWith("Eendraadschema — ") }, "contents list the schema sheets")
-        assertTrue("Titelblad · APP 1" == pages[covers[1].index].title)
-        // the second cover lists APP 1's schema, not the main board's
-        val second = texts(covers[1].index)
+        val app = covers.last()
+        assertTrue("Titelblad · APP 1" == pages[app.index].title)
+        // the cover of APP 1 lists its own schema, not the main board's
+        val second = texts(app.index)
         assertTrue(second.any { it == "Eendraadschema — APP 1" } && second.none { it == "Eendraadschema — ${p.titleOf(p.root).let { t -> t }}" })
         // every title block shows the installer's BTW and contact
         assertTrue(texts(1).contains("BTW BE 0123.456.789") && texts(1).contains("+32 470 12 34 56 · info@peeters.be"))
+        // a sub-board's cover names its feeding circuit and lists only its own sheets
+        val (r, subBoard) = com.simpleelektrocad.core.model.Boards.all(p).first { (r, b) -> b.id != r.id }
+        val subTitle = com.simpleelektrocad.core.model.Boards.title(p, r, subBoard)
+        val subCover = pages.indexOfFirst { it.title == "Titelblad · $subTitle" }
+        val subTexts = texts(subCover)
+        assertTrue(subTexts.any { it.startsWith("Gevoed vanuit") } && subTexts.any { it.startsWith("Schema: blad") })
+        assertTrue(subTexts.filter { it.startsWith("Eendraadschema — ") }.all { it == "Eendraadschema — $subTitle" })
+        assertEquals("Eendraadschema", pages[subCover + 1].title.let { t -> if (t == subTitle) "Eendraadschema" else t })
         // the schema after a title sheet is not a "vervolg"
         assertTrue(texts(1).none { it.contains("vervolg") })
         // the screen draws no title sheets

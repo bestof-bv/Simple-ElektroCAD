@@ -151,7 +151,7 @@ class BoardsTest {
         // with extras the bill of materials and the calculation report follow the boards
         val all = com.simpleelektrocad.core.render.EplanLayout().layout(p)
         kotlin.test.assertEquals(listOf(
-            "Titelblad · ALGEMEEN BORD", "ALGEMEEN BORD", "GARAGE", "Titelblad · APP 1", "APP 1",
+            "Titelblad · ALGEMEEN BORD", "ALGEMEEN BORD", "Titelblad · GARAGE", "GARAGE", "Titelblad · APP 1", "APP 1",
             "ALGEMEEN BORD", "GARAGE", "APP 1", "Stuklijst", "Berekeningen",
         ), all.map { it.title })
         // findings carry the supply they belong to and are prefixed with its name

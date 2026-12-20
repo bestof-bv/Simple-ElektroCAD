@@ -64,7 +64,7 @@ class EplanLayout {
 
     private class Page(
         val board: Block, val title: String, val kind: String = "Eendraadschema", val info: String = "",
-        /** Supply tree whose title sheet this is (filled in once every sheet is known); null: not a title sheet. */
+        /** Board (main board or sub-board) whose title sheet this is (filled in once every sheet is known); null: not a title sheet. */
         val coverOf: Block? = null,
     ) {
         val shapes = mutableListOf<Shape>()
@@ -109,8 +109,10 @@ class EplanLayout {
         pages.clear()
         for (r in project.roots) {
             tree = r
-            if (covers) pages += Page(r, project.titleOf(r), "Titelblad", coverOf = r)
-            for (board in Numbering.boards(r)) layoutBoard(board)
+            for (board in Numbering.boards(r)) {
+                if (covers) pages += Page(board, com.simpleelektrocad.core.model.Boards.title(project, r, board), "Titelblad", coverOf = board)
+                layoutBoard(board)
+            }
         }
     }
 
@@ -620,15 +622,19 @@ class EplanLayout {
     // ------------------------------------------------------------------ title sheet
 
     /**
-     * Title sheet (titelblad) of one eendraadschema: what it is, where, for whom, by whom (address, BTW, contact),
-     * the supply data and the list of its sheets.
+     * Title sheet (titelblad) of one board (main board or sub-board): what it is, where, for whom,
+     * by whom (address, BTW, contact), its supply (connection or feeding circuit) and the list of its sheets.
      */
-    private fun coverSheet(p: Page, r: Block) {
+    private fun coverSheet(p: Page, board: Block) {
+        val r = project.roots.first { root -> Numbering.boards(root).any { it.id == board.id } }
+        val sub = board.id != r.id
+        tree = r
         val s = p.shapes
         val cx = (areaL + areaR) / 2
         s += Text(cx, areaT + 40, "EENDRAADSCHEMA", 34f, bold = true, anchor = Anchor.MIDDLE)
-        s += Text(cx, areaT + 76, project.titleOf(r).uppercase(), 20f, bold = true, anchor = Anchor.MIDDLE)
-        s += Text(cx, areaT + 98, "Elektrische installatie in een woning — AREI / RGIE", 11f, anchor = Anchor.MIDDLE, color = Color.MUTED)
+        s += Text(cx, areaT + 76, p.title.uppercase(), 20f, bold = true, anchor = Anchor.MIDDLE)
+        s += Text(cx, areaT + 98, if (sub) "Onderverdeelbord van ${project.titleOf(r)} — AREI / RGIE" else "Elektrische installatie in een woning — AREI / RGIE",
+            11f, anchor = Anchor.MIDDLE, color = Color.MUTED)
 
         val boxT = areaT + 125; val boxH = 150f; val gap = 16f
         val boxW = (areaR - areaL - 2 * gap) / 3
@@ -650,7 +656,15 @@ class EplanLayout {
             project.drawnBy.let { if (it.isBlank()) "" else "Getekend: $it" },
         ), first = true)
         val supply = r.takeIf { it.type == BlockType.AANSLUITING }
-        box(2, "Aansluiting", listOf(
+        val feeder = if (sub) r.parentOf(board.id) else null
+        if (sub) box(2, "Voeding", listOf(
+            "Gevoed vanuit ${project.titleOf(r)}",
+            feeder?.let { f -> listOf(tags[f.id] ?: "", names[f.id] ?: "").filter { it.isNotBlank() }.joinToString(" ") } ?: "",
+            feeder?.let { f -> listOfNotNull(f.polesText, f.ampere?.let { a -> "In = $a A" }).joinToString(" · ") } ?: "",
+            feeder?.cableDescription()?.let { "Kabel: $it" } ?: "",
+            feeder?.let { "Schema: blad ${feederPage(it)}" } ?: "",
+            "Aardingsstelsel: ${project.earthing}",
+        )) else box(2, "Aansluiting", listOf(
             supply?.let { listOfNotNull(it.label.ifBlank { null }, it.polesText, it.ampere?.takeIf { a -> a > 0 }?.let { a -> "$a A" }).joinToString(" · ") } ?: "",
             "Aardingsstelsel: ${project.earthing}",
             project.earthResistanceOhm?.let { "Spreidingsweerstand Ra: ${fmt(it)} Ω" } ?: "",
@@ -659,8 +673,8 @@ class EplanLayout {
             project.boardNumber.let { if (it.isBlank()) "" else "Bordnummer: $it" },
         ))
 
-        // contents: the sheets of this supply, then the sheets common to the project
-        val ids = Numbering.boards(r).map { it.id }.toSet()
+        // contents: the sheets of this board (of the whole supply on the main board), then those common to the project
+        val ids = if (sub) setOf(board.id) else Numbering.boards(r).map { it.id }.toSet()
         val own = setOf("Eendraadschema", "Bordaanzicht")
         val list = pages.withIndex().filter { (_, q) ->
             q.coverOf == null && (if (q.kind in own) q.board.id in ids else true)
