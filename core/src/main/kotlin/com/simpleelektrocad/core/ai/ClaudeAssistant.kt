@@ -26,7 +26,8 @@ import com.simpleelektrocad.core.rules.Finding
  *
  * Blocking calls: run them off the main thread.
  */
-class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL) : AutoCloseable {
+/** @param baseUrl another API address (tests against a local server); null: the Anthropic API */
+class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL, baseUrl: String? = null) : AutoCloseable {
 
     companion object {
         const val DEFAULT_MODEL = "claude-opus-5-5"
@@ -40,7 +41,7 @@ class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL)
             ", SCHAKELAAR (light switch), WISSELSCHAKELAAR (two-way switch), KRUISSCHAKELAAR (intermediate switch)"
     }
 
-    private val client: AnthropicClient = AnthropicOkHttpClient.builder().apiKey(apiKey).build()
+    private val client: AnthropicClient = AnthropicOkHttpClient.builder().apiKey(apiKey).apply { if (baseUrl != null) baseUrl(baseUrl) }.build()
 
     class AssistantException(message: String) : Exception(message)
 

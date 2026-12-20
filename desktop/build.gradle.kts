@@ -6,6 +6,9 @@ plugins {
     id("org.jetbrains.kotlin.jvm")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.compose")
+    // SimpleElektroCAD.exe: a small Windows launcher with the app jar inside; it runs on the Java installed
+    // on the PC and, when there is none (17 or newer), offers the download page instead of bundling Java
+    id("edu.sc.seis.launch4j")
 }
 
 java {
@@ -60,11 +63,42 @@ compose.desktop {
                 upgradeUuid = "6b1d4f0e-5c43-4b9e-9a77-2f3e8c1d7a51"
             }
         }
+        // the release jar (launcher) is shrunk: see rules.pro
+        buildTypes.release.proguard {
+            configurationFiles.from(project.file("rules.pro"))
+            version.set("7.6.1")
+            obfuscate.set(false)
+            optimize.set(false)
+        }
     }
 }
 
 version = (findProperty("versionName") as String?) ?: "dev"
+
+/** Where the launcher sends the user when no Java 17+ is installed. */
+val javaDownloadUrl = "https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21"
+
+launch4j {
+    mainClassName.set("com.simpleelektrocad.app.MainDesktopKt")
+    outfile.set("SimpleElektroCAD.exe")
+    headerType.set("gui")
+    jreMinVersion.set("17")
+    requires64Bit.set(true)
+    downloadUrl.set(javaDownloadUrl)
+    jvmOptions.set(setOf("-Xmx2g"))
+    productName.set("Simple ElektroCAD")
+    companyName.set("Simple ElektroCAD")
+    fileDescription.set("Simple ElektroCAD")
+    copyright.set("Simple ElektroCAD")
+    val v = (findProperty("versionName") as String?)?.substringBefore('-') ?: "1.0.0"
+    version.set("$v.0"); textVersion.set(v)
+    // the uber jar holds every library: no lib/ folder beside the exe
+    copyConfigurable.set(emptyList<Any>())
+    messagesJreNotFoundError.set("Simple ElektroCAD heeft Java 17 of nieuwer nodig (gratis). De downloadpagina wordt geopend.")
+}
 tasks.withType<Jar> { manifest { attributes("Implementation-Version" to project.version) } }
 dependencies { testImplementation(kotlin("test")) }
 tasks.test { useJUnitPlatform() }
 
+// the jar with every library inside (on the Windows runner: the Windows natives of Skia); Compose makes the task late
+afterEvaluate { launch4j { setJarTask(tasks.getByName("packageReleaseUberJarForCurrentOS")) } }

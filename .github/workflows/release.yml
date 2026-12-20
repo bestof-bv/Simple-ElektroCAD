@@ -73,12 +73,10 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Test and build installers
-        run: ./gradlew :desktop:test :desktop:packageMsi :desktop:packageExe --console=plain -PversionName=${{ needs.version.outputs.name }}
-      - run: |
-          mkdir out
-          cp desktop/build/compose/binaries/main/msi/*.msi "out/SimpleElektroCAD-${{ needs.version.outputs.name }}.msi"
-          cp desktop/build/compose/binaries/main/exe/*.exe "out/SimpleElektroCAD-Setup-${{ needs.version.outputs.name }}.exe"
+      - name: Test and build the launcher (Java not bundled)
+        run: ./gradlew :desktop:test :desktop:createExe --console=plain -PversionName=${{ needs.version.outputs.name }}
+      - name: Installers
+        run: desktop/installer/build.sh "${{ needs.version.outputs.name }}" out
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -102,5 +100,6 @@ jobs:
           ls -la out
           gh release create "$TAG" out/* --draft --target "${{ github.sha }}" --title "Simple ElektroCAD $NAME" --notes \
             "Android (8.0+): SimpleElektroCAD-$NAME.apk — AI via Claude (API key); SimpleElektroCAD-Nano-$NAME.apk — Gemini Nano on supported phones.
-          Windows 10/11 (64-bit, Java included): SimpleElektroCAD-$NAME.msi or SimpleElektroCAD-Setup-$NAME.exe. The installer is not signed: SmartScreen -> More info -> Run anyway."
+          Windows 10/11 (64-bit): SimpleElektroCAD-$NAME.msi or SimpleElektroCAD-Setup-$NAME.exe. The installer is not signed: SmartScreen -> More info -> Run anyway.
+          Windows needs Java 17 or newer (free, not included): https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21 (JRE, .msi). Without it the app opens that page itself."
           gh release edit "$TAG" --draft=false

@@ -1,0 +1,45 @@
+<!-- MSI (WiX 5) around the launcher desktop/build/launch4j/SimpleElektroCAD.exe.
+     Java is not bundled: the launcher opens the free download page (Adoptium Temurin) when no Java 17+ is found,
+     and the Start menu has a "Java downloaden" link.
+     Built on the Windows runner: wix build -arch x64 -d Version=1.2.3 SimpleElektroCAD.wxs -o out.msi -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Simple ElektroCAD" Manufacturer="Simple ElektroCAD" Version="$(Version)"
+           UpgradeCode="6b1d4f0e-5c43-4b9e-9a77-2f3e8c1d7a51" Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="Er is al een nieuwere versie van Simple ElektroCAD geïnstalleerd." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/bestof-bv/Simple-ElektroCAD" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Simple ElektroCAD">
+        <Component Id="App" Guid="8d3c5a71-2f4e-4b6a-9c1d-7e5f3a2b1c90">
+          <File Id="AppExe" Source="..\build\launch4j\SimpleElektroCAD.exe" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="MenuFolder" Name="Simple ElektroCAD">
+        <Component Id="MenuShortcuts" Guid="2a7e9b14-6c3d-4f85-8e2a-1b9c4d7f6e31">
+          <Shortcut Id="MenuApp" Name="Simple ElektroCAD" Target="[INSTALLFOLDER]SimpleElektroCAD.exe" WorkingDirectory="INSTALLFOLDER" />
+          <util:InternetShortcut xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util" Id="MenuJava" Name="Java downloaden (Adoptium)"
+              Target="https://adoptium.net/temurin/releases/?os=windows&amp;arch=x64&amp;package=jre&amp;version=21" />
+          <RemoveFolder Id="RemoveMenuFolder" On="uninstall" />
+          <RegistryValue Root="HKCU" Key="Software\Simple ElektroCAD" Name="menu" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="5f1b3e82-9d4a-4c67-b2e8-3a6d9f1c4b57">
+        <Shortcut Id="DesktopApp" Name="Simple ElektroCAD" Target="[INSTALLFOLDER]SimpleElektroCAD.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\Simple ElektroCAD" Name="desktop" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Main">
+      <ComponentRef Id="App" />
+      <ComponentRef Id="MenuShortcuts" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+  </Package>
+</Wix>

@@ -1,13 +1,14 @@
 name: Windows app
 
-# Builds the Windows 10/11 installer (MSI) and setup EXE of the desktop app on a Windows runner
-# (jpackage packages only for the OS it runs on). The Java runtime is bundled: nothing else to install.
+# Builds the Windows 10/11 installer (MSI) and setup EXE of the desktop app on a Windows runner.
+# Java is not bundled: the launcher exe (launch4j, shrunk jar) needs Java 17+ and opens the free
+# Adoptium download page when it is missing; the setup EXE checks for Java and offers the link too.
 # On a push that changes the app: installers as a workflow artifact (to try a build).
 # Releases are made by release.yml.
 on:
   push:
     branches: ["**"]
-    paths: ["desktop/**", "app/src/main/**", "core/src/main/**", ".github/workflows/windows.yml"]
+    paths: ["desktop/**", "settings.gradle.kts", "app/src/main/**", "core/src/main/**", ".github/workflows/windows.yml"]
 
 jobs:
   windows:
@@ -29,14 +30,11 @@ jobs:
         id: v
         run: echo "name=0.9.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
 
-      - name: Test and build installers
-        run: ./gradlew :desktop:test :desktop:packageMsi :desktop:packageExe --console=plain -PversionName=${{ steps.v.outputs.name }}
+      - name: Test and build the launcher
+        run: ./gradlew :desktop:test :desktop:createExe --console=plain -PversionName=${{ steps.v.outputs.name }}
 
-      - name: Collect
-        run: |
-          mkdir out
-          cp desktop/build/compose/binaries/main/msi/*.msi "out/SimpleElektroCAD-${{ steps.v.outputs.name }}.msi"
-          cp desktop/build/compose/binaries/main/exe/*.exe "out/SimpleElektroCAD-Setup-${{ steps.v.outputs.name }}.exe"
+      - name: Installers
+        run: desktop/installer/build.sh "${{ steps.v.outputs.name }}" out
 
       - uses: actions/upload-artifact@v4
         with:

@@ -127,7 +127,10 @@ Android-приложение на Kotlin (Jetpack Compose) для сборки �
 Экспорт открывает окно «Сохранить как»; фото щита — «Открыть фото» (JPG/PNG). Проект и настройки
 хранятся в `%APPDATA%\SimpleElektroCAD`. Gemini Nano и камера есть только на телефоне.
 
-Установщик (MSI и setup.exe, Java внутри) входит в релиз (workflow *Release*). Пробная сборка — workflow
+Установщик (MSI и setup.exe) входит в релиз (workflow *Release*). Java в него не входит: нужна
+Java 17+ (бесплатно, [Adoptium Temurin JRE](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21)).
+Если её нет, setup.exe и сама программа предлагают открыть эту страницу; в меню «Пуск» есть ссылка
+«Java downloaden». Программа — `SimpleElektroCAD.exe` (launch4j) с уменьшенным ProGuard-jar внутри. Пробная сборка — workflow
 **Windows app** при каждом пуше с изменениями: артефакт *SimpleElektroCAD-Windows-…* во вкладке Actions.
 
 ## Скачать APK
@@ -159,5 +162,6 @@ Desktop (Android SDK не нужен):
 ```bash
 ./gradlew :desktop:run                     # запустить на этом компьютере
 ./gradlew :desktop:test                    # PDF и отрисовка экрана щита
-./gradlew :desktop:packageMsi -PversionName=0.9.0   # установщик, только на Windows
+./gradlew :desktop:createExe -PversionName=0.9.0    # SimpleElektroCAD.exe (без Java) в desktop/build/launch4j
+desktop/installer/build.sh 0.9.0 out               # MSI (WiX) и setup.exe (Inno Setup), только на Windows
 ```
