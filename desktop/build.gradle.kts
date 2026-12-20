@@ -105,6 +105,7 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
     systemProperty("manualShots", findProperty("manualShots")?.toString() ?: "")
+    systemProperty("manualLang", findProperty("manualLang")?.toString() ?: "")
 }
 
 // the jar with every library inside (on the Windows runner: the Windows natives of Skia); Compose makes the task late

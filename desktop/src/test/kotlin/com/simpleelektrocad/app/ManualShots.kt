@@ -30,6 +30,7 @@ import java.io.OutputStream
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import kotlin.test.Test
+import com.simpleelektrocad.core.i18n.tr
 
 /**
  * Screenshots of the app for the user manual (docs/img). Off in normal test runs:
@@ -38,9 +39,11 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class ManualShots {
     private val out = System.getProperty("manualShots").orEmpty()
+    /** Interface language of the screenshots: ru (docs/img) or nl (docs/img/nl). */
+    private val lang = System.getProperty("manualLang").orEmpty().ifBlank { "ru" }
 
     private val ui = object : PlatformUi {
-        override val version = "0.9.10"
+        override val version = "1.0.1"
         override val installKind = com.simpleelektrocad.core.update.Updates.Kind.SETUP_EXE
         override fun openUrl(url: String) {}
         override fun toast(text: String, long: Boolean) {}
@@ -59,7 +62,7 @@ class ManualShots {
     /** Phone-sized window (412 × 892 dp at density 2) with the whole app. */
     private fun shots(example: Int?, density: Float = 2f, w: Int = 824, h: Int = 1784, block: androidx.compose.ui.test.ComposeUiTest.(AppViewModel, (String) -> Unit) -> Unit) {
         if (out.isBlank()) return
-        val vm = AppViewModel(kotlin.io.path.createTempDirectory("shots").toFile(), MemorySettings()) { ClaudeEngine(it) }
+        val vm = AppViewModel(kotlin.io.path.createTempDirectory("shots").toFile(), MemorySettings().apply { putString("lang", lang) }) { ClaudeEngine(it) }
         if (example != null) vm.loadExample(example) else vm.newProject()
         runDesktopComposeUiTest(w, h) {
             setContent {
@@ -83,14 +86,14 @@ class ManualShots {
     @Test
     fun startAndMenu() = shots(null) { _, shot ->
         shot("01_start")
-        onNodeWithContentDescription("Меню").performClick()
+        onNodeWithContentDescription(tr("Меню")).performClick()
         dialog("02_menu")
     }
 
     @Test
     fun projectProperties() = shots(0) { _, _ ->
-        onNodeWithContentDescription("Меню").performClick(); waitForIdle()
-        onNodeWithText("Свойства проекта").performClick()
+        onNodeWithContentDescription(tr("Меню")).performClick(); waitForIdle()
+        onNodeWithText(tr("Свойства проекта")).performClick()
         dialog("03_project")
         onNodeWithText("BTW-nummer").performScrollTo()
         dialog("03b_project_installer")
@@ -98,8 +101,8 @@ class ManualShots {
 
     @Test
     fun examples() = shots(null) { _, shot ->
-        onNodeWithContentDescription("Меню").performClick(); waitForIdle()
-        onNodeWithText("Примеры схем").performClick()
+        onNodeWithContentDescription(tr("Меню")).performClick(); waitForIdle()
+        onNodeWithText(tr("Примеры схем")).performClick()
         dialog("04_examples")
     }
 
@@ -110,24 +113,31 @@ class ManualShots {
         vm.select(breaker.id)
         shot("06_schema_edit")
         vm.select(null)
-        onNodeWithText("Блоки").performClick(); shot("07_blocks")
-        onNodeWithText("План").performClick(); shot("08_plan")
-        onNodeWithText("Щит").performClick(); shot("09_board")
-        onAllNodesWithText("ИИ").onFirst().performClick(); shot("10_ai")
+        onNodeWithText(tr("Блоки")).performClick(); shot("07_blocks")
+        onNodeWithText(tr("План")).performClick(); shot("08_plan")
+        onNodeWithText(tr("Щит")).performClick(); shot("09_board")
+        onAllNodesWithText(tr("ИИ")).onFirst().performClick(); shot("10_ai")
     }
 
     @Test
     fun withErrors() = shots(2) { _, shot ->
-        onAllNodesWithText("ИИ").onFirst().performClick(); waitForIdle()
-        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Проверка по AREI")); shot("11_ai_errors")
-        onNodeWithText("Схема").performClick(); shot("12_schema_errors")
+        onAllNodesWithText(tr("ИИ")).onFirst().performClick(); waitForIdle()
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText(tr("Проверка по AREI"))); shot("11_ai_errors")
+        onNodeWithText(tr("Схема")).performClick(); shot("12_schema_errors")
+    }
+
+    @Test
+    fun language() = shots(3) { _, _ ->
+        onNodeWithContentDescription(tr("Меню")).performClick(); waitForIdle()
+        onNodeWithText("Язык · Taal · Langue · Language").performClick()
+        dialog("17_language")
     }
 
     @Test
     fun desktopWindow() = shots(3, density = 1f, w = 1280, h = 860) { vm, shot ->
         shot("13_windows")
-        onNodeWithText("План").performClick(); shot("14_windows_plan")
-        onNodeWithText("Щит").performClick(); shot("15_windows_board")
-        onNodeWithText("Блоки").performClick(); shot("16_windows_blocks")
+        onNodeWithText(tr("План")).performClick(); shot("14_windows_plan")
+        onNodeWithText(tr("Щит")).performClick(); shot("15_windows_board")
+        onNodeWithText(tr("Блоки")).performClick(); shot("16_windows_blocks")
     }
 }
