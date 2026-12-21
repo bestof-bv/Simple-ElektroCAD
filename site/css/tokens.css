@@ -1,0 +1,38 @@
+/* Simple ElektroCAD design tokens: see DESIGN.md. Pages use these names, never raw values. */
+:root{
+  color-scheme:light dark;
+  --paper:light-dark(#ffffff,#14181c);
+  --table:light-dark(#f3f4f5,#0e1114);
+  --rule:light-dark(#d3d7dc,#2c333a);
+  --rule-strong:light-dark(#8a939c,#5c6670);
+  --muted:light-dark(#555555,#a3abb3);
+  --ink:light-dark(#111111,#e8eaec);
+  --frame:light-dark(#1e2328,#0a0c0e);
+  --on-frame:#e8eaec;
+  --on-frame-muted:#a3abb3;
+  --frame-rule:#3a424a;
+  --primary:light-dark(#1565c0,#5b9be8);
+  --primary-hover:light-dark(#0f4f99,#82b4f0);
+  --primary-tint:light-dark(#e3eefa,#15263a);
+  --on-primary:light-dark(#ffffff,#0a1a2e);
+  --signal:#f9a825;
+  --on-signal:#1a1200;
+  --error:light-dark(#c62828,#ef6b6b);
+  --error-tint:light-dark(#fdecec,#3a1717);
+  --warning:light-dark(#ef6c00,#ffa14d);
+  --success:light-dark(#2e7d32,#66bb6a);
+  --wire-brown:#6d4c41;--wire-green:#4a7a23;--wire-blue:#1565c0;--wire-grey:#5f6b73;--wire-black:#212121;
+
+  --font-sans:"IBM Plex Sans",system-ui,"Segoe UI",Roboto,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --fs-display:clamp(34px,4.6vw,48px);--fs-h1:36px;--fs-h2:clamp(26px,3vw,28px);--fs-h3:20px;
+  --fs-body-lg:18px;--fs-body:16px;--fs-small:14px;--fs-label:13px;
+
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;--s9:96px;
+  --content:1200px;
+
+  --r-0:0;--r-1:2px;--r-2:4px;
+  --shadow-sheet:0 1px 2px #0000001f,0 8px 24px #00000014;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}

@@ -4,77 +4,94 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simple ElektroCAD</title>
-<meta name="claude:search" content="Website of Simple ElektroCAD, an app for Android and Windows that draws the Belgian eendraadschema and situatieschema and checks them against the AREI. A blue and yellow product page with screenshots of the app, its features and download buttons for the APK and the Windows installer, in Dutch, French and English.">
+<meta name="claude:search" content="Website of Simple ElektroCAD, an app for Android and Windows that draws the Belgian eendraadschema and situatieschema and checks them against the AREI. A industrial product page in the style of an EPLAN drawing sheet (dark frame bars, white paper, blue accents) with screenshots of the app, its features and download buttons for the APK and the Windows installer, in Dutch, French and English.">
 <meta name="description" content="Eendraadschema en situatieschema volgens het AREI, op je telefoon of pc. Gratis voor Android en Windows.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
 <style>
-:root{color-scheme:light dark;--blue:#1565c0;--deep:light-dark(#0b2f63,#071c3b);--yel:#f9a825;--bg:light-dark(#ffffff,#0d1622);--soft:light-dark(#eef4fb,#132235);--ink:light-dark(#0f1b2b,#e8eef6);--mut:light-dark(#4a5a70,#a8b6c8);--line:light-dark(#d5e0ee,#24364d)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px;scroll-behavior:smooth}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--paper);color:var(--ink);font:var(--fs-body)/1.55 var(--font-sans);overflow-x:clip}
 img{max-width:100%;height:auto;display:block}
-a{color:inherit}
-h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.08;margin:0 0 .5em}
-h1{font-size:clamp(36px,5.4vw,56px);font-weight:700}
-h2{font-size:clamp(28px,3.6vw,42px);font-weight:700}
-h3{font-size:20px;font-weight:600;margin-bottom:.3em}
-p{margin:0 0 1em;max-width:66ch}
-.band{padding-block:clamp(40px,6vw,88px);padding-inline:max(5vw,16px)}
-.wrap{max-width:1200px;margin:0 auto}
-nav{position:sticky;top:0;z-index:5;background:var(--deep);color:#fff;padding:10px max(5vw,16px)}
-nav .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.logo{display:flex;align-items:center;gap:10px;font:600 19px Outfit,sans-serif;text-decoration:none;margin-right:auto}
-.links{display:flex;gap:18px;flex-wrap:wrap}
-.links a{text-decoration:none;opacity:.88;padding:8px 0}
-.links a:hover{opacity:1;text-decoration:underline}
-.lang{display:flex;border:1px solid #ffffff55;border-radius:8px;overflow:hidden}
-.lang button{all:unset;cursor:pointer;padding:8px 11px;font:600 14px Inter,sans-serif;color:#fff;min-height:28px}
-.lang button[aria-pressed=true]{background:var(--yel);color:#1a1200}
-.lang button:focus-visible,.btn:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
-header{background:var(--deep);color:#fff;position:relative;overflow:hidden}
-header .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(24px,4vw,64px);align-items:center}
-header p{font-size:clamp(17px,1.6vw,20px);color:#d6e4f7}
-.btns{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 14px}
-.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:12px 20px;border-radius:12px;font-weight:600;text-decoration:none;background:var(--yel);color:#1a1200}
-.btn.alt{background:transparent;color:#fff;border:2px solid #ffffff88}
-.btn svg{width:22px;height:22px;flex:none}
-.small{font-size:14px;color:#b9cbe4}
+a{color:var(--primary)}a:hover{color:var(--primary-hover)}
+h1,h2,h3{line-height:1.12;margin:0 0 .5em;letter-spacing:-.01em}
+h1{font-size:var(--fs-display);font-weight:700}
+h2{font-size:var(--fs-h2);font-weight:600}
+h3{font-size:var(--fs-h3);font-weight:600;line-height:1.25;margin-bottom:var(--s2)}
+p{margin:0 0 1em;max-width:68ch}
+.mono{font-family:var(--font-mono);font-weight:500}
+.band{padding-block:clamp(var(--s7),7vw,var(--s9));padding-inline:max(5vw,var(--s4))}
+.wrap{max-width:var(--content);margin:0 auto}
+.eyebrow{font:500 var(--fs-label)/1 var(--font-mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:var(--s3);margin-bottom:var(--s4)}
+.eyebrow::after{content:"";flex:1;height:1px;background:var(--rule)}
+nav{position:sticky;top:0;z-index:5;background:var(--frame);color:var(--on-frame);padding:0 max(5vw,var(--s4));border-bottom:1px solid var(--frame-rule)}
+nav .wrap{display:flex;align-items:center;gap:var(--s5);flex-wrap:wrap;min-height:56px}
+.logo{display:flex;align-items:center;gap:var(--s3);font-weight:600;font-size:17px;text-decoration:none;margin-right:auto;color:var(--on-frame)}
+.logo:hover{color:#fff}
+.links{display:flex;gap:var(--s5);flex-wrap:wrap;align-self:stretch}
+.links a{text-decoration:none;color:var(--on-frame-muted);display:flex;align-items:center;border-bottom:3px solid transparent;padding-top:3px}
+.links a:hover{color:#fff;border-bottom-color:var(--signal)}
+.lang{display:flex;border:1px solid var(--frame-rule);border-radius:var(--r-1)}
+.lang button{all:unset;cursor:pointer;padding:6px 10px;font:500 var(--fs-label) var(--font-mono);color:var(--on-frame-muted);min-height:28px}
+.lang button+button{border-left:1px solid var(--frame-rule)}
+.lang button[aria-pressed=true]{background:var(--signal);color:var(--on-signal)}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+header{background:var(--frame);color:var(--on-frame);position:relative;overflow:hidden}
+.ruler{display:grid;grid-template-columns:repeat(10,1fr);border-bottom:1px solid var(--frame-rule);margin-bottom:clamp(var(--s6),5vw,var(--s8));font:500 12px/1 var(--font-mono);color:var(--on-frame-muted)}
+.ruler span{padding:0 0 var(--s2) var(--s2);border-left:1px solid var(--frame-rule)}
+header .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(var(--s5),4vw,var(--s8));align-items:center}
+header p{font-size:var(--fs-body-lg);color:var(--on-frame-muted)}
+.btns{display:flex;flex-wrap:wrap;gap:var(--s3);margin:var(--s5) 0 var(--s3)}
+.btn{display:inline-flex;align-items:center;gap:var(--s2);min-height:44px;padding:10px 18px;border-radius:var(--r-1);font-weight:600;text-decoration:none;background:var(--primary);color:var(--on-primary);border:1px solid transparent}
+.btn:hover{background:var(--primary-hover);color:var(--on-primary)}
+.btn.key{background:var(--signal);color:var(--on-signal)}
+.btn.key:hover{background:#ffb83d;color:var(--on-signal)}
+.btn.alt{background:transparent;color:var(--on-frame);border-color:var(--on-frame-muted)}
+.btn.alt:hover{border-color:#fff;color:#fff}
+.btn svg{width:20px;height:20px;flex:none}
+.small{font-size:var(--fs-small);color:var(--on-frame-muted)}
 .devices{position:relative;min-height:420px}
-.pc{position:absolute;right:0;top:4%;width:92%;border-radius:10px;border:8px solid #1d2b3f;border-bottom-width:22px;box-shadow:0 30px 60px #00000066;background:#fff}
-.phone{position:absolute;left:0;bottom:0;width:38%;border-radius:26px;border:7px solid #111;box-shadow:0 24px 50px #00000080;background:#fff;overflow:hidden}
-.glow{position:absolute;right:-12%;top:-30%;width:70vw;height:70vw;max-width:900px;max-height:900px;background:radial-gradient(circle,#1e6fd6 0,#0b2f6300 62%);pointer-events:none}
-.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
-.facts div{border-left:3px solid var(--yel);padding:2px 0 2px 12px}
-.facts b{display:block;font:700 26px Outfit,sans-serif;color:#fff}
-.facts span{font-size:14px;color:#b9cbe4}
-.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,3vw,36px)}
-.card img{border-radius:16px;border:1px solid var(--line);background:#fff;margin-bottom:16px;aspect-ratio:9/12;object-fit:cover;object-position:top;width:100%}
-.card p{color:var(--mut);font-size:16px}
-.soft{background:var(--soft)}
-.sheets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:26px}
+.pc{position:absolute;right:0;top:4%;width:92%;border-radius:var(--r-2);border:1px solid var(--frame-rule);box-shadow:var(--shadow-sheet);background:#fff}
+.phone{position:absolute;left:0;bottom:0;width:36%;border-radius:var(--r-2);border:6px solid #000;box-shadow:var(--shadow-sheet);background:#fff;overflow:hidden}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:var(--s5);border:1px solid var(--frame-rule)}
+.facts div{padding:var(--s2) var(--s3) var(--s3)}
+.facts div+div{border-left:1px solid var(--frame-rule)}
+.facts span{display:block;font-size:12px;color:var(--on-frame-muted)}
+.facts b{display:block;font:500 18px var(--font-mono);color:#fff;margin-bottom:2px}
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--rule);margin-top:var(--s6)}
+.card{padding:var(--s5);background:var(--paper)}
+.card+.card{border-left:1px solid var(--rule)}
+.card img{border-radius:var(--r-2);border:1px solid var(--rule);background:#fff;margin-bottom:var(--s4);aspect-ratio:9/12;object-fit:cover;object-position:top;width:100%}
+.card p{color:var(--muted);margin:0}
+.tag{font:500 12px var(--font-mono);color:var(--primary);display:block;margin-bottom:var(--s1)}
+.soft{background:var(--table)}
+.sheets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s5);margin-top:var(--s6)}
 .sheets figure{margin:0}
-.sheets img{border-radius:8px;border:1px solid var(--line);background:#fff}
-.sheets figcaption{font-weight:600;margin-top:10px}
-.sheets figcaption span{display:block;font-weight:400;color:var(--mut);font-size:15px}
-.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 40px;padding:0;margin:20px 0 0;list-style:none}
-.list li{padding-left:28px;position:relative}
-.list li::before{content:"";position:absolute;left:0;top:.45em;width:14px;height:14px;border-radius:4px;background:var(--blue)}
-.dl{background:var(--blue);color:#fff}
-.dl .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:24px}
-.box{background:#ffffff14;border:1px solid #ffffff30;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px}
-.box p{color:#dce8f8;font-size:15px;margin:0}
+.sheets img{border-radius:var(--r-0);background:#fff;box-shadow:var(--shadow-sheet)}
+.sheets figcaption{font-weight:600;margin-top:var(--s3)}
+.sheets figcaption span{display:block;font-weight:400;color:var(--muted);font-size:var(--fs-small)}
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;margin:var(--s6) 0 0;list-style:none;border-top:1px solid var(--rule)}
+.list li{padding:var(--s3) 0 var(--s3) var(--s6);position:relative;border-bottom:1px solid var(--rule)}
+.list li:nth-child(odd){margin-right:var(--s6)}
+.list li::before{content:"";position:absolute;left:var(--s1);top:calc(var(--s3) + .5em);width:12px;height:2px;background:var(--primary)}
+.dl .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:var(--s6);border:2px solid light-dark(var(--frame),var(--rule-strong))}
+.box{padding:var(--s5);display:flex;flex-direction:column;gap:var(--s3);background:var(--paper)}
+.box+.box{border-left:1px solid var(--rule)}
+.box .cap{font:500 var(--fs-label) var(--font-mono);color:var(--muted);border-bottom:1px solid var(--rule);margin:calc(-1*var(--s5)) calc(-1*var(--s5)) 0;padding:var(--s2) var(--s5);background:var(--table)}
+.box h3{margin:0}
+.box p{color:var(--muted);font-size:15px;margin:0}
 .box .btn{margin-top:auto;align-self:flex-start}
-.ver{margin-top:18px;color:#dce8f8;font-size:15px}
-.steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px;padding:0;list-style:none}
-.steps li{counter-increment:s;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:18px 18px 18px 64px;position:relative}
-.steps li::before{content:counter(s);position:absolute;left:18px;top:16px;width:34px;height:34px;border-radius:50%;background:var(--yel);color:#1a1200;font:700 18px/34px Outfit,sans-serif;text-align:center}
-footer{background:var(--deep);color:#b9cbe4;font-size:14px}
+.ver{margin-top:var(--s4);color:var(--muted);font-size:15px}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:var(--s5);padding:0;list-style:none;border:1px solid var(--rule);background:var(--paper)}
+.steps li{counter-increment:s;padding:var(--s5) var(--s5) var(--s5) 72px;position:relative}
+.steps li+li{border-left:1px solid var(--rule)}
+.steps li::before{content:counter(s);position:absolute;left:var(--s5);top:var(--s5);width:32px;height:32px;border:2px solid var(--ink);font:500 16px/28px var(--font-mono);text-align:center}
+footer{background:var(--frame);color:var(--on-frame-muted);font-size:var(--fs-small)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between}
-footer a{color:#fff}
-@media(max-width:900px){header .wrap{grid-template-columns:minmax(0,1fr)}.devices{min-height:0;aspect-ratio:4/3}.feat,.sheets,.dl .grid,.steps{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.list{grid-template-columns:minmax(0,1fr)}.card img{aspect-ratio:auto;max-height:520px;width:auto;margin-inline:auto}}
+footer a{color:var(--on-frame)}
+@media(max-width:900px){header .grid{grid-template-columns:minmax(0,1fr)}.devices{min-height:0;aspect-ratio:4/3}.feat,.sheets,.dl .grid,.steps{grid-template-columns:minmax(0,1fr)}.card+.card,.box+.box,.steps li+li{border-left:0;border-top:1px solid var(--rule)}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.facts div:nth-child(3){border-left:0}.facts div:nth-child(n+3){border-top:1px solid var(--frame-rule)}.list{grid-template-columns:minmax(0,1fr)}.list li:nth-child(odd){margin-right:0}.card img{aspect-ratio:auto;max-height:520px;width:auto;margin-inline:auto}.ruler span:nth-child(n+6){display:none}.ruler{grid-template-columns:repeat(5,1fr)}}
 @media(max-width:600px){.links{display:none}}
 </style>
 </head>
@@ -82,7 +99,7 @@ footer a{color:#fff}
 <nav>
   <div class="wrap">
     <a class="logo" href="#top">
-      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#f9a825"/><path d="M17 4 8 17h6l-2 9 9-13h-6z" fill="#0b2f63"/></svg>
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="28" height="28" fill="none" stroke="#f9a825" stroke-width="2"/><path d="M17 5 9 17h6l-2 8 8-12h-6z" fill="#f9a825"/></svg>
       Simple ElektroCAD
     </a>
     <div class="links">
@@ -99,13 +116,14 @@ footer a{color:#fff}
 </nav>
 
 <header class="band" id="top">
-  <div class="glow"></div>
   <div class="wrap">
+    <div class="ruler" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div>
+    <div class="grid">
     <div>
       <h1 data-i="h1">Het eendraadschema, gecontroleerd volgens het AREI</h1>
       <p data-i="lead">Teken het eendraadschema, het situatieschema en het bord van een woning op je telefoon of pc. De app controleert alles meteen en drukt een volledige set A3-bladen af in PDF of DXF.</p>
       <div class="btns">
-        <a class="btn" id="hero-apk" href="https://github.com/bestof-bv/Simple-ElektroCAD/releases/latest">
+        <a class="btn key" id="hero-apk" href="https://github.com/bestof-bv/Simple-ElektroCAD/releases/latest">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.6 9.5 19.4 6.3a.4.4 0 0 0-.7-.4l-1.8 3.2A11 11 0 0 0 12 8a11 11 0 0 0-4.9 1.1L5.3 5.9a.4.4 0 0 0-.7.4l1.8 3.2A9.6 9.6 0 0 0 1.5 17h21a9.6 9.6 0 0 0-4.9-7.5ZM7 14.3a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm10 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>
           <span data-i="bAndroid">Voor Android</span>
         </a>
@@ -126,6 +144,7 @@ footer a{color:#fff}
       <img class="pc" src="img/windows.webp" width="1280" height="860" alt="Simple ElektroCAD op Windows" data-ia="altPc">
       <img class="phone" src="img/schema.webp" width="520" height="1126" alt="Simple ElektroCAD op Android" data-ia="altPhone">
     </div>
+    </div>
   </div>
 </header>
 
@@ -134,9 +153,9 @@ footer a{color:#fff}
     <h2 data-i="fTitle">Alles voor één woning, in één model</h2>
     <p data-i="fLead">Schema, plan en bord zijn hetzelfde project: een stopcontact dat je op het plan zet, staat meteen in de juiste kring van het schema en in de stuklijst.</p>
     <div class="feat">
-      <div class="card"><img src="img/blocks.webp" width="520" height="1126" loading="lazy" alt="" ><h3 data-i="c1t">Eendraadschema</h3><p data-i="c1">Aansluiting, differentiëlen, automaten en punten als blokken. Tik op een automaat voor stroom, kabel en lengte; benamingen en nummering komen vanzelf.</p></div>
-      <div class="card"><img src="img/plan.webp" width="520" height="1126" loading="lazy" alt=""><h3 data-i="c2t">Situatieschema</h3><p data-i="c2">Teken kamers, deuren en ramen met de vinger. Stopcontacten en schakelaars kleven aan de muur; bad en douche tonen de natte zones V1, V2 en V3.</p></div>
-      <div class="card"><img src="img/check.webp" width="520" height="1126" loading="lazy" alt=""><h3 data-i="c3t">AREI-controle</h3><p data-i="c3">30 mA voor natte ruimtes, 8 stopcontacten per kring, kabel tegenover automaat, spanningsval, kortsluitstroom. Elke fout in gewone woorden, vaak met één tik hersteld.</p></div>
+      <div class="card"><img src="img/blocks.webp" width="520" height="1126" loading="lazy" alt="" ><span class="tag">-A1</span><h3 data-i="c1t">Eendraadschema</h3><p data-i="c1">Aansluiting, differentiëlen, automaten en punten als blokken. Tik op een automaat voor stroom, kabel en lengte; benamingen en nummering komen vanzelf.</p></div>
+      <div class="card"><img src="img/plan.webp" width="520" height="1126" loading="lazy" alt=""><span class="tag">-A2</span><h3 data-i="c2t">Situatieschema</h3><p data-i="c2">Teken kamers, deuren en ramen met de vinger. Stopcontacten en schakelaars kleven aan de muur; bad en douche tonen de natte zones V1, V2 en V3.</p></div>
+      <div class="card"><img src="img/check.webp" width="520" height="1126" loading="lazy" alt=""><span class="tag">-A3</span><h3 data-i="c3t">AREI-controle</h3><p data-i="c3">30 mA voor natte ruimtes, 8 stopcontacten per kring, kabel tegenover automaat, spanningsval, kortsluitstroom. Elke fout in gewone woorden, vaak met één tik hersteld.</p></div>
     </div>
     <ul class="list">
       <li data-i="l1">Bordaanzicht met Hager-kasten en reserve</li>
@@ -167,16 +186,19 @@ footer a{color:#fff}
     <p data-i="dLead">Gratis. Kies het bestand voor je toestel; nieuwe versies meldt de app zelf.</p>
     <div class="grid">
       <div class="box">
+        <span class="cap">.apk</span>
         <h3>Android</h3>
         <p data-i="dA">Android 8.0 of nieuwer. AI met Claude via een eigen API-sleutel.</p>
         <a class="btn" id="dl-apk" href="https://github.com/bestof-bv/Simple-ElektroCAD/releases/latest"><span data-i="dApk">APK downloaden</span></a>
       </div>
       <div class="box">
+        <span class="cap">-nano.apk</span>
         <h3>Android · Nano</h3>
         <p data-i="dN">Voor toestellen met Gemini Nano (Pixel 9/10, Galaxy S25/S26…): AI op de telefoon zelf, zonder sleutel.</p>
         <a class="btn" id="dl-nano" href="https://github.com/bestof-bv/Simple-ElektroCAD/releases/latest"><span data-i="dNano">Nano-APK downloaden</span></a>
       </div>
       <div class="box">
+        <span class="cap">.exe · .msi</span>
         <h3>Windows 10/11</h3>
         <p data-i="dW">64-bit. Vraagt Java 17 of nieuwer (gratis); het installatieprogramma helpt je het te vinden.</p>
         <a class="btn" id="dl-exe" href="https://github.com/bestof-bv/Simple-ElektroCAD/releases/latest"><span data-i="dExe">Installatie (.exe)</span></a>
