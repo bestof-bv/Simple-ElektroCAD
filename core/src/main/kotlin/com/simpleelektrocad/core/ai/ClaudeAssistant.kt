@@ -27,11 +27,21 @@ import com.simpleelektrocad.core.i18n.tr
  *
  * Blocking calls: run them off the main thread.
  */
-/** @param baseUrl another API address (tests against a local server); null: the Anthropic API */
-class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL, baseUrl: String? = null) : AutoCloseable {
+/**
+ * @param textModel for text work ([designFromDescription], [review]): Sonnet is enough and costs half
+ * @param photoModel for reading a board photo ([readBoardPhoto]), where Opus reads the devices better
+ * @param baseUrl another API address (tests against a local server); null: the Anthropic API
+ */
+class ClaudeAssistant(
+    apiKey: String,
+    private val textModel: String = TEXT_MODEL,
+    private val photoModel: String = PHOTO_MODEL,
+    baseUrl: String? = null,
+) : AutoCloseable {
 
     companion object {
-        const val DEFAULT_MODEL = "claude-opus-5-5"
+        const val TEXT_MODEL = "claude-sonnet-5-5"
+        const val PHOTO_MODEL = "claude-opus-5-5"
 
         private val SYSTEM = """
             You are an assistant for Belgian residential electrical installations (AREI/RGIE) that helps build an
@@ -172,7 +182,7 @@ class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL,
      */
     fun readBoardPhoto(imageBase64: String, mediaType: String = "image/jpeg", hint: String = ""): PhotoResult {
         val params = MessageCreateParams.builder()
-            .model(model)
+            .model(photoModel)
             .maxTokens(32000L)
             .system(SYSTEM)
             .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
@@ -228,7 +238,7 @@ class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL,
     /** Free-text description -> room/item inventory. */
     fun designFromDescription(description: String): Design {
         val params = MessageCreateParams.builder()
-            .model(model)
+            .model(textModel)
             .maxTokens(16000L)
             .system(SYSTEM)
             // Server-side fallback if a request is declined by a safety classifier.
@@ -273,7 +283,7 @@ class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL,
         val findingsText = findings.joinToString("\n") { "- [${it.severity}] ${it.ruleId}: ${it.message}" }
             .ifBlank { "(no findings)" }
         val params = MessageCreateParams.builder()
-            .model(model)
+            .model(textModel)
             .maxTokens(16000L)
             .system(SYSTEM)
             .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
