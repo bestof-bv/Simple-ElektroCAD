@@ -161,11 +161,12 @@ function bearer(req: Request): string {
   return (req.headers.get("x-api-key") ?? "").trim();
 }
 
-function functionBase(req: Request): string {
-  // https://<ref>.supabase.co/functions/v1/pro — used as the Mollie webhook URL
-  const u = new URL(req.url);
-  const i = u.pathname.indexOf("/pro");
-  return `${u.origin}${i >= 0 ? u.pathname.slice(0, i) : ""}/pro`;
+/**
+ * Public address of this function for Mollie webhooks. Built from SUPABASE_URL: inside the edge
+ * runtime the request URL is an internal one that Mollie cannot reach.
+ */
+function webhookUrl(d: Deps): string {
+  return d.env("PRO_WEBHOOK_URL") ?? `${(d.env("SUPABASE_URL") ?? "").replace(/\/$/, "")}/functions/v1/pro/webhook`;
 }
 
 // ------------------------------------------------------------------------------------------ routes
@@ -176,7 +177,12 @@ async function status(req: Request, d: Deps): Promise<Response> {
   const user = await db.user(bearer(req));
   const plan = { price: s.price, currency: s.currency, interval: s.interval };
   if (!user) return json({ signedIn: false, active: false, ...plan });
-  const sub = await db.subscription(user.id);
+  let sub = await db.subscription(user.id);
+  if (sub?.status === "pending") {
+    // the webhook may be late or lost: ask Mollie about the last payment ourselves
+    const open = await db.select<{ id: string }>("mollie_payments", `user_id=eq.${user.id}&processed=eq.false&order=created_at.desc&limit=1&select=id`);
+    if (open[0]) { await processPayment(d, open[0].id); sub = await db.subscription(user.id); }
+  }
   return json({
     signedIn: true,
     email: user.email ?? "",
@@ -208,7 +214,7 @@ async function checkout(req: Request, d: Deps): Promise<Response> {
     customerId,
     sequenceType: "first",
     redirectUrl: s.redirectUrl,
-    webhookUrl: `${functionBase(req)}/webhook`,
+    webhookUrl: webhookUrl(d),
     metadata: { user_id: user.id, kind: "pro_first" },
   });
   await db.upsert("subscriptions", {
@@ -246,17 +252,21 @@ async function cancel(req: Request, d: Deps): Promise<Response> {
  * also creates the Mollie subscription that charges the following intervals.
  */
 async function webhook(req: Request, d: Deps): Promise<Response> {
-  const s = settings(d.env);
-  const db = new Supa(d);
-  const mollie = new Mollie(d);
   const form = new URLSearchParams(await req.text());
   const id = form.get("id") ?? "";
   if (!id.startsWith("tr_")) return new Response("ignored", { status: 200 });
+  return new Response(await processPayment(d, id), { status: 200 });
+}
 
+/** Brings our tables in line with a Mollie payment; safe to call any number of times. */
+async function processPayment(d: Deps, id: string): Promise<string> {
+  const s = settings(d.env);
+  const db = new Supa(d);
+  const mollie = new Mollie(d);
   const p = await mollie.call("GET", `/payments/${id}`);
   let sub = p.customerId ? await db.subscriptionByCustomer(p.customerId) : null;
   const userId: string | undefined = p.metadata?.user_id ?? sub?.user_id;
-  if (!userId) return new Response("unknown customer", { status: 200 });
+  if (!userId) return "unknown customer";
 
   const known = (await db.select<{ processed: boolean }>("mollie_payments", `id=eq.${id}&select=processed`))[0];
   await db.upsert("mollie_payments", {
@@ -267,9 +277,15 @@ async function webhook(req: Request, d: Deps): Promise<Response> {
     if (p.subscriptionId && ["failed", "expired", "canceled"].includes(p.status) && sub) {
       await db.upsert("subscriptions", { user_id: userId, status: "past_due", updated_at: d.now().toISOString() }, "user_id");
     }
-    return new Response("ok", { status: 200 });
+    return "ok";
   }
-  if (known?.processed) return new Response("already processed", { status: 200 });
+  if (known?.processed) {
+    // keep the Mollie subscription pointed at the right webhook (repairs older subscriptions)
+    if (p.sequenceType === "first" && sub?.mollie_subscription_id && p.customerId) {
+      await mollie.call("PATCH", `/customers/${p.customerId}/subscriptions/${sub.mollie_subscription_id}`, { webhookUrl: webhookUrl(d) }).catch(() => {});
+    }
+    return "already processed";
+  }
 
   const paidAt = new Date(p.paidAt ?? d.now().toISOString());
   const prevEnd = sub?.current_period_end ? new Date(sub.current_period_end) : null;
@@ -283,7 +299,7 @@ async function webhook(req: Request, d: Deps): Promise<Response> {
       interval: s.interval,
       startDate: periodEnd.toISOString().slice(0, 10),
       description: s.description,
-      webhookUrl: `${functionBase(req)}/webhook`,
+      webhookUrl: webhookUrl(d),
       metadata: { user_id: userId },
     });
     subscriptionId = created.id;
@@ -297,7 +313,7 @@ async function webhook(req: Request, d: Deps): Promise<Response> {
     updated_at: d.now().toISOString(),
   }, "user_id");
   await db.upsert("mollie_payments", { id, user_id: userId, status: p.status, amount: p.amount?.value ?? "", processed: true }, "id");
-  return new Response("ok", { status: 200 });
+  return "ok";
 }
 
 async function ai(req: Request, d: Deps, path: string): Promise<Response> {

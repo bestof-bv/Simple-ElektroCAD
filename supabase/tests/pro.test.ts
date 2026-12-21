@@ -9,7 +9,7 @@ const BASE = "https://ref.supabase.co/functions/v1/pro";
 function world() {
   const users: Record<string, { id: string; email: string }> = { "tok-anna": { id: "u-anna", email: "anna@example.com" } };
   const tables: Record<string, any[]> = { subscriptions: [], mollie_payments: [], ai_usage: [] };
-  const mollie = { customers: [] as any[], payments: {} as Record<string, any>, subscriptions: [] as any[], deleted: [] as string[] };
+  const mollie = { customers: [] as any[], payments: {} as Record<string, any>, subscriptions: [] as any[], deleted: [] as string[], patched: [] as any[] };
   const anthropic: any[] = [];
   let clock = new Date("2026-12-21T10:00:00Z");
   const keyOf: Record<string, string> = { subscriptions: "user_id", mollie_payments: "id" };
@@ -40,7 +40,7 @@ function world() {
       }
       const t = tables[m[2]];
       if (method === "GET") {
-        const filters = [...url.searchParams].filter(([k]) => k !== "select");
+        const filters = [...url.searchParams].filter(([k]) => !["select", "order", "limit"].includes(k));
         return ok(t.filter((r) => filters.every(([k, v]) => String(r[k]) === v.replace(/^eq\./, ""))));
       }
       const k = keyOf[m[2]];
@@ -69,6 +69,7 @@ function world() {
         return ok(s, 201);
       }
       if (sm && method === "DELETE") { mollie.deleted.push(sm[2]); return ok({}, 200); }
+      if (sm && method === "PATCH") { mollie.patched.push([sm[2], body]); return ok({}, 200); }
     }
     if (url.host === "api.anthropic.com") {
       assert.equal(h.get("x-api-key"), "sk-service");
@@ -83,7 +84,8 @@ function world() {
     ANTHROPIC_API_KEY: "sk-service", PRO_PRICE: "4.99", AI_DAILY_LIMIT: "2",
   };
   const deps: Deps = { env: (n) => env[n], fetch: fake, now: () => clock };
-  const call = (path: string, init: RequestInit = {}) => handle(new Request(`${BASE}${path}`, init), deps);
+  // the edge runtime hands the function an internal URL, not the public one
+  const call = (path: string, init: RequestInit = {}) => handle(new Request(`http://localhost:9000/pro${path}`, init), deps);
   const pay = (id: string, extra: Record<string, unknown> = {}) => {
     Object.assign(mollie.payments[id], { status: "paid", paidAt: clock.toISOString() }, extra);
     return call("/webhook", { method: "POST", body: `id=${id}`, headers: { "content-type": "application/x-www-form-urlencoded" } });
@@ -189,4 +191,18 @@ test("a forged webhook id for an unknown payment is ignored", async () => {
   const w = world();
   assert.equal((await w.call("/webhook", { method: "POST", body: "id=sub_x" })).status, 200);
   assert.equal(w.tables.subscriptions.length, 0);
+});
+
+test("Refresh status settles a paid payment when Mollie's webhook never came", async () => {
+  const w = world();
+  await w.call("/checkout", { method: "POST", headers: auth });
+  Object.assign(w.mollie.payments.tr_1, { status: "paid", paidAt: "2026-12-21T10:01:00Z" });
+  const st = await (await w.call("/status", { headers: auth })).json();
+  assert.equal(st.active, true);
+  assert.equal(st.status, "active");
+  assert.equal(w.mollie.subscriptions[0].webhookUrl, `${BASE}/webhook`);
+  // a late webhook afterwards changes nothing and re-points the subscription webhook
+  await w.call("/webhook", { method: "POST", body: "id=tr_1" });
+  assert.equal(w.mollie.subscriptions.length, 1);
+  assert.deepEqual(w.mollie.patched, [["sub_1", { webhookUrl: `${BASE}/webhook` }]]);
 });
