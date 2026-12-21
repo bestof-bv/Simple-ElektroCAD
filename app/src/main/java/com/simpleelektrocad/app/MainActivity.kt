@@ -49,7 +49,6 @@ import com.simpleelektrocad.app.ui.AiScreen
 import com.simpleelektrocad.app.ui.BlocksScreen
 import com.simpleelektrocad.app.ui.ProjectDialog
 import com.simpleelektrocad.app.ui.SchemaScreen
-import com.simpleelektrocad.app.ui.SettingsDialog
 import com.simpleelektrocad.core.rules.Severity
 
 class MainActivity : ComponentActivity() {
@@ -75,7 +74,6 @@ fun App(vm: AppViewModel) {
     val canUndo by vm.canUndo.collectAsStateWithLifecycle()
     var tab by remember { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf(false) }
-    var showSettings by remember { mutableStateOf(false) }
     var showProject by remember { mutableStateOf(false) }
     var showExamples by remember { mutableStateOf(false) }
     var page by remember { mutableIntStateOf(0) }
@@ -119,7 +117,6 @@ fun App(vm: AppViewModel) {
                             DropdownMenuItem(text = { Text("Импорт проекта (JSON)") }, onClick = {
                                 menu = false; importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                             })
-                            DropdownMenuItem(text = { Text("Настройки ИИ") }, onClick = { menu = false; showSettings = true })
                             HorizontalDivider()
                             DropdownMenuItem(text = { Text("Версия $version", style = MaterialTheme.typography.bodySmall) }, onClick = { menu = false }, enabled = false)
                         }
@@ -146,12 +143,11 @@ fun App(vm: AppViewModel) {
             when (tab) {
                 0 -> SchemaScreen(vm, page) { page = it }
                 1 -> BlocksScreen(vm)
-                else -> AiScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 }, onOpenSettings = { showSettings = true })
+                else -> AiScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 })
             }
         }
     }
 
-    if (showSettings) SettingsDialog(vm) { showSettings = false }
     if (showProject) ProjectDialog(project, onSave = vm::updateProjectInfo) { showProject = false }
     if (showExamples) AlertDialog(
         onDismissRequest = { showExamples = false },

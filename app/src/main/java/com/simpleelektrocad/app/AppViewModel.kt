@@ -64,8 +64,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _canUndo = MutableStateFlow(false)
     val canUndo: StateFlow<Boolean> = _canUndo.asStateFlow()
 
-    private val _apiKey = MutableStateFlow(prefs.getString("anthropic_api_key", "") ?: "")
-    val apiKey: StateFlow<String> = _apiKey.asStateFlow()
+    /** PRO with extended AI: the AI service is configured at build time, nothing to enter in the app. */
+    val proAvailable: Boolean = BuildConfig.PRO_AI_KEY.isNotBlank() || BuildConfig.PRO_AI_URL.isNotBlank()
+
+    init { prefs.edit().remove("anthropic_api_key").apply() } // key entered in older versions
 
     data class AiState(val busy: Boolean = false, val message: String = "", val isError: Boolean = false)
     private val _ai = MutableStateFlow(AiState())
@@ -229,22 +231,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _ai.value = AiState(message = "Схема собрана офлайн. Помещения: $rooms.$skipped")
     }
 
-    fun setApiKey(key: String) {
-        _apiKey.value = key.trim()
-        prefs.edit().putString("anthropic_api_key", key.trim()).apply()
-    }
-
     private fun withAssistant(block: (ClaudeAssistant) -> Unit) {
-        val key = _apiKey.value
-        if (key.isBlank()) {
-            _ai.value = AiState(message = "Укажите ключ Anthropic API в настройках.", isError = true); return
+        if (!proAvailable) {
+            _ai.value = AiState(message = "Функция доступна в версии ПРО с расширенным ИИ.", isError = true); return
         }
-        _ai.value = AiState(busy = true, message = "Claude думает…")
+        _ai.value = AiState(busy = true, message = "ИИ думает…")
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) { ClaudeAssistant(key).use(block) }
+                withContext(Dispatchers.IO) { ClaudeAssistant(
+                        apiKey = BuildConfig.PRO_AI_KEY.ifBlank { "pro" },
+                        baseUrl = BuildConfig.PRO_AI_URL.ifBlank { null },
+                    ).use(block) }
             } catch (e: Exception) {
-                _ai.value = AiState(message = "Ошибка Claude: ${e.message ?: e.javaClass.simpleName}", isError = true)
+                _ai.value = AiState(message = "Ошибка ИИ: ${e.message ?: e.javaClass.simpleName}", isError = true)
             }
         }
     }

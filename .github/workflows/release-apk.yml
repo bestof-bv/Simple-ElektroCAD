@@ -39,6 +39,10 @@ jobs:
         run: ./gradlew :core:test --console=plain
 
       - name: Build APK
+        env:
+          # PRO with extended AI: repository secrets, built into the APK (users enter nothing)
+          PRO_AI_URL: ${{ secrets.PRO_AI_URL }}
+          PRO_AI_KEY: ${{ secrets.PRO_AI_KEY }}
         run: ./gradlew :app:assembleRelease --console=plain -PversionName=${{ steps.v.outputs.name }} -PversionCode=$((100 + ${{ github.run_number }}))
 
       - name: Attach to release

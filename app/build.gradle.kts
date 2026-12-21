@@ -15,6 +15,13 @@ android {
         // CI passes -PversionName=0.2.1 -PversionCode=<100 + run number>; each release must be higher than the last
         versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 100
         versionName = (findProperty("versionName") as String?) ?: "0.2.1"
+
+        // PRO AI service: set at build time (CI secrets PRO_AI_URL / PRO_AI_KEY), never typed by the user.
+        // PRO_AI_URL: base URL of the PRO AI server (Anthropic-compatible); empty = api.anthropic.com.
+        fun cfg(name: String): String =
+            ((findProperty(name) as String?) ?: System.getenv(name) ?: "").replace("\\", "\\\\").replace("\"", "\\\"")
+        buildConfigField("String", "PRO_AI_URL", "\"${cfg("PRO_AI_URL")}\"")
+        buildConfigField("String", "PRO_AI_KEY", "\"${cfg("PRO_AI_KEY")}\"")
     }
 
     signingConfigs {
@@ -50,6 +57,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {

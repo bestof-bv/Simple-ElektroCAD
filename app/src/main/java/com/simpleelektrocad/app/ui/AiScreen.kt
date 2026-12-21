@@ -57,10 +57,9 @@ private const val EXAMPLE = """Ввод 40A.
 Гараж: стиральная машина, сушилка"""
 
 @Composable
-fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: () -> Unit) {
+fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
     val findings by vm.findings.collectAsStateWithLifecycle()
     val ai by vm.ai.collectAsStateWithLifecycle()
-    val apiKey by vm.apiKey.collectAsStateWithLifecycle()
     var description by rememberSaveable { mutableStateOf("") }
     var question by rememberSaveable { mutableStateOf("") }
     val summary = RuleEngine.summary(findings)
@@ -70,7 +69,7 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
     var hint by rememberSaveable { mutableStateOf("") }
     var asNewBoard by rememberSaveable { mutableStateOf(false) }
     var pendingUri by remember { mutableStateOf<Uri?>(null) }
-    fun read(uri: Uri) { if (apiKey.isBlank()) onOpenSettings() else vm.readPhoto(uri, hint, asNewBoard) }
+    fun read(uri: Uri) { vm.readPhoto(uri, hint, asNewBoard) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val u = pendingUri
         if (ok && u != null) read(u)
@@ -104,9 +103,9 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
                             Text("Собрать (офлайн)")
                         }
                         OutlinedButton(
-                            onClick = { if (apiKey.isBlank()) onOpenSettings() else vm.generateWithClaude(description) },
+                            onClick = { vm.generateWithClaude(description) },
                             enabled = description.isNotBlank() && !ai.busy,
-                        ) { Text("Собрать с Claude") }
+                        ) { Text("Собрать с ИИ · ПРО") }
                     }
                 }
             }
@@ -118,7 +117,7 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Схема щита по фото", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Сфотографируйте открытый щит (маркировку автоматов и УЗО) или бумажную схему. Claude распознает аппараты, " +
+                        "Сфотографируйте открытый щит (маркировку автоматов и УЗО) или бумажную схему. ИИ распознает аппараты, " +
                             "номиналы и кабели, соберёт дерево блоков и запустит проверку с расчётом. Личные данные со штампа не переносятся.",
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -218,13 +217,13 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
         item {
             Card {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Спросить Claude о схеме", style = MaterialTheme.typography.titleMedium)
+                    Text("Спросить ИИ о схеме · ПРО", style = MaterialTheme.typography.titleMedium)
                     OutlinedTextField(
                         question, { question = it }, modifier = Modifier.fillMaxWidth(),
                         label = { Text("Вопрос (необязательно)") },
                     )
                     OutlinedButton(
-                        onClick = { if (apiKey.isBlank()) onOpenSettings() else vm.reviewWithClaude(question) },
+                        onClick = { vm.reviewWithClaude(question) },
                         enabled = !ai.busy,
                     ) { Text("Анализ схемы") }
                 }

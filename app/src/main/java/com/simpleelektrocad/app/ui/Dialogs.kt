@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.simpleelektrocad.app.AppViewModel
@@ -97,32 +96,6 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
             }
         },
         confirmButton = { TextButton(onClick = { onSave(b); onDismiss() }) { Text("Сохранить") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
-    )
-}
-
-@Composable
-fun SettingsDialog(vm: AppViewModel, onDismiss: () -> Unit) {
-    val current by vm.apiKey.collectAsStateWithLifecycle()
-    var key by remember { mutableStateOf(current) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Настройки ИИ (Claude)") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "Проверка по AREI, автоисправление и офлайн-сборка схемы работают без интернета. " +
-                        "Ключ Anthropic API нужен только для функций «Собрать с Claude» и «Анализ схемы». " +
-                        "Ключ хранится только на этом устройстве.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                OutlinedTextField(
-                    key, { key = it }, label = { Text("Anthropic API key") }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-        confirmButton = { TextButton(onClick = { vm.setApiKey(key); onDismiss() }) { Text("Сохранить") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
     )
 }
