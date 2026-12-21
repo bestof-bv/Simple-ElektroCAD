@@ -90,9 +90,9 @@ fun BlockIcon(type: BlockType, size: Dp = 28.dp) {
 }
 
 fun severityColor(s: Severity) = when (s) {
-    Severity.ERROR -> Color(0xFFC62828)
-    Severity.WARNING -> Color(0xFFEF6C00)
-    Severity.INFO -> Color(0xFF1565C0)
+    Severity.ERROR -> Tokens.Error
+    Severity.WARNING -> Tokens.Warning
+    Severity.INFO -> Tokens.Primary
 }
 
 fun severityText(s: Severity) = when (s) {

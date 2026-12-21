@@ -78,13 +78,7 @@ private data class TreeRow(val block: Block, val depth: Int)
 
 private fun flatten(b: Block, depth: Int = 0): List<TreeRow> = listOf(TreeRow(b, depth)) + b.children.flatMap { flatten(it, depth + 1) }
 
-private fun categoryColor(c: Category) = when (c) {
-    Category.SUPPLY -> Color(0xFF455A64)
-    Category.PROTECTION -> Color(0xFF6A1B9A)
-    Category.CIRCUIT -> Color(0xFF1565C0)
-    Category.CONTROL -> Color(0xFF00838F)
-    Category.CONSUMER -> Color(0xFF2E7D32)
-}
+private fun categoryColor(c: Category) = Tokens.category(c)
 
 fun Block.summary(): String = buildList {
     ampere?.let { add("${it} A") }

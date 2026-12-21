@@ -1,7 +1,6 @@
 package com.simpleelektrocad.app
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asSkiaBitmap
@@ -67,7 +66,7 @@ class ManualShots {
         runDesktopComposeUiTest(w, h) {
             setContent {
                 CompositionLocalProvider(LocalDensity provides Density(density)) {
-                    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF1565C0), secondary = Color(0xFFF9A825))) {
+                    com.simpleelektrocad.app.ui.ElektroTheme {
                         CompositionLocalProvider(LocalPlatform provides ui, LocalLifecycleOwner provides Resumed) { App(vm) }
                     }
                 }

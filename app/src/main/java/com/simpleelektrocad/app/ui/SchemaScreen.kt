@@ -117,7 +117,7 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFFEDEFF2))) {
+    Box(Modifier.fillMaxSize().background(Tokens.Table)) {
         Canvas(
             Modifier
                 .fillMaxSize()
@@ -257,7 +257,7 @@ private fun fmt1(v: Double) = String.format(Locale.ROOT, "%.1f", v)
 
 @Composable
 fun CalcLine(c: Calculations.CircuitCalc) {
-    val ok = Color(0xFF2E7D32); val bad = Color(0xFFC62828)
+    val ok = Tokens.Success; val bad = Tokens.Error
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Ib ${fmt1(c.ib)} A", color = if (c.loadOk) ok else bad, style = MaterialTheme.typography.labelMedium)
         Text("Iz ${c.iz ?: "?"} A", style = MaterialTheme.typography.labelMedium)

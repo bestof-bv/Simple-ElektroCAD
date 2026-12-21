@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -31,7 +30,7 @@ fun main() = application {
         val snackbar = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
         val ui = remember { DesktopPlatform({ window }) { scope.launch { snackbar.showSnackbar(it) } } }
-        MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF1565C0), secondary = Color(0xFFF9A825))) {
+        com.simpleelektrocad.app.ui.ElektroTheme {
             CompositionLocalProvider(LocalPlatform provides ui) {
                 Box(Modifier.fillMaxSize()) {
                     App(vm)

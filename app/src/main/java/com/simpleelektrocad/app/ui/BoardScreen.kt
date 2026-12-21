@@ -119,7 +119,7 @@ fun BoardScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
         if (slot?.isSpare == true) selected = if (dy != 0) BoardViewLayout.slotId(r + dy, i) else BoardViewLayout.slotId(r, i + dx)
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFFEDEFF2))) {
+    Box(Modifier.fillMaxSize().background(Tokens.Table)) {
         Canvas(
             Modifier
                 .fillMaxSize()

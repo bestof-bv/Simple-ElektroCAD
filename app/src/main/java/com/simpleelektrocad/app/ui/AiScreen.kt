@@ -76,9 +76,9 @@ private fun DescriptionEntryCard(e: DescriptionEntry) {
             Text("${who}  ${time}".trim(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             for (l in e.lines) {
                 val (mark, color) = when (l.status) {
-                    LineStatus.OK -> "✓" to Color(0xFF2E7D32)
-                    LineStatus.UNKNOWN -> "✗" to Color(0xFFC62828)
-                    LineStatus.NOT_FOUND -> "!" to Color(0xFFEF6C00)
+                    LineStatus.OK -> "✓" to Tokens.Success
+                    LineStatus.UNKNOWN -> "✗" to Tokens.Error
+                    LineStatus.NOT_FOUND -> "!" to Tokens.Warning
                     LineStatus.CHANGE -> "✎" to MaterialTheme.colorScheme.onSurfaceVariant
                     LineStatus.NOTE -> "i" to MaterialTheme.colorScheme.onSurfaceVariant
                 }
@@ -259,7 +259,7 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
 
         // ---------------------------------------------------------- assistant output
         if (ai.busy || ai.message.isNotBlank()) item {
-            Card(colors = CardDefaults.cardColors(containerColor = if (ai.isError) Color(0xFFFFEBEE) else MaterialTheme.colorScheme.secondaryContainer)) {
+            Card(colors = CardDefaults.cardColors(containerColor = if (ai.isError) Tokens.ErrorTint else MaterialTheme.colorScheme.secondaryContainer)) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (ai.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     SelectionContainer { Text(ai.message) }
@@ -273,7 +273,7 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tr("Проверка по AREI"), style = MaterialTheme.typography.titleMedium)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (summary.errors == 0 && summary.warnings == 0) Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF2E7D32))
+                        if (summary.errors == 0 && summary.warnings == 0) Icon(Icons.Default.CheckCircle, null, tint = Tokens.Success)
                         Text(tr("Ошибок: {0} · Предупреждений: {1}", summary.errors, summary.warnings))
                     }
                     if (findings.any { it.fix != null && it.severity != com.simpleelektrocad.core.rules.Severity.INFO }) {

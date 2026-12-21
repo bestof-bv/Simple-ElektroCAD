@@ -243,7 +243,7 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFFEDEFF2))) {
+    Box(Modifier.fillMaxSize().background(Tokens.Table)) {
         Canvas(
             Modifier
                 .fillMaxSize()
