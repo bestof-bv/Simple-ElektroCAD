@@ -4,7 +4,7 @@ name: Website
 # Needs Settings → Pages → Source: "GitHub Actions".
 on:
   push:
-    branches: [claude/zealous-pascal-wu3w9h]
+    branches: [claude/zealous-pascal-wu3w9h, claude/zealous-knuth-ey1d1e]
     paths: [site/**, .github/workflows/pages.yml]
   workflow_dispatch:
 
