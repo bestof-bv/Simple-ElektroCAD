@@ -123,16 +123,17 @@ Garage: washing machine, dryer"""
 }
 
 @Composable
-fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: () -> Unit) {
+fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenPro: () -> Unit) {
     val findings by vm.findings.collectAsStateWithLifecycle()
     val ai by vm.ai.collectAsStateWithLifecycle()
-    val apiKey by vm.apiKey.collectAsStateWithLifecycle()
+    val pro by vm.pro.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.refreshPro() }
     val engine = vm.engine
     val engineStatus by engine.status.collectAsStateWithLifecycle()
-    /** Runs [action] when the engine can be used; otherwise opens the key settings (Claude) or explains (Nano). */
+    /** Runs [action] when AI can be used; otherwise opens the PRO dialog or checks the on-device model (Nano). */
     fun withAi(action: () -> Unit) {
         when {
-            engine.needsKey && apiKey.isBlank() -> onOpenSettings()
+            !pro.status.active -> onOpenPro()
             !engine.needsKey && !engineStatus.ready -> vm.refreshEngine()
             else -> action()
         }
@@ -161,8 +162,21 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenSettings: ()
         contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // ---------------------------------------------------------- PRO
+        if (!pro.status.active) item {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(tr("ИИ — в версии PRO"), style = MaterialTheme.typography.titleMedium)
+                    Text(proPitch(), style = MaterialTheme.typography.bodySmall)
+                    Button(onClick = onOpenPro) {
+                        Text(if (pro.status.signedIn) tr("Оформить PRO") else tr("Подробнее о PRO") )
+                    }
+                }
+            }
+        }
+
         // ---------------------------------------------------------- on-device model state (Nano app)
-        if (!engine.needsKey && !engineStatus.ready) item {
+        if (pro.status.active && !engine.needsKey && !engineStatus.ready) item {
             Card {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(engine.name, style = MaterialTheme.typography.titleMedium)

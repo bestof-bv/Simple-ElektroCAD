@@ -156,32 +156,6 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
 }
 
 @Composable
-fun SettingsDialog(vm: AppViewModel, onDismiss: () -> Unit) {
-    val current by vm.apiKey.collectAsStateWithLifecycle()
-    var key by remember { mutableStateOf(current) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(tr("Настройки ИИ (Claude)")) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    tr("Проверка по AREI, автоисправление и офлайн-сборка схемы работают без интернета. ") +
-                        tr("Ключ Anthropic API нужен только для функций «Собрать с Claude» и «Анализ схемы». ") +
-                        tr("Ключ хранится только на этом устройстве."),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                OutlinedTextField(
-                    key, { key = it }, label = { Text("Anthropic API key") }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-        confirmButton = { TextButton(onClick = { vm.setApiKey(key); onDismiss() }) { Text(tr("Сохранить")) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Отмена")) } },
-    )
-}
-
-@Composable
 fun ProjectDialog(project: Project, onSave: (Project) -> Unit, onDismiss: () -> Unit) {
     var p by remember { mutableStateOf(project) }
     var znet by remember { mutableStateOf(project.networkImpedanceOhm.toString()) }

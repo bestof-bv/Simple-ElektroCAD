@@ -50,15 +50,23 @@ import com.simpleelektrocad.core.i18n.tr
 import com.simpleelektrocad.core.i18n.I18n
 import com.simpleelektrocad.core.i18n.Lang
 import com.simpleelektrocad.core.update.Updates
+import com.simpleelektrocad.core.pro.ProClient
+import com.simpleelektrocad.core.pro.ProConfig
+import com.simpleelektrocad.core.pro.ProException
+import com.simpleelektrocad.core.pro.ProSession
+import com.simpleelektrocad.core.pro.ProStatus
 
 /**
  * @param dataDir where project.json lives
- * @param newEngine Claude (main app, desktop) or Gemini Nano (Nano app); gets the API key supplier
+ * @param newEngine Claude through the PRO server (main app, desktop) or Gemini Nano (Nano app);
+ *   gets a supplier of the PRO access token, which is the "API key" of the PRO AI proxy
+ * @param proConfig where the PRO server is; AI works only with an active PRO subscription
  */
 class AppViewModel(
     dataDir: File,
     private val prefs: Settings,
-    newEngine: (apiKey: () -> String) -> AiEngine,
+    proConfig: ProConfig = ProConfig.default,
+    newEngine: (token: () -> String) -> AiEngine,
 ) : ViewModel() {
 
     // the interface language comes first: the texts made below (findings, examples) use it
@@ -89,9 +97,6 @@ class AppViewModel(
     private val undoStack = ArrayDeque<Project>()
     private val _canUndo = MutableStateFlow(false)
     val canUndo: StateFlow<Boolean> = _canUndo.asStateFlow()
-
-    private val _apiKey = MutableStateFlow(prefs.getString("anthropic_api_key"))
-    val apiKey: StateFlow<String> = _apiKey.asStateFlow()
 
     data class AiState(val busy: Boolean = false, val message: String = "", val isError: Boolean = false)
     private val _ai = MutableStateFlow(AiState())
@@ -478,13 +483,107 @@ class AppViewModel(
         _ai.value = AiState(message = tr("{0}. Распознано: {1}", what, ok) + if (bad > 0) tr(", не распознано: {0} (отмечено в истории).", bad) else ".")
     }
 
-    fun setApiKey(key: String) {
-        _apiKey.value = key.trim()
-        prefs.putString("anthropic_api_key", key.trim())
+    // ------------------------------------------------------------------ PRO: subscription and sign-in
+
+    data class ProUi(
+        /** false: this build has no PRO server; AI cannot be used. */
+        val configured: Boolean,
+        val status: ProStatus = ProStatus(),
+        /** e-mail a sign-in code was sent to; empty when no code is pending */
+        val codeSentTo: String = "",
+        val busy: Boolean = false,
+        val message: String = "",
+        val isError: Boolean = false,
+    )
+
+    private val proClient = ProClient(proConfig)
+    private var session: ProSession? = loadSession()
+    private val _pro = MutableStateFlow(ProUi(proConfig.configured, ProStatus(signedIn = session != null, email = session?.email ?: "")))
+    val pro: StateFlow<ProUi> = _pro.asStateFlow()
+
+    private fun loadSession(): ProSession? {
+        val access = prefs.getString("pro_access"); val refresh = prefs.getString("pro_refresh")
+        if (access.isBlank() || refresh.isBlank()) return null
+        return ProSession(access, refresh, prefs.getString("pro_expires").toLongOrNull() ?: 0L, prefs.getString("pro_email"))
     }
 
-    /** Claude (main app) or Gemini Nano (Nano app); chosen by the build flavor. */
-    val engine: AiEngine = newEngine { _apiKey.value }
+    private fun storeSession(s: ProSession?) {
+        session = s
+        prefs.putString("pro_access", s?.accessToken ?: ""); prefs.putString("pro_refresh", s?.refreshToken ?: "")
+        prefs.putString("pro_expires", s?.expiresAt?.toString() ?: ""); prefs.putString("pro_email", s?.email ?: "")
+    }
+
+    /** A valid access token, refreshed when it is about to expire; null when signed out. */
+    private suspend fun freshSession(): ProSession? {
+        val s = session ?: return null
+        if (!s.needsRefresh()) return s
+        return try {
+            withContext(Dispatchers.IO) { proClient.refresh(s) }.also { storeSession(it) }
+        } catch (e: ProException) {
+            if (e.code in 400..499) { storeSession(null); null } else throw e
+        }
+    }
+
+    private fun proTask(busy: Boolean = true, block: suspend () -> Unit) {
+        if (!_pro.value.configured) return
+        _pro.value = _pro.value.copy(busy = busy, message = "", isError = false)
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: Exception) {
+                _pro.value = _pro.value.copy(message = e.message ?: e.javaClass.simpleName, isError = true)
+            } finally {
+                _pro.value = _pro.value.copy(busy = false)
+            }
+        }
+    }
+
+    /** Asks the server whether PRO is active (on start, after payment, when the AI tab opens). */
+    fun refreshPro(quiet: Boolean = true) = proTask(busy = !quiet) {
+        val st = withContext(Dispatchers.IO) { proClient.status(freshSession()) }
+        if (!st.signedIn && session != null) storeSession(null)
+        _pro.value = _pro.value.copy(status = st)
+    }
+
+    fun proSendCode(email: String) = proTask {
+        withContext(Dispatchers.IO) { proClient.sendCode(email) }
+        _pro.value = _pro.value.copy(codeSentTo = email.trim(), message = tr("Код отправлен на {0}.", email.trim()))
+    }
+
+    fun proVerify(code: String) = proTask {
+        val email = _pro.value.codeSentTo
+        val s = withContext(Dispatchers.IO) { proClient.verify(email, code) }
+        storeSession(s)
+        val st = withContext(Dispatchers.IO) { proClient.status(s) }
+        _pro.value = _pro.value.copy(status = st, codeSentTo = "", message = "")
+    }
+
+    fun proCancelCode() { _pro.value = _pro.value.copy(codeSentTo = "", message = "", isError = false) }
+
+    /** Opens the Mollie payment page; the app checks the status again when it comes back. */
+    fun proCheckout(open: (String) -> Unit) = proTask {
+        val s = freshSession() ?: throw ProException(401, tr("Войдите снова."))
+        val url = withContext(Dispatchers.IO) { proClient.checkout(s) }
+        open(url)
+        _pro.value = _pro.value.copy(message = tr("После оплаты вернитесь в приложение и нажмите «Обновить статус»."))
+    }
+
+    fun proCancel() = proTask {
+        val s = freshSession() ?: return@proTask
+        withContext(Dispatchers.IO) { proClient.cancel(s) }
+        _pro.value = _pro.value.copy(status = withContext(Dispatchers.IO) { proClient.status(s) }, message = tr("Подписка отменена; PRO работает до конца оплаченного периода."))
+    }
+
+    fun proSignOut() = proTask {
+        session?.let { s -> withContext(Dispatchers.IO) { proClient.signOut(s) } }
+        storeSession(null)
+        _pro.value = ProUi(_pro.value.configured, withContext(Dispatchers.IO) { runCatching { proClient.status(null) }.getOrDefault(ProStatus()) })
+    }
+
+    init { if (proConfig.configured) refreshPro() }
+
+    /** Claude through the PRO server (main app, desktop) or Gemini Nano (Nano app); chosen by the build flavor. */
+    val engine: AiEngine = newEngine { session?.accessToken ?: "" }
 
     init { engine.refresh(viewModelScope) }
 
@@ -492,12 +591,13 @@ class AppViewModel(
     fun downloadModel() = engine.download(viewModelScope)
 
     private fun withEngine(busyText: String, block: suspend (AiEngine) -> Unit) {
-        if (engine.needsKey && _apiKey.value.isBlank()) {
-            _ai.value = AiState(message = tr("Укажите ключ Anthropic API в настройках."), isError = true); return
+        if (!_pro.value.status.active) {
+            _ai.value = AiState(message = tr("ИИ доступен в версии PRO."), isError = true); return
         }
         _ai.value = AiState(busy = true, message = busyText)
         viewModelScope.launch {
             try {
+                if (engine.needsKey && freshSession() == null) throw ProException(401, tr("Войдите в PRO снова."))
                 block(engine)
             } catch (e: Exception) {
                 _ai.value = AiState(message = tr("Ошибка {0}: {1}", engine.name, e.message ?: e.javaClass.simpleName), isError = true)

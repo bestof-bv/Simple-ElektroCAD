@@ -61,7 +61,7 @@ import com.simpleelektrocad.app.ui.PlanScreen
 import com.simpleelektrocad.app.ui.ProfileDialog
 import com.simpleelektrocad.app.ui.ProjectDialog
 import com.simpleelektrocad.app.ui.SchemaScreen
-import com.simpleelektrocad.app.ui.SettingsDialog
+import com.simpleelektrocad.app.ui.ProDialog
 import com.simpleelektrocad.core.model.Examples
 import com.simpleelektrocad.core.rules.Severity
 import com.simpleelektrocad.core.i18n.tr
@@ -124,7 +124,7 @@ private fun AppContent(vm: AppViewModel) {
                                 menu = false; ui.openText { ui.toast(if (vm.importJson(it)) tr("Проект импортирован") else tr("Не удалось прочитать файл")) }
                             })
                             DropdownMenuItem(text = { Text(tr("Профиль проверки ({0})", project.checks.name)) }, onClick = { menu = false; showProfile = true })
-                            if (vm.engine.needsKey) DropdownMenuItem(text = { Text(tr("Настройки ИИ")) }, onClick = { menu = false; showSettings = true })
+                            DropdownMenuItem(text = { Text("PRO") }, onClick = { menu = false; showSettings = true })
                             DropdownMenuItem(text = { Text("Язык · Taal · Langue · Language") }, onClick = { menu = false; showLang = true })
                             DropdownMenuItem(text = { Text(tr("Проверить обновления")) }, onClick = {
                                 menu = false; vm.checkUpdates(ui.version, manual = true) { ui.toast(it, long = true) }
@@ -161,12 +161,12 @@ private fun AppContent(vm: AppViewModel) {
                 1 -> PlanScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 })
                 2 -> BlocksScreen(vm)
                 4 -> BoardScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 })
-                else -> AiScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 }, onOpenSettings = { showSettings = true })
+                else -> AiScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 }, onOpenPro = { showSettings = true })
             }
         }
     }
 
-    if (showSettings) SettingsDialog(vm) { showSettings = false }
+    if (showSettings) ProDialog(vm) { showSettings = false }
     if (showLang) AlertDialog(
         onDismissRequest = { showLang = false },
         title = { Text("Язык · Taal · Langue · Language") },

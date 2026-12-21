@@ -1,0 +1,7 @@
+# Supabase project settings for Simple ElektroCAD PRO (see supabase/README.md)
+project_id = "simple-elektrocad"
+
+[functions.pro]
+# Mollie webhooks carry no JWT and the AI proxy receives the user's token in x-api-key:
+# the function checks tokens itself.
+verify_jwt = false

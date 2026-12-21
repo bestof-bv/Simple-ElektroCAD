@@ -8,14 +8,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * The AI behind "build from description", "board from photo" and "review": Claude over the internet
- * (needs an API key) in the main app, Gemini Nano on the phone in the Nano app. Each build flavor
- * provides [Engines.create].
+ * The AI behind "build from description", "board from photo" and "review": Claude through the PRO
+ * server in the main app, Gemini Nano on the phone in the Nano app. Both need an active PRO
+ * subscription. Each build flavor provides [Engines.create].
  */
 interface AiEngine {
     /** Shown on buttons: "Claude", "Gemini Nano". */
     val name: String
-    /** True when the engine needs an Anthropic API key in the settings. */
+    /** True when the engine runs on the PRO server and needs the PRO sign-in token. */
     val needsKey: Boolean
     /** Whether the engine can be used now; for an on-device model also download state. */
     val status: StateFlow<EngineStatus>

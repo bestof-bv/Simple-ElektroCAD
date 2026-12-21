@@ -104,7 +104,6 @@ Ra = {0} Ω (от {1} до {2} Ω): все линии должны быть по
 Проект импортирован	Project geïmporteerd	Projet importé	Project imported
 Не удалось прочитать файл	Kan het bestand niet lezen	Impossible de lire le fichier	Could not read the file
 Профиль проверки ({0})	Keuringsprofiel ({0})	Profil de contrôle ({0})	Check profile ({0})
-Настройки ИИ	AI-instellingen	Paramètres IA	AI settings
 Версия {0}	Versie {0}	Version {0}	Version {0}
 Схема	Schema	Schéma	Schema
 План	Plan	Plan	Plan
@@ -121,7 +120,6 @@ Ra = {0} Ω (от {1} до {2} Ω): все линии должны быть по
 Схема не изменилась	Schema niet gewijzigd	Schéma inchangé	Schema unchanged
 {0}. Распознано: {1}	{0}. Herkend: {1}	{0}. Reconnu : {1}	{0}. Recognised: {1}
 , не распознано: {0} (отмечено в истории).	, niet herkend: {0} (gemarkeerd in de geschiedenis).	, non reconnu : {0} (marqué dans l'historique).	, not recognised: {0} (marked in the history).
-Укажите ключ Anthropic API в настройках.	Vul de Anthropic API-sleutel in bij de instellingen.	Indiquez la clé API Anthropic dans les paramètres.	Enter the Anthropic API key in the settings.
 Ошибка {0}: {1}	Fout {0}: {1}	Erreur {0} : {1}	Error {0}: {1}
 {0} думает…	{0} denkt na…	{0} réfléchit…	{0} is thinking…
 {0} читает фото… (это может занять до минуты)	{0} leest de foto… (dit kan tot een minuut duren)	{0} lit la photo… (cela peut prendre jusqu'à une minute)	{0} is reading the photo… (this can take up to a minute)
@@ -275,10 +273,6 @@ Hager: Volta — 12, Gamma — 13, Vega — 18, Vega D — 24 модуля в р
 Температура среды	Omgevingstemperatuur	Température ambiante	Ambient temperature
 Iz' с поправками ≈ {0} A	Iz' met correcties ≈ {0} A	Iz' avec corrections ≈ {0} A	Iz' with corrections ≈ {0} A
 Сохранить	Opslaan	Enregistrer	Save
-Настройки ИИ (Claude)	AI-instellingen (Claude)	Paramètres IA (Claude)	AI settings (Claude)
-Проверка по AREI, автоисправление и офлайн-сборка схемы работают без интернета. 	AREI-keuring, automatisch herstellen en offline opbouw van het schema werken zonder internet. 	Le contrôle RGIE, la correction automatique et la construction hors ligne du schéma fonctionnent sans internet. 	The AREI check, automatic fixing and offline schema building work without internet. 
-Ключ Anthropic API нужен только для функций «Собрать с Claude» и «Анализ схемы». 	De Anthropic API-sleutel is alleen nodig voor „Opbouwen met Claude” en „Schema-analyse”. 	La clé API Anthropic n'est nécessaire que pour « Construire avec Claude » et « Analyse du schéma ». 	The Anthropic API key is only needed for "Build with Claude" and "Schema analysis". 
-Ключ хранится только на этом устройстве.	De sleutel wordt alleen op dit toestel bewaard.	La clé est stockée uniquement sur cet appareil.	The key is stored only on this device.
 Свойства проекта / штамп	Projecteigenschappen / titelhoek	Propriétés du projet / cartouche	Project properties / title block
 Название	Naam	Nom	Name
 Адрес установки	Adres van de installatie	Adresse de l'installation	Installation address
@@ -481,3 +475,36 @@ Ik,max {0} кА / Icn {1}	Ik,max {0} kA / Icn {1}	Ik,max {0} kA / Icn {1}	Ik,max
 Позже	Later	Plus tard	Later
 Установлена последняя версия ({0})	De nieuwste versie is geïnstalleerd ({0})	La dernière version est installée ({0})	The latest version is installed ({0})
 Не удалось проверить обновления: {0}	Kan niet controleren op updates: {0}	Impossible de vérifier les mises à jour : {0}	Could not check for updates: {0}
+Код отправлен на {0}.	Code verstuurd naar {0}.	Code envoyé à {0}.	Code sent to {0}.
+Войдите снова.	Meld je opnieuw aan.	Reconnectez-vous.	Sign in again.
+После оплаты вернитесь в приложение и нажмите «Обновить статус».	Ga na de betaling terug naar de app en tik op «Status vernieuwen».	Après le paiement, revenez dans l'application et touchez « Actualiser le statut ».	After paying, come back to the app and tap “Refresh status”.
+Подписка отменена; PRO работает до конца оплаченного периода.	Abonnement opgezegd; PRO werkt tot het einde van de betaalde periode.	Abonnement résilié ; PRO fonctionne jusqu'à la fin de la période payée.	Subscription cancelled; PRO works until the end of the paid period.
+ИИ доступен в версии PRO.	AI is beschikbaar in de PRO-versie.	L'IA est disponible dans la version PRO.	AI is available in the PRO version.
+Войдите в PRO снова.	Meld je opnieuw aan bij PRO.	Reconnectez-vous à PRO.	Sign in to PRO again.
+ИИ — в версии PRO	AI — in de PRO-versie	IA — dans la version PRO	AI — in the PRO version
+Оформить PRO	PRO nemen	Passer à PRO	Get PRO
+Подробнее о PRO	Meer over PRO	En savoir plus sur PRO	About PRO
+в месяц	per maand	par mois	per month
+в год	per jaar	par an	per year
+PRO добавляет ИИ: сборку схемы из описания, схему щита по фото и анализ схемы. 	PRO voegt AI toe: schema uit een beschrijving, bordschema uit een foto en analyse van het schema. 	PRO ajoute l'IA : schéma à partir d'une description, schéma du tableau à partir d'une photo et analyse du schéma. 	PRO adds AI: schema from a description, board schema from a photo and schema review. 
+Ключ API не нужен — ИИ работает через сервер Simple ElektroCAD, пока подписка активна. 	Geen API-sleutel nodig — de AI werkt via de server van Simple ElektroCAD zolang het abonnement loopt. 	Pas besoin de clé API — l'IA passe par le serveur de Simple ElektroCAD tant que l'abonnement est actif. 	No API key needed — AI runs through the Simple ElektroCAD server while the subscription is active. 
+Схема, план, щит, проверка AREI и печать остаются бесплатными.	Schema, plan, bord, AREI-controle en afdrukken blijven gratis.	Schéma, plan, tableau, contrôle RGIE et impression restent gratuits.	Schema, plan, board, AREI check and printing stay free.
+PRO пока недоступна в этой версии программы.	PRO is nog niet beschikbaar in deze versie van het programma.	PRO n'est pas encore disponible dans cette version du programme.	PRO is not yet available in this version of the program.
+Войдите по e-mail: мы пришлём код из 6 цифр. Пароль не нужен.	Meld je aan met je e-mail: we sturen een code van 6 cijfers. Geen wachtwoord nodig.	Connectez-vous par e-mail : nous envoyons un code à 6 chiffres. Pas de mot de passe.	Sign in with your e-mail: we send a 6-digit code. No password needed.
+Получить код	Code ontvangen	Recevoir le code	Get code
+Введите код из письма, отправленного на {0}.	Vul de code in uit de mail naar {0}.	Saisissez le code reçu par e-mail à {0}.	Enter the code from the e-mail sent to {0}.
+Код	Code	Code	Code
+Войти	Aanmelden	Se connecter	Sign in
+Другой e-mail	Ander e-mailadres	Autre e-mail	Other e-mail
+Вход: {0}	Aangemeld: {0}	Connecté : {0}	Signed in: {0}
+PRO активна, следующее продление {0}.	PRO actief, volgende verlenging {0}.	PRO actif, prochain renouvellement le {0}.	PRO active, next renewal {0}.
+PRO активна до {0}, без продления.	PRO actief tot {0}, zonder verlenging.	PRO actif jusqu'au {0}, sans renouvellement.	PRO active until {0}, not renewing.
+Платёж не прошёл. Оформите PRO снова.	De betaling is mislukt. Neem PRO opnieuw.	Le paiement a échoué. Reprenez PRO.	The payment failed. Get PRO again.
+Оплата ещё не подтверждена. Нажмите «Обновить статус» через минуту.	Betaling nog niet bevestigd. Tik over een minuut op «Status vernieuwen».	Paiement pas encore confirmé. Touchez « Actualiser le statut » dans une minute.	Payment not confirmed yet. Tap “Refresh status” in a minute.
+PRO не активна.	PRO is niet actief.	PRO n'est pas actif.	PRO is not active.
+Обновить статус	Status vernieuwen	Actualiser le statut	Refresh status
+Отменить подписку	Abonnement opzeggen	Résilier l'abonnement	Cancel subscription
+Отменить? PRO будет работать до {0}.	Opzeggen? PRO werkt tot {0}.	Résilier ? PRO fonctionne jusqu'au {0}.	Cancel? PRO works until {0}.
+Да, отменить	Ja, opzeggen	Oui, résilier	Yes, cancel
+Выйти	Afmelden	Se déconnecter	Sign out
+Оплата через Mollie (Bancontact, iDEAL, карта). Подписку можно отменить здесь в любой момент.	Betalen via Mollie (Bancontact, iDEAL, kaart). Je kunt het abonnement hier op elk moment opzeggen.	Paiement via Mollie (Bancontact, iDEAL, carte). Vous pouvez résilier l'abonnement ici à tout moment.	Payment via Mollie (Bancontact, iDEAL, card). You can cancel the subscription here at any time.

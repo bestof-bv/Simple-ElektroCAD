@@ -24,7 +24,7 @@ import kotlinx.coroutines.withContext
 
 /** Nano app: Gemini Nano on the phone through ML Kit GenAI (Android AICore); no key, no internet for requests. */
 object Engines {
-    fun create(app: Application, apiKey: () -> String): AiEngine = NanoEngine()
+    fun create(app: Application, token: () -> String): AiEngine = NanoEngine()
 }
 
 private class NanoEngine : AiEngine {
