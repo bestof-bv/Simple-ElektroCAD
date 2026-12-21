@@ -508,3 +508,6 @@ PRO не активна.	PRO is niet actief.	PRO n'est pas actif.	PRO is not act
 Да, отменить	Ja, opzeggen	Oui, résilier	Yes, cancel
 Выйти	Afmelden	Se déconnecter	Sign out
 Оплата через Mollie (Bancontact, iDEAL, карта). Подписку можно отменить здесь в любой момент.	Betalen via Mollie (Bancontact, iDEAL, kaart). Je kunt het abonnement hier op elk moment opzeggen.	Paiement via Mollie (Bancontact, iDEAL, carte). Vous pouvez résilier l'abonnement ici à tout moment.	Payment via Mollie (Bancontact, iDEAL, card). You can cancel the subscription here at any time.
+{0} без BTW {1}	{0} excl. btw {1}	{0} HTVA {1}	{0} excl. VAT {1}
+к оплате {0} с BTW {1}%	te betalen {0} incl. {1}% btw	à payer {0} TVAC ({1} %)	you pay {0} incl. {1}% VAT
+ИИ в этом месяце: {0} токенов	AI deze maand: {0} tokens	IA ce mois-ci : {0} jetons	AI this month: {0} tokens

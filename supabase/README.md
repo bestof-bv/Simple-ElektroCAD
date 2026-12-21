@@ -19,6 +19,7 @@ Everything else in the app (schema, plan, board, AREI check, PDF/DXF) stays free
 | Path | What |
 |---|---|
 | `migrations/20261221000000_pro.sql` | tables `subscriptions`, `mollie_payments`, `ai_usage`; row-level security; usage functions |
+| `migrations/20261221120000_ai_cost.sql` | AI spend per user (`ai_usage.cost`, `add_ai_usage`, `ai_month_cost`) |
 | `functions/pro/handler.ts` | the edge function logic (no imports, plain `fetch`); `index.ts` starts it |
 | `config.toml` | `verify_jwt = false` for `pro` (it checks tokens itself; Mollie sends none) |
 | `tests/pro.test.ts` | tests against fake Supabase/Mollie/Anthropic: `node --experimental-transform-types --test supabase/tests/pro.test.ts` |
@@ -38,10 +39,14 @@ Everything else in the app (schema, plan, board, AREI check, PDF/DXF) stays free
    |---|---|
    | `MOLLIE_API_KEY` | `test_…` first, `live_…` when payments are approved |
    | `ANTHROPIC_API_KEY` | the service's Anthropic key |
-   | `PRO_PRICE` | e.g. `4.99` (incl. VAT) |
+   | `PRO_PRICE_EXCL` | price excl. BTW, default `9.99` |
+   | `PRO_VAT_RATE` | BTW in %, default `21`; Mollie charges price × (1 + rate), `12.09` by default |
    | `PRO_INTERVAL` | `1 month` (or `12 months`) |
    | `PRO_REDIRECT_URL` | page shown after payment, default the site's `pro.html` |
    | `AI_DAILY_LIMIT` | requests per user per day, default `100` |
+   | `AI_MONTHLY_LIMIT` | AI spend per user per calendar month, default `7.99` (in `PRO_CURRENCY`) |
+   | `AI_PRICES` | JSON `{"model": [input, output]}` in USD per million tokens; defaults to the Anthropic list prices |
+   | `AI_USD_RATE` | units of `PRO_CURRENCY` per USD, default `1` (a dollar counted as a euro: on the safe side) |
    | `AI_MODELS` | allowed models, first = default (optional) |
    | `PRO_GRACE_DAYS` | days of access after a late renewal, default `3` |
 
@@ -62,4 +67,6 @@ Everything else in the app (schema, plan, board, AREI check, PDF/DXF) stays free
    ends with the period (+ grace days).
 4. *Cancel* deletes the Mollie subscription; access stays until the end of the paid period.
 
-Usage is counted per user and day in `ai_usage` (requests and tokens).
+Usage is counted per user and day in `ai_usage` (requests, tokens and cost). Every answer is priced
+from its token usage; once a user's spend this month reaches `AI_MONTHLY_LIMIT`, AI answers 429
+until the 1st of next month. The limit is internal: `/status` and the app show only the tokens used this month (`aiTokens`).

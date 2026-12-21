@@ -44,9 +44,15 @@ data class ProStatus(
     /** ISO date-time until which PRO is paid. */
     val until: String? = null,
     val renews: Boolean = false,
+    /** Charged amount, BTW included. */
     val price: String = "",
+    /** Advertised amount, BTW excluded (empty from older servers). */
+    val priceExcl: String = "",
+    val vatRate: String = "",
     val currency: String = "EUR",
     val interval: String = "1 month",
+    /** AI tokens (input + output) used this calendar month. */
+    val aiTokens: Long = 0,
 )
 
 class ProException(val code: Int, message: String) : IOException(message)
@@ -85,8 +91,11 @@ class ProClient(private val config: ProConfig = ProConfig.default, private val n
             until = str("until"),
             renews = o["renews"]?.jsonPrimitive?.booleanOrNull ?: false,
             price = str("price") ?: "",
+            priceExcl = str("priceExcl") ?: "",
+            vatRate = str("vatRate") ?: "",
             currency = str("currency") ?: "EUR",
             interval = str("interval") ?: "1 month",
+            aiTokens = o["aiTokens"]?.jsonPrimitive?.longOrNull ?: 0,
         )
     }
 

@@ -1,6 +1,6 @@
 # Simple ElektroCAD — handleiding voor beginners
 
-*Versie 1.0.1 en hoger · Android en Windows 10/11 · [Русская версия](manual-ru.md)*
+*Versie 1.0.3 en hoger · Android en Windows 10/11 · [Русская версия](manual-ru.md)*
 
 Simple ElektroCAD helpt u het Belgische **eendraadschema** en het **situatieschema** van een woning of
 appartement te tekenen, controleert ze zelf op de regels van het AREI en drukt een volledige set A3-bladen
@@ -31,6 +31,7 @@ een woordenlijst.
   [7 Controle](#stap-7-de-arei-controle) · [8 Beschrijving](#stap-8-schema-uit-een-beschrijving) ·
   [9 PDF](#stap-9-pdf-afdrukken)
 - [Een eigen project van nul](#een-eigen-project-van-nul)
+- [PRO: AI met een abonnement](#pro-ai-met-een-abonnement)
 - [Naslag](#naslag)
 - [Woordenlijst](#woordenlijst)
 - [Veelgestelde vragen](#veelgestelde-vragen)
@@ -53,8 +54,8 @@ een woordenlijst.
 
 1. Open op de telefoon de pagina **Releases** van het project op GitHub.
 2. Download `SimpleElektroCAD-<versie>.apk`. Hebt u een nieuwe telefoon met Gemini Nano (Pixel 9/10,
-   Galaxy S25/S26 e.a.), dan kan ook `SimpleElektroCAD-Nano-<versie>.apk`: AI op de telefoon zelf,
-   zonder sleutel en zonder internet.
+   Galaxy S25/S26 e.a.), dan kan ook `SimpleElektroCAD-Nano-<versie>.apk`: AI op de telefoon zelf
+   (met [PRO](#pro-ai-met-een-abonnement)).
 3. Open het gedownloade bestand. Android vraagt of installeren uit deze bron mag — sta het toe.
 4. Het pictogram **Simple ElektroCAD** verschijnt bij de apps.
 
@@ -270,8 +271,8 @@ differentiëlen en kabels volgens het AREI.
   aanpassen en opnieuw toepassen.
 - **Voorbeeld** — voorbeeldtekst invullen.
 - **Met Claude** — begrijpt vrije tekst («in de keuken bij het raam twee dubbele
-  stopcontacten…»); sleutel nodig (⋮ → AI-instellingen). In de Nano-versie:
-  **Met Gemini Nano**, zonder sleutel.
+  stopcontacten…»). Dit is een functie van [PRO](#pro-ai-met-een-abonnement); een eigen
+  sleutel is niet nodig. In de Nano-versie: **Met Gemini Nano**, ook met PRO.
 
 Lager op dit tabblad: **Bordschema van foto**, **Kringberekening**, **Verdeling over de fasen**,
 **Borden en materiaal**.
@@ -318,6 +319,70 @@ een *eigen aansluiting* heeft een eigen meter.
 
 ---
 
+## PRO: AI met een abonnement
+
+Alles wat u hierboven zag — schema, plan, bord, AREI-controle, PDF en DXF — is en blijft **gratis**.
+Met **PRO** komt de AI erbij:
+
+- **Met Claude** (stap 8): een schema uit vrije tekst;
+- **Bordschema van foto**: een schema uit een foto van een bestaand bord;
+- **Analyse** van het schema door de AI.
+
+U hebt **geen eigen API-sleutel** nodig: de AI werkt via de server van Simple ElektroCAD zolang uw
+abonnement loopt.
+
+| | |
+|---|---|
+| Prijs | **€ 9,99 excl. btw per maand** (u betaalt € 12,09 incl. 21 % btw) |
+| Betalen | via Mollie: Bancontact, iDEAL, kaart; daarna elke maand automatisch |
+| Opzeggen | op elk moment in de app; PRO blijft werken tot het einde van de betaalde maand |
+
+### PRO starten, stap voor stap
+
+<table><tr>
+<td width="50%"><img src="img/nl/18_pro.png" width="250" alt="PRO: aanmelden"></td>
+<td width="50%"><img src="img/nl/19_pro_active.png" width="250" alt="PRO actief"></td>
+</tr></table>
+
+1. **⋮ → PRO**. Het venster toont wat PRO doet en de prijs.
+2. Vul uw **e-mail** in en tik op **Code ontvangen**. Een wachtwoord is niet nodig.
+3. Open de mail van Simple ElektroCAD, typ de **code van 6 cijfers** in en tik op **Aanmelden**.
+   (Geen mail? Kijk bij ongewenste mail. **Ander e-mailadres** brengt u terug.)
+4. Tik op **PRO nemen · € 9,99 excl. btw per maand**. De browser opent de betaalpagina van Mollie.
+5. Betaal. Daarna ziet u de pagina «Bedankt»; ga terug naar de app.
+6. Tik op **Status vernieuwen**. Er staat nu in het groen **PRO actief, volgende verlenging …**.
+
+Op het tabblad **AI** werken de knoppen met Claude meteen. Zonder PRO opent een tik op zo'n knop
+het PRO-venster.
+
+### AI-gebruik
+
+In **⋮ → PRO** ziet u **AI deze maand: … tokens**: hoeveel tekst de AI deze maand voor u gelezen en
+geschreven heeft (een token is ongeveer een lettergreep). De teller begint opnieuw op de 1e van de
+maand. Een schema uit een beschrijving gebruikt meestal enkele duizenden tokens.
+
+Het abonnement dekt normaal gebruik. Bij ongewoon veel gebruik kan de AI tot de 1e van de volgende
+maand weigeren; al de rest van het programma werkt gewoon verder.
+
+### Opzeggen en afmelden
+
+- **Abonnement opzeggen** → **Ja, opzeggen**. Mollie schrijft niets meer af; PRO werkt tot de
+  datum die in het venster staat. Later kunt u opnieuw **PRO nemen**.
+- **Afmelden** — meldt dit toestel af. Uw abonnement loopt door; meld u aan met hetzelfde e-mailadres
+  om het op een ander toestel (telefoon of Windows) te gebruiken.
+
+### Als iets niet lukt
+
+| Wat u ziet | Wat te doen |
+|---|---|
+| «Betaling nog niet bevestigd» | Wacht een minuut en tik op **Status vernieuwen**. |
+| «Betaling mislukt» | Tik opnieuw op **PRO nemen** en betaal opnieuw. |
+| De AI zegt dat het gebruik voor deze maand op is | Wacht tot de 1e van de maand. |
+| «Meld u opnieuw aan» | **⋮ → PRO**, vraag een nieuwe code aan. |
+| Geen internet | De AI werkt niet; al de rest wel. |
+
+---
+
 ## Naslag
 
 ### Menu ⋮
@@ -331,7 +396,7 @@ een *eigen aansluiting* heeft een eigen meter.
 | CSV | Stuklijst voor Excel. |
 | JSON | Back-up en overzetten naar een ander toestel. |
 | Keuringsprofiel | Grenzen van de controle (ΔU, stopcontacten per kring, reserve…), presets AREI en Streng. Kan het AREI enkel strenger maken. |
-| AI-instellingen | Anthropic API-sleutel voor Claude (blijft op dit toestel). |
+| PRO | Aanmelden met een code per e-mail, abonnement nemen of opzeggen, status en AI-tokens van deze maand. |
 | Язык · Taal · Langue · Language | Taal van de app: Nederlands, Français, English, Русский. |
 | Controleren op updates | Vergelijkt met de nieuwste versie op GitHub en geeft de link naar het juiste bestand (APK of Windows-installatie). Dat gebeurt ook vanzelf, één keer per dag bij het starten. |
 
@@ -406,8 +471,13 @@ schema. De knop **Uit het schema** op het plan zet toestellen die nog niet op he
 **Windows: het programma start niet.** Java 17+ is nodig: link **Java downloaden** in het Startmenu of
 [Adoptium](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21).
 
-**Is internet nodig?** Nee, behalve voor de functies met Claude. De Nano-variant met AI werkt volledig
-op de telefoon.
+**Is internet nodig?** Nee, behalve voor de functies met Claude (PRO). De Nano-variant werkt met de AI
+op de telefoon zelf, maar controleert het PRO-abonnement online.
+
+**Wat kost PRO en wat krijg ik?** € 9,99 excl. btw per maand voor de AI-functies. Zie
+[PRO](#pro-ai-met-een-abonnement). Al de rest is gratis.
+
+**Krijg ik een factuur?** Mollie stuurt na elke betaling een bevestiging naar uw e-mail.
 
 **Mag ik deze PDF voorleggen op de keuring?** Het is een goede basis, maar de installateur is
 verantwoordelijk voor het schema: controleer het vóór u het indient.

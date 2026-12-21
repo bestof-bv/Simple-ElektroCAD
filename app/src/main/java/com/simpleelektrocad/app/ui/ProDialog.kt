@@ -28,17 +28,23 @@ import com.simpleelektrocad.app.LocalPlatform
 import com.simpleelektrocad.core.i18n.tr
 import com.simpleelektrocad.core.pro.ProStatus
 
-/** "€ 4,99 per month" from the plan the server announces. */
+private fun ProStatus.money(amount: String) = (if (currency == "EUR") "€ " else "$currency ") + amount.replace('.', ',')
+
+/** "€ 9,99 excl. BTW per month" from the plan the server announces. */
 fun ProStatus.priceText(): String {
     if (price.isBlank()) return ""
-    val money = (if (currency == "EUR") "€ " else "$currency ") + price.replace('.', ',')
     val per = when (interval.trim()) {
         "1 month" -> tr("в месяц")
         "12 months", "1 year" -> tr("в год")
         else -> interval
     }
-    return "$money $per"
+    return if (priceExcl.isBlank()) "${money(price)} $per" else tr("{0} без BTW {1}", money(priceExcl), per)
 }
+
+/** "€ 12,09 incl. 21% BTW", the amount Mollie charges. */
+fun ProStatus.grossText(): String =
+    if (priceExcl.isBlank() || price.isBlank()) "" else tr("к оплате {0} с BTW {1}%", money(price), vatRate)
+
 
 /** 2027-01-21T10:00:00Z -> 21.01.2027 */
 fun isoDate(iso: String?): String = iso?.take(10)?.split('-')?.takeIf { it.size == 3 }?.let { (y, m, d) -> "$d.$m.$y" } ?: ""
@@ -65,6 +71,7 @@ fun ProDialog(vm: AppViewModel, onDismiss: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(proPitch(), style = MaterialTheme.typography.bodySmall)
                 if (st.priceText().isNotBlank()) Text(st.priceText(), style = MaterialTheme.typography.titleMedium)
+                if (st.grossText().isNotBlank()) Text(st.grossText(), style = MaterialTheme.typography.labelSmall, color = Tokens.Muted)
                 when {
                     !pro.configured -> Text(tr("PRO пока недоступна в этой версии программы."), color = MaterialTheme.colorScheme.error)
 
@@ -97,6 +104,7 @@ fun ProDialog(vm: AppViewModel, onDismiss: () -> Unit) {
                             else -> tr("PRO не активна.")
                         }
                         Text(line, color = if (st.active) Tokens.Success else MaterialTheme.colorScheme.onSurface)
+                        if (st.active) Text(tr("ИИ в этом месяце: {0} токенов", "%,d".format(st.aiTokens).replace(',', '\u00A0')), style = MaterialTheme.typography.bodySmall)
                         if (!st.active || !st.renews) Button(onClick = { vm.proCheckout(ui::openUrl) }, enabled = !pro.busy) {
                             Text(tr("Оформить PRO") + (st.priceText().takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""))
                         }

@@ -1,13 +1,14 @@
 // Simple ElektroCAD PRO: one edge function for the subscription (Mollie) and the AI proxy.
 //
-//   GET  /pro/status               who is signed in, is PRO active, price          (user token)
+//   GET  /pro/status               who is signed in, is PRO active, price, AI tokens (user token)
 //   POST /pro/checkout             starts the first Mollie payment, returns its URL (user token)
 //   POST /pro/cancel               cancels the Mollie subscription                  (user token)
 //   POST /pro/webhook              Mollie calls this with id=tr_... (no token: we ask Mollie)
 //   POST /pro/ai/v1/messages       Anthropic Messages API with the service key      (user token)
 //
 // The app talks to /pro/ai as if it were the Anthropic API: its "API key" is the user's Supabase
-// access token. No user ever sees the service key. See supabase/README.md for the set-up.
+// access token. No user ever sees the service key. AI spend is capped per user per month (an
+// internal setting: the app does not show it). See supabase/README.md for the set-up.
 
 type Env = (name: string) => string | undefined;
 type Fetch = typeof fetch;
@@ -37,7 +38,11 @@ function aiError(status: number, type: string, message: string): Response {
 }
 
 export interface Settings {
+  /** charged amount, BTW included */
   price: string;
+  /** advertised amount, BTW excluded */
+  priceExcl: string;
+  vatRate: number;
   currency: string;
   interval: string;
   description: string;
@@ -46,12 +51,28 @@ export interface Settings {
   maxTokens: number;
   models: string[];
   graceDays: number;
+  /** AI spend per user per calendar month, in the subscription currency */
+  monthlyAiLimit: number;
+  /** USD per million tokens, [input, output], by model */
+  aiPrices: Record<string, [number, number]>;
+  /** how many units of the subscription currency one USD costs */
+  usdRate: number;
 }
 
+/** Anthropic list prices, USD per million tokens. Override with AI_PRICES (same JSON shape). */
+const DEFAULT_AI_PRICES: Record<string, [number, number]> = {
+  "claude-opus-5-5": [4, 20],
+  "claude-sonnet-5-5": [2, 10],
+  "claude-haiku-5-5": [0.1, 0.5],
+};
+
 export function settings(env: Env): Settings {
-  const price = Number(env("PRO_PRICE") ?? "4.99");
+  const excl = Number(env("PRO_PRICE_EXCL") ?? "9.99");
+  const vatRate = Number(env("PRO_VAT_RATE") ?? "21");
   return {
-    price: price.toFixed(2),
+    price: (Math.round(excl * (100 + vatRate)) / 100).toFixed(2),
+    priceExcl: excl.toFixed(2),
+    vatRate,
     currency: env("PRO_CURRENCY") ?? "EUR",
     interval: env("PRO_INTERVAL") ?? "1 month",
     description: env("PRO_DESCRIPTION") ?? "Simple ElektroCAD PRO",
@@ -60,7 +81,21 @@ export function settings(env: Env): Settings {
     maxTokens: Number(env("AI_MAX_TOKENS") ?? "16000"),
     models: (env("AI_MODELS") ?? "claude-opus-5-5,claude-sonnet-5-5,claude-haiku-5-5").split(",").map((s) => s.trim()).filter(Boolean),
     graceDays: Number(env("PRO_GRACE_DAYS") ?? "3"),
+    monthlyAiLimit: Number(env("AI_MONTHLY_LIMIT") ?? "7.99"),
+    aiPrices: env("AI_PRICES") ? JSON.parse(env("AI_PRICES")!) : DEFAULT_AI_PRICES,
+    // 1 USD counted as 1 EUR: errs on the safe side while the dollar is worth less
+    usdRate: Number(env("AI_USD_RATE") ?? "1"),
   };
+}
+
+/**
+ * What one answer cost, in the subscription currency. Cache writes are billed at 1.25x input and
+ * cache reads at 0.1x; an unknown model is priced as the most expensive one.
+ */
+export function aiCost(model: string, usage: any, s: Settings): number {
+  const [pin, pout] = s.aiPrices[model] ?? Object.values(s.aiPrices).reduce((a, b) => (b[1] > a[1] ? b : a));
+  const input = (usage?.input_tokens ?? 0) + 1.25 * (usage?.cache_creation_input_tokens ?? 0) + 0.1 * (usage?.cache_read_input_tokens ?? 0);
+  return ((input * pin + (usage?.output_tokens ?? 0) * pout) / 1e6) * s.usdRate;
 }
 
 /** Adds a Mollie interval ("1 month", "12 months", "14 days", "1 year") to a date. */
@@ -175,7 +210,7 @@ async function status(req: Request, d: Deps): Promise<Response> {
   const s = settings(d.env);
   const db = new Supa(d);
   const user = await db.user(bearer(req));
-  const plan = { price: s.price, currency: s.currency, interval: s.interval };
+  const plan = { price: s.price, priceExcl: s.priceExcl, vatRate: s.vatRate, currency: s.currency, interval: s.interval };
   if (!user) return json({ signedIn: false, active: false, ...plan });
   let sub = await db.subscription(user.id);
   if (sub?.status === "pending") {
@@ -190,8 +225,17 @@ async function status(req: Request, d: Deps): Promise<Response> {
     status: sub?.status ?? "none",
     until: sub?.current_period_end ?? null,
     renews: sub?.status === "active",
+    aiTokens: await monthTokens(db, user.id, d.now()),
     ...plan,
   });
+}
+
+/** AI tokens (input + output) the user used this calendar month (UTC). */
+async function monthTokens(db: Supa, userId: string, now: Date): Promise<number> {
+  const first = `${now.toISOString().slice(0, 7)}-01`;
+  const rows = await db.select<{ input_tokens: number; output_tokens: number }>(
+    "ai_usage", `user_id=eq.${userId}&day=gte.${first}&select=input_tokens,output_tokens`);
+  return rows.reduce((a, r) => a + Number(r.input_tokens) + Number(r.output_tokens), 0);
 }
 
 async function checkout(req: Request, d: Deps): Promise<Response> {
@@ -324,6 +368,10 @@ async function ai(req: Request, d: Deps, path: string): Promise<Response> {
   if (!user) return aiError(401, "authentication_error", "Sign in to Simple ElektroCAD PRO again.");
   const sub = await db.subscription(user.id);
   if (!isActive(sub, d.now(), s.graceDays)) return aiError(403, "permission_error", "AI is part of Simple ElektroCAD PRO. Your subscription is not active.");
+  const spent = Number((await db.rpc<number>("ai_month_cost", { p_user: user.id })) ?? 0);
+  if (spent >= s.monthlyAiLimit) {
+    return aiError(429, "rate_limit_error", "AI usage for this month is used up. AI is available again from the 1st of next month.");
+  }
   const count = await db.rpc<number>("bump_ai_usage", { p_user: user.id });
   if (count > s.dailyLimit) return aiError(429, "rate_limit_error", `Daily AI limit reached (${s.dailyLimit} requests). Try again tomorrow.`);
 
@@ -344,8 +392,12 @@ async function ai(req: Request, d: Deps, path: string): Promise<Response> {
   const text = await r.text();
   if (r.ok) {
     try {
-      const u = JSON.parse(text).usage ?? {};
-      await db.rpc("add_ai_tokens", { p_user: user.id, p_in: u.input_tokens ?? 0, p_out: u.output_tokens ?? 0 });
+      const m = JSON.parse(text);
+      const u = m.usage ?? {};
+      await db.rpc("add_ai_usage", {
+        p_user: user.id, p_in: u.input_tokens ?? 0, p_out: u.output_tokens ?? 0,
+        p_cost: aiCost(m.model ?? body.model, u, s),
+      });
     } catch { /* accounting must not break the answer */ }
   }
   return new Response(text, { status: r.status, headers: { ...cors, "Content-Type": "application/json" } });

@@ -24,7 +24,7 @@ class ProClientTest {
                 "/auth/v1/verify" -> if (body.contains("\"123456\"")) 200 to """{"access_token":"A1","refresh_token":"R1","expires_in":3600,"user":{"email":"anna@example.com"}}"""
                     else 403 to """{"code":403,"msg":"Token has expired or is invalid"}"""
                 "/auth/v1/token" -> 200 to """{"access_token":"A2","refresh_token":"R2","expires_in":3600}"""
-                "/functions/v1/pro/status" -> 200 to (if (auth == "Bearer A1") """{"signedIn":true,"email":"anna@example.com","active":true,"status":"active","until":"2027-01-21T10:00:00Z","renews":true,"price":"4.99","currency":"EUR","interval":"1 month"}"""
+                "/functions/v1/pro/status" -> 200 to (if (auth == "Bearer A1") """{"signedIn":true,"email":"anna@example.com","active":true,"status":"active","until":"2027-01-21T10:00:00Z","renews":true,"price":"12.09","priceExcl":"9.99","vatRate":21,"currency":"EUR","interval":"1 month","aiTokens":123456}"""
                     else """{"signedIn":false,"active":false,"price":"4.99","currency":"EUR","interval":"1 month"}""")
                 "/functions/v1/pro/checkout" -> 200 to """{"url":"https://pay.mollie.com/tr_1"}"""
                 else -> 404 to """{"error":"not found"}"""
@@ -52,7 +52,8 @@ class ProClientTest {
 
         assertFalse(client.status(null).signedIn)
         val st = client.status(s)
-        assertTrue(st.active); assertEquals("2027-01-21T10:00:00Z", st.until); assertEquals("4.99", st.price)
+        assertTrue(st.active); assertEquals("2027-01-21T10:00:00Z", st.until); assertEquals("12.09", st.price)
+        assertEquals("9.99", st.priceExcl); assertEquals("21", st.vatRate); assertEquals(123456L, st.aiTokens)
         assertEquals("https://pay.mollie.com/tr_1", client.checkout(s))
         assertTrue(seen.last().contains("Bearer A1"))
 

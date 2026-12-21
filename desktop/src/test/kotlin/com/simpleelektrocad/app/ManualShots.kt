@@ -55,13 +55,20 @@ class ManualShots {
     private fun save(node: SemanticsNodeInteraction, name: String) {
         val bmp = node.captureToImage().asSkiaBitmap()
         val png = Image.makeFromBitmap(bmp).encodeToData(EncodedImageFormat.PNG)!!.bytes
-        File(File("../$out").apply { mkdirs() }, "$name.png").writeBytes(png)
+        val dir = File(out).let { if (it.isAbsolute) it else File("../$out") } // tests run in desktop/
+        File(dir.apply { mkdirs() }, "$name.png").writeBytes(png)
     }
 
     /** Phone-sized window (412 × 892 dp at density 2) with the whole app. */
-    private fun shots(example: Int?, density: Float = 2f, w: Int = 824, h: Int = 1784, block: androidx.compose.ui.test.ComposeUiTest.(AppViewModel, (String) -> Unit) -> Unit) {
+    private fun shots(
+        example: Int?, density: Float = 2f, w: Int = 824, h: Int = 1784,
+        pro: com.simpleelektrocad.core.pro.ProConfig = com.simpleelektrocad.core.pro.ProConfig("", ""),
+        prefs: Map<String, String> = emptyMap(),
+        block: androidx.compose.ui.test.ComposeUiTest.(AppViewModel, (String) -> Unit) -> Unit,
+    ) {
         if (out.isBlank()) return
-        val vm = AppViewModel(kotlin.io.path.createTempDirectory("shots").toFile(), MemorySettings().apply { putString("lang", lang) }) { ClaudeEngine(it) }
+        val settings = MemorySettings().apply { putString("lang", lang); prefs.forEach { (k, v) -> putString(k, v) } }
+        val vm = AppViewModel(kotlin.io.path.createTempDirectory("shots").toFile(), settings, pro) { ClaudeEngine(it) }
         if (example != null) vm.loadExample(example) else vm.newProject()
         runDesktopComposeUiTest(w, h) {
             setContent {
@@ -124,6 +131,42 @@ class ManualShots {
         onNode(hasScrollToNodeAction()).performScrollToNode(hasText(tr("Проверка по AREI"))); shot("11_ai_errors")
         onNodeWithText(tr("Схема")).performClick(); shot("12_schema_errors")
     }
+
+    /** A stand-in PRO server that answers /status with [status] (JSON), so the shots need no network. */
+    private fun proServer(status: String): Pair<com.sun.net.httpserver.HttpServer, com.simpleelektrocad.core.pro.ProConfig> {
+        val server = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { ex ->
+            val body = status.toByteArray()
+            ex.responseHeaders.add("Content-Type", "application/json")
+            ex.sendResponseHeaders(200, body.size.toLong()); ex.responseBody.use { it.write(body) }
+        }
+        server.start()
+        return server to com.simpleelektrocad.core.pro.ProConfig("http://127.0.0.1:${server.address.port}", "anon")
+    }
+
+    private val plan = "\"price\":\"12.09\",\"priceExcl\":\"9.99\",\"vatRate\":21,\"currency\":\"EUR\",\"interval\":\"1 month\""
+
+    private fun proShot(name: String, status: String, prefs: Map<String, String>) {
+        val (server, config) = proServer(status)
+        try {
+            shots(null, pro = config, prefs = prefs) { _, _ ->
+                onNodeWithContentDescription(tr("Меню")).performClick(); waitForIdle()
+                onNodeWithText("PRO").performClick(); waitForIdle()
+                Thread.sleep(500); waitForIdle()
+                dialog(name)
+            }
+        } finally { server.stop(0) }
+    }
+
+    @Test
+    fun proSignIn() = proShot("18_pro", "{\"signedIn\":false,\"active\":false,$plan}", emptyMap())
+
+    @Test
+    fun proActive() = proShot(
+        "19_pro_active",
+        "{\"signedIn\":true,\"email\":\"anna@example.com\",\"active\":true,\"status\":\"active\",\"until\":\"2027-01-21T10:00:00Z\",\"renews\":true,\"aiTokens\":48250,$plan}",
+        mapOf("pro_access" to "a", "pro_refresh" to "r", "pro_expires" to (System.currentTimeMillis() + 3_600_000).toString(), "pro_email" to "anna@example.com"),
+    )
 
     @Test
     fun language() = shots(3) { _, _ ->

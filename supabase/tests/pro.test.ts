@@ -2,11 +2,11 @@
 // Run: node --experimental-transform-types --test supabase/tests/pro.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addInterval, handle, type Deps } from "../functions/pro/handler.ts";
+import { addInterval, aiCost, handle, settings, type Deps } from "../functions/pro/handler.ts";
 
 const BASE = "https://ref.supabase.co/functions/v1/pro";
 
-function world() {
+function world(extraEnv: Record<string, string> = {}) {
   const users: Record<string, { id: string; email: string }> = { "tok-anna": { id: "u-anna", email: "anna@example.com" } };
   const tables: Record<string, any[]> = { subscriptions: [], mollie_payments: [], ai_usage: [] };
   const mollie = { customers: [] as any[], payments: {} as Record<string, any>, subscriptions: [] as any[], deleted: [] as string[], patched: [] as any[] };
@@ -30,18 +30,20 @@ function world() {
       if (m[1]) {
         if (m[2] === "bump_ai_usage") {
           let row = tables.ai_usage.find((r) => r.user_id === body.p_user);
-          if (!row) tables.ai_usage.push(row = { user_id: body.p_user, requests: 0, input_tokens: 0, output_tokens: 0 });
+          if (!row) tables.ai_usage.push(row = { user_id: body.p_user, day: clock.toISOString().slice(0, 10), requests: 0, input_tokens: 0, output_tokens: 0, cost: 0 });
           row.requests++;
           return ok(row.requests);
         }
+        if (m[2] === "ai_month_cost") return ok(tables.ai_usage.filter((r) => r.user_id === body.p_user).reduce((a, r) => a + r.cost, 0));
+        assert.equal(m[2], "add_ai_usage");
         const row = tables.ai_usage.find((r) => r.user_id === body.p_user)!;
-        row.input_tokens += body.p_in; row.output_tokens += body.p_out;
+        row.input_tokens += body.p_in; row.output_tokens += body.p_out; row.cost += body.p_cost;
         return ok(undefined, 204);
       }
       const t = tables[m[2]];
       if (method === "GET") {
         const filters = [...url.searchParams].filter(([k]) => !["select", "order", "limit"].includes(k));
-        return ok(t.filter((r) => filters.every(([k, v]) => String(r[k]) === v.replace(/^eq\./, ""))));
+        return ok(t.filter((r) => filters.every(([k, v]) => v.startsWith("gte.") ? String(r[k]) >= v.slice(4) : String(r[k]) === v.replace(/^eq\./, ""))));
       }
       const k = keyOf[m[2]];
       const i = t.findIndex((r) => r[k] === body[k]);
@@ -74,14 +76,14 @@ function world() {
     if (url.host === "api.anthropic.com") {
       assert.equal(h.get("x-api-key"), "sk-service");
       anthropic.push(body);
-      return ok({ id: "msg_1", type: "message", content: [{ type: "text", text: "ok" }], usage: { input_tokens: 10, output_tokens: 5 } });
+      return ok({ id: "msg_1", type: "message", model: body.model, content: [{ type: "text", text: "ok" }], usage: { input_tokens: 10, output_tokens: 5 } });
     }
     throw new Error(`unexpected ${method} ${url}`);
   };
 
   const env: Record<string, string> = {
     SUPABASE_URL: "https://ref.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "service", MOLLIE_API_KEY: "live_mollie",
-    ANTHROPIC_API_KEY: "sk-service", PRO_PRICE: "4.99", AI_DAILY_LIMIT: "2",
+    ANTHROPIC_API_KEY: "sk-service", AI_DAILY_LIMIT: "2", ...extraEnv,
   };
   const deps: Deps = { env: (n) => env[n], fetch: fake, now: () => clock };
   // the edge runtime hands the function an internal URL, not the public one
@@ -107,7 +109,9 @@ test("intervals", () => {
 
 test("status without and with sign-in", async () => {
   const w = world();
-  assert.deepEqual(await (await w.call("/status")).json(), { signedIn: false, active: false, price: "4.99", currency: "EUR", interval: "1 month" });
+  assert.deepEqual(await (await w.call("/status")).json(), {
+    signedIn: false, active: false, price: "12.09", priceExcl: "9.99", vatRate: 21, currency: "EUR", interval: "1 month",
+  });
   const s = await (await w.call("/status", { headers: auth })).json();
   assert.equal(s.signedIn, true); assert.equal(s.email, "anna@example.com"); assert.equal(s.active, false);
 });
@@ -129,7 +133,7 @@ test("checkout, first payment, subscription, AI, renewal, cancel", async () => {
   assert.equal(first.sequenceType, "first");
   assert.equal(first.customerId, "cst_1");
   assert.equal(first.webhookUrl, `${BASE}/webhook`);
-  assert.deepEqual(first.amount, { currency: "EUR", value: "4.99" });
+  assert.deepEqual(first.amount, { currency: "EUR", value: "12.09" }); // 9.99 + 21% BTW
 
   // webhook while still open changes nothing
   await w.call("/webhook", { method: "POST", body: "id=tr_1" });
@@ -156,12 +160,13 @@ test("checkout, first payment, subscription, AI, renewal, cancel", async () => {
   assert.equal(w.anthropic[0].model, "claude-opus-5-5");
   assert.equal(w.anthropic[0].max_tokens, 16000);
   assert.equal(w.tables.ai_usage[0].input_tokens, 10);
+  assert.equal(w.tables.ai_usage[0].cost, (10 * 4 + 5 * 20) / 1e6);
   await aiCall(w);
   assert.equal((await aiCall(w)).status, 429, "daily limit of 2");
 
   // Mollie charges the next month: a recurring payment of the subscription
   w.setClock("2027-01-21T06:00:00Z");
-  w.mollie.payments.tr_9 = { id: "tr_9", customerId: "cst_1", subscriptionId: "sub_1", sequenceType: "recurring", amount: { value: "4.99" } };
+  w.mollie.payments.tr_9 = { id: "tr_9", customerId: "cst_1", subscriptionId: "sub_1", sequenceType: "recurring", amount: { value: "12.09" } };
   await w.pay("tr_9");
   assert.equal(w.tables.subscriptions[0].current_period_end, "2027-02-21T10:00:00.000Z");
 
@@ -181,7 +186,7 @@ test("a failed recurring payment marks past_due; access ends with the period", a
   const w = world();
   await w.call("/checkout", { method: "POST", headers: auth });
   await w.pay("tr_1");
-  w.mollie.payments.tr_5 = { id: "tr_5", customerId: "cst_1", subscriptionId: "sub_1", sequenceType: "recurring", status: "failed", amount: { value: "4.99" } };
+  w.mollie.payments.tr_5 = { id: "tr_5", customerId: "cst_1", subscriptionId: "sub_1", sequenceType: "recurring", status: "failed", amount: { value: "12.09" } };
   await w.call("/webhook", { method: "POST", body: "id=tr_5" });
   assert.equal(w.tables.subscriptions[0].status, "past_due");
   assert.equal(w.tables.subscriptions[0].current_period_end, "2027-01-21T10:00:00.000Z");
@@ -205,4 +210,33 @@ test("Refresh status settles a paid payment when Mollie's webhook never came", a
   await w.call("/webhook", { method: "POST", body: "id=tr_1" });
   assert.equal(w.mollie.subscriptions.length, 1);
   assert.deepEqual(w.mollie.patched, [["sub_1", { webhookUrl: `${BASE}/webhook` }]]);
+});
+
+test("AI cost per model, cache tokens included", () => {
+  const s = settings(() => undefined);
+  assert.equal(aiCost("claude-opus-5-5", { input_tokens: 1e6, output_tokens: 1e6 }, s), 24);
+  assert.equal(aiCost("claude-haiku-5-5", { input_tokens: 1e6, output_tokens: 0 }, s), 0.1);
+  assert.equal(aiCost("claude-sonnet-5-5", { cache_creation_input_tokens: 1e6, cache_read_input_tokens: 1e6 }, s), 2 * 1.35);
+  assert.equal(aiCost("unknown-model", { output_tokens: 1e6 }, s), 20, "priced as the dearest model");
+  const eur = settings((n) => (n === "AI_USD_RATE" ? "0.9" : undefined));
+  assert.ok(Math.abs(aiCost("claude-opus-5-5", { output_tokens: 1e6 }, eur) - 18) < 1e-9);
+});
+
+test("monthly AI limit stops AI and stays internal", async () => {
+  const w = world({ AI_MONTHLY_LIMIT: "0.0002", AI_DAILY_LIMIT: "100" });
+  await w.call("/checkout", { method: "POST", headers: auth });
+  await w.pay("tr_1");
+  assert.equal((await aiCall(w)).status, 200); // 0.00014 spent
+  assert.equal((await aiCall(w)).status, 200); // 0.00028: over the limit after this answer
+  const r = await aiCall(w);
+  assert.equal(r.status, 429);
+  const msg = (await r.json()).error.message;
+  assert.match(msg, /used up/);
+  assert.doesNotMatch(msg, /\d\.\d\d/, "the limit itself stays internal");
+  assert.equal(w.anthropic.length, 2);
+  const st = await (await w.call("/status", { headers: auth })).json();
+  assert.equal(st.aiUsed, undefined); assert.equal(st.aiLimit, undefined);
+  assert.equal(st.aiTokens, 30, "the user sees only tokens: 2 x (10 in + 5 out)");
+  w.setClock("2027-01-01T00:00:00Z");
+  assert.equal((await (await w.call("/status", { headers: auth })).json()).aiTokens, 0, "a new month starts at zero");
 });
