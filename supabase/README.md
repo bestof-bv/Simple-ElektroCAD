@@ -19,7 +19,7 @@ Everything else in the app (schema, plan, board, AREI check, PDF/DXF) stays free
 | Path | What |
 |---|---|
 | `migrations/20261221000000_pro.sql` | tables `subscriptions`, `mollie_payments`, `ai_usage`; row-level security; usage functions |
-| `functions/pro/index.ts` | the edge function (no imports, plain `fetch`) |
+| `functions/pro/handler.ts` | the edge function logic (no imports, plain `fetch`); `index.ts` starts it |
 | `config.toml` | `verify_jwt = false` for `pro` (it checks tokens itself; Mollie sends none) |
 | `tests/pro.test.ts` | tests against fake Supabase/Mollie/Anthropic: `node --experimental-transform-types --test supabase/tests/pro.test.ts` |
 | `../core/src/main/resources/pro.properties` | project URL and anon (publishable) key used by the app |

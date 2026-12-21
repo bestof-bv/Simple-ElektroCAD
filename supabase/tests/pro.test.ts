@@ -2,7 +2,7 @@
 // Run: node --experimental-transform-types --test supabase/tests/pro.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addInterval, handle, type Deps } from "../functions/pro/index.ts";
+import { addInterval, handle, type Deps } from "../functions/pro/handler.ts";
 
 const BASE = "https://ref.supabase.co/functions/v1/pro";
 
