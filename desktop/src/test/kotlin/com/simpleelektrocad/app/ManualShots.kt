@@ -19,6 +19,13 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -43,7 +50,7 @@ class ManualShots {
     private val lang = System.getProperty("manualLang").orEmpty().ifBlank { "ru" }
 
     private val ui = object : PlatformUi {
-        override val version = "1.0.1"
+        override val version = "1.0.6"
         override val installKind = com.simpleelektrocad.core.update.Updates.Kind.SETUP_EXE
         override fun openUrl(url: String) {}
         override fun toast(text: String, long: Boolean) {}
@@ -58,6 +65,34 @@ class ManualShots {
         val png = Image.makeFromBitmap(bmp).encodeToData(EncodedImageFormat.PNG)!!.bytes
         val dir = File(out).let { if (it.isAbsolute) it else File("../$out") } // tests run in desktop/
         File(dir.apply { mkdirs() }, "$name.png").writeBytes(png)
+        // where the numbered markers of the manual go: image, number, x, y, w, h as parts of the image
+        val file = File(dir, "marks.tsv")
+        val others = if (file.exists()) file.readLines().filter { it.isNotBlank() && !it.startsWith("$name\t") } else emptyList()
+        file.writeText((others + marks.map { (n, r) -> (listOf(name, n) + r.map { "%.4f".format(java.util.Locale.ROOT, it) }).joinToString("\t") }).sorted().joinToString("\n", postfix = "\n"))
+        marks.clear()
+    }
+
+    private val marks = mutableListOf<Pair<Int, List<Float>>>()
+    private var width = 1f
+    private var height = 1f
+
+    /** Marker [n] of the manual on [node] in the next picture; the numbers are those of the steps in the text. */
+    private fun mark(n: Int, node: SemanticsNodeInteraction) {
+        val b = node.fetchSemanticsNode().boundsInWindow
+        marks += n to listOf(b.left / width, b.top / height, b.width / width, b.height / height)
+    }
+
+    /** Marker on something drawn on the sheet (it has no node), as parts of the picture. */
+    private fun markAt(n: Int, x: Float, y: Float) { marks += n to listOf(x, y, 0f, 0f) }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.tab(ru: String) = onAllNodes(hasText(tr(ru)) and isSelectable()).onLast()
+
+    /** Zooms the sheet in by the mouse wheel around ([x], [y]), parts of the window. */
+    private fun androidx.compose.ui.test.ComposeUiTest.zoom(times: Int, x: Float, y: Float) {
+        onAllNodes(isRoot()).onFirst().performMouseInput {
+            moveTo(Offset(x * width, y * height)); repeat(times) { scroll(-1f) }
+        }
+        waitForIdle()
     }
 
     /** Phone-sized window (412 × 892 dp at density 2) with the whole app. */
@@ -68,6 +103,7 @@ class ManualShots {
         block: androidx.compose.ui.test.ComposeUiTest.(AppViewModel, (String) -> Unit) -> Unit,
     ) {
         if (out.isBlank()) return
+        width = w.toFloat(); height = h.toFloat(); marks.clear()
         val settings = MemorySettings().apply { putString("lang", lang); prefs.forEach { (k, v) -> putString(k, v) } }
         val vm = AppViewModel(kotlin.io.path.createTempDirectory("shots").toFile(), settings, pro) { ClaudeEngine(it) }
         if (example != null) vm.loadExample(example) else vm.newProject()
@@ -92,45 +128,88 @@ class ManualShots {
 
     @Test
     fun startAndMenu() = shots(null) { _, shot ->
+        zoom(6, .15f, .48f)
+        mark(1, onNodeWithContentDescription(tr("Меню"))); markAt(2, .5f, .3f); mark(3, tab("Щит"))
         shot("01_start")
-        onNodeWithContentDescription(tr("Меню")).performClick()
+        mark(1, onNodeWithContentDescription(tr("Меню")))
+        onNodeWithContentDescription(tr("Меню")).performClick(); waitForIdle()
+        mark(2, onNodeWithText(tr("Примеры схем")))
         dialog("02_menu")
     }
 
     @Test
     fun projectProperties() = shots(0) { _, _ ->
         onNodeWithContentDescription(tr("Меню")).performClick(); waitForIdle()
-        onNodeWithText(tr("Свойства проекта")).performClick()
+        onNodeWithText(tr("Свойства проекта")).performClick(); waitForIdle()
+        mark(2, onNodeWithText(tr("Название")))
         dialog("03_project")
-        onNodeWithText("BTW-nummer").performScrollTo()
+        onNodeWithText(tr("Значение Ik max даёт сетевая компания (Fluvius, Sibelga, ORES, RESA).")).performScrollTo(); waitForIdle()
+        mark(3, onNodeWithText(tr("Сеть и заземление"))); mark(4, onNodeWithText(tr("Сохранить")))
         dialog("03b_project_installer")
     }
 
     @Test
-    fun examples() = shots(null) { _, shot ->
+    fun examples() = shots(null) { _, _ ->
         onNodeWithContentDescription(tr("Меню")).performClick(); waitForIdle()
-        onNodeWithText(tr("Примеры схем")).performClick()
+        onNodeWithText(tr("Примеры схем")).performClick(); waitForIdle()
+        mark(3, onNodeWithText(com.simpleelektrocad.core.model.Examples.all[3].title, substring = true))
         dialog("04_examples")
     }
 
     @Test
     fun houseWithPlan() = shots(3) { vm, shot ->
-        shot("05_schema")
+        zoom(7, .12f, .48f)
+        mark(1, tab("Схема")); shot("05_schema")
         val breaker = vm.project.value.root.walk().first { it.type == BlockType.AUTOMAAT && it.children.isNotEmpty() }
-        vm.select(breaker.id)
+        vm.select(breaker.id); waitForIdle()
+        mark(2, onNode(hasText("-F1", substring = true))); mark(3, onNodeWithText("20 A")); mark(4, onNode(hasText("ΔU", substring = true)))
         shot("06_schema_edit")
-        vm.select(null)
-        onNodeWithText(tr("Блоки")).performClick(); shot("07_blocks")
-        onNodeWithText(tr("План")).performClick(); shot("08_plan")
-        onNodeWithText(tr("Щит")).performClick(); shot("09_board")
-        onAllNodesWithText(tr("ИИ")).onFirst().performClick(); shot("10_ai")
+        vm.select(null); waitForIdle()
+        tab("План").performClick(); waitForIdle(); zoom(4, .15f, .47f); shot("08_plan")
+        tab("Щит").performClick(); waitForIdle(); zoom(4, .15f, .47f)
+        mark(1, onNode(hasText("Gamma", substring = true)))
+        shot("09_board")
+    }
+
+    /** A circuit's + in the list, the groups, and the sockets. */
+    @Test
+    fun picker() = shots(3) { vm, shot ->
+        tab("Блоки").performClick(); waitForIdle()
+        val plus = onAllNodesWithContentDescription(tr("Добавить"))[2] // supply, main RCD, circuit A
+        mark(1, plus); shot("07_blocks")
+        plus.performClick(); waitForIdle()
+        val sockets = onNode(hasText(tr("Розетки"), substring = true) and hasClickAction())
+        mark(2, sockets); shot("21_picker_groups")
+        sockets.performClick(); waitForIdle(); shot("22_picker_sockets")
+    }
+
+    @Test
+    fun description() = shots(null) { _, shot ->
+        tab("ИИ").performClick(); waitForIdle()
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText(tr("Применить (офлайн)"))); waitForIdle()
+        onAllNodes(hasSetTextAction()).onFirst().performTextInput(
+            when (lang) {
+                "nl" -> "Keuken: 6 stopcontacten, kookplaat, oven, vaatwasser; Badkamer: 2 lichtpunten, 1 stopcontact"
+                "fr" -> "Cuisine: 6 prises, plaque de cuisson, four, lave-vaisselle; Salle de bain: 2 points lumineux, 1 prise"
+                "en" -> "Kitchen: 6 sockets, hob, oven, dishwasher; Bathroom: 2 lights, 1 socket"
+                else -> "Кухня: 6 розеток, варочная панель, духовка, посудомойка; Ванная: 2 светильника, 1 розетка"
+            },
+        )
+        waitForIdle()
+        mark(1, tab("ИИ")); mark(2, onAllNodes(hasSetTextAction()).onFirst()); mark(3, onNodeWithText(tr("Применить (офлайн)")))
+        shot("10_ai")
     }
 
     @Test
     fun withErrors() = shots(2) { _, shot ->
-        onAllNodesWithText(tr("ИИ")).onFirst().performClick(); waitForIdle()
-        onNode(hasScrollToNodeAction()).performScrollToNode(hasText(tr("Проверка по AREI"))); shot("11_ai_errors")
-        onNodeWithText(tr("Схема")).performClick(); shot("12_schema_errors")
+        tab("ИИ").performClick(); waitForIdle()
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText(tr("Проверка по AREI"))); waitForIdle()
+        onNode(hasScrollToNodeAction()).performMouseInput { moveTo(Offset(width * .5f, height * .4f)); repeat(6) { scroll(1f) } }; waitForIdle()
+        mark(2, onNodeWithText(tr("Проверка по AREI")))
+        mark(3, onNode(hasText(tr("Ошибок: {0} · Предупреждений: {1}", 8, 1))))
+        mark(4, onNodeWithText(tr("  Исправить всё автоматически")))
+        shot("11_ai_errors")
+        tab("Схема").performClick(); waitForIdle(); zoom(7, .22f, .48f); shot("12_schema_errors")
     }
 
     /** A stand-in PRO server that answers /status with [status] (JSON), so the shots need no network. */
@@ -154,6 +233,7 @@ class ManualShots {
                 onNodeWithContentDescription(tr("Меню")).performClick(); waitForIdle()
                 onNodeWithText("PRO").performClick(); waitForIdle()
                 Thread.sleep(500); waitForIdle()
+                if (name == "18_pro") mark(2, onNodeWithText(tr("Получить код"))) else mark(6, onNodeWithText(tr("Обновить статус")))
                 dialog(name)
             }
         } finally { server.stop(0) }
@@ -169,45 +249,29 @@ class ManualShots {
         mapOf("pro_access" to "a", "pro_refresh" to "r", "pro_expires" to (System.currentTimeMillis() + 3_600_000).toString(), "pro_email" to "anna@example.com"),
     )
 
+    /** The ready-made groups in the menu of a board. */
     @Test
-    fun language() = shots(3) { _, _ ->
-        onNodeWithContentDescription(tr("Меню")).performClick(); waitForIdle()
-        onNodeWithText("Язык · Taal · Langue · Language").performClick()
-        dialog("17_language")
-    }
-
-    /** The grouped picker: the groups, then the sockets; and a locked plan. */
-    @Test
-    fun pickerAndLock() = shots(3) { vm, shot ->
-        onNodeWithText(tr("План")).performClick(); waitForIdle()
-        vm.setLocked(vm.project.value.plan.levels.single().id, null, true)
-        onNodeWithText(tr("Закрепить всё")).performScrollTo(); shot("20_plan_locked")
-        onNodeWithText(tr("Поставить")).performScrollTo().performClick(); waitForIdle()
-        onNode(hasText(tr("Розетка"), substring = true) and androidx.compose.ui.test.hasClickAction()).performClick(); waitForIdle()
-        shot("21_picker_groups")
-        // the hint under the plan names the list too: take the entry that can be tapped
-        onNode(hasText(tr("Розетки"), substring = true) and androidx.compose.ui.test.hasClickAction()).performClick(); waitForIdle()
-        shot("22_picker_sockets")
-    }
-
-    /** Solar panels, battery and charging point; the ready-made groups in the menu of a board. */
-    @Test
-    fun solar() = shots(4) { vm, shot ->
-        onNodeWithText(tr("Блоки")).performClick(); waitForIdle()
-        val root = vm.project.value.root
-        onAllNodesWithText(tr("Блоки")).onFirst().assertExists()
-        shot("23_solar_blocks")
-        onAllNodesWithContentDescription(tr("Добавить")).onFirst().performClick(); waitForIdle()
+    fun kits() = shots(4) { _, shot ->
+        tab("Блоки").performClick(); waitForIdle()
+        val plus = onAllNodesWithContentDescription(tr("Добавить")).onFirst()
+        mark(1, plus)
+        plus.performClick(); waitForIdle()
         onNodeWithText(tr("Готовые узлы со своим УЗО"), substring = true).performClick(); waitForIdle()
+        mark(2, onNodeWithText(tr("Готовые узлы со своим УЗО"), substring = true))
+        mark(3, onNodeWithText(tr("Зарядная станция: УЗО 30 mA тип B + автомат")))
         shot("24_kits")
-        check(root.children.size == 3)
     }
 
     @Test
-    fun desktopWindow() = shots(3, density = 1f, w = 1280, h = 860) { vm, shot ->
+    fun desktopWindow() = shots(3, density = 1f, w = 1280, h = 860) { _, shot ->
         shot("13_windows")
-        onNodeWithText(tr("План")).performClick(); shot("14_windows_plan")
-        onNodeWithText(tr("Щит")).performClick(); shot("15_windows_board")
-        onNodeWithText(tr("Блоки")).performClick(); shot("16_windows_blocks")
+        tab("План").performClick(); waitForIdle()
+        listOf("Gelijkvloers", tr("Закрепить всё"), tr("Комната"), tr("Выбор"), tr("Поставить"), tr("Мебель"), tr("Ввод и заземление"))
+            .forEachIndexed { i, t -> mark(i + 1, onNode(hasText(t) and hasClickAction())) }
+        shot("14_windows_plan")
+        tab("Щит").performClick(); waitForIdle()
+        mark(1, onNode(hasText("Gamma", substring = true))); markAt(2, .3f, .3f); mark(3, onNodeWithText(tr("Авто")))
+        shot("15_windows_board")
+        tab("Блоки").performClick(); shot("16_windows_blocks")
     }
 }

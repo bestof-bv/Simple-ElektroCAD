@@ -19,8 +19,6 @@ U begint met de installatie. Daarna probeert u alles uit op een voorbeeld: 9 kor
 > **⋮ → Язык · Taal · Langue · Language**. De tekeningen zelf zijn altijd in het Nederlands, zoals de
 > keuring ze vraagt.
 
-<img src="img/nl/17_language.png" width="250" alt="Taal kiezen">
-
 ## Inhoud
 
 - [Wat u nodig hebt](#wat-u-nodig-hebt)
@@ -55,10 +53,10 @@ U begint met de installatie. Daarna probeert u alles uit op een voorbeeld: 9 kor
 
 ### Android
 
-1. Open op uw telefoon de pagina **Releases** van het project op GitHub.
-2. Tik op `SimpleElektroCAD-<versie>.apk` om het te downloaden.
+1. Open op uw telefoon de website [bestof-bv.github.io/Simple-ElektroCAD](https://bestof-bv.github.io/Simple-ElektroCAD/).
+2. Tik op **APK downloaden**.
    Hebt u een recente telefoon met Gemini Nano (bv. Pixel 9/10 of Galaxy S25/S26)? Dan kunt u ook
-   `SimpleElektroCAD-Nano-<versie>.apk` nemen. De AI werkt dan op de telefoon zelf (met
+   **Nano-APK downloaden** kiezen. De AI werkt dan op de telefoon zelf (met
    [PRO](#pro-ai-met-een-abonnement)).
 3. Open het gedownloade bestand. Android vraagt of u apps uit deze bron wilt installeren. Tik op **Toestaan**.
 4. Klaar: het pictogram **Simple ElektroCAD** staat bij uw apps.
@@ -68,8 +66,8 @@ U begint met de installatie. Daarna probeert u alles uit op een voorbeeld: 9 kor
 1. **Installeer Java**, als u het nog niet hebt. Open
    [Adoptium Temurin JRE 21](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21),
    kies **JRE** en het **.msi**-bestand, en installeer het zoals elk ander programma.
-2. Download op de pagina **Releases** het bestand `SimpleElektroCAD-Setup-<versie>.exe`.
-   (Er is ook een `.msi`, voor wie dat liever heeft.)
+2. Open de website [bestof-bv.github.io/Simple-ElektroCAD](https://bestof-bv.github.io/Simple-ElektroCAD/) en klik op **Installatie (.exe)**.
+   (Er is ook een .msi-pakket, voor wie dat liever heeft.)
 3. Start het bestand. Ziet u een blauw venster van Windows (SmartScreen)? Klik op **Meer info** en dan op
    **Toch uitvoeren**. Dat venster komt omdat het programma geen digitale handtekening heeft; het is veilig.
 4. Klaar: Simple ElektroCAD staat in het Startmenu en op het bureaublad.
@@ -106,6 +104,9 @@ Op Windows ziet alles er hetzelfde uit, alleen breder. Zoom met het muiswiel en 
 ---
 
 ## Eerste project, stap voor stap
+
+U werkt op een kant-en-klaar voorbeeld, dus u kunt niets kapotmaken. Negen korte stappen, samen ongeveer
+20 minuten. Volg ze op de telefoon of op de computer: de knoppen heten overal hetzelfde.
 
 ### Stap 1. Een voorbeeld openen
 
@@ -197,18 +198,20 @@ enkele of meervoudige stopcontacten per kring.
 
 De app toont alleen wat op die plaats mag volgens het AREI.
 
-Nog meer mogelijkheden:
-
-- **⋮** naast een blok: hoger of lager zetten, kopiëren, hernoemen, verplaatsen of verwijderen.
-- **⠿** links van een blok: houd vast en sleep het naar een andere kring.
-- **+ Bord** bovenaan: een tweede verdeelbord toevoegen.
-
 </td></tr></table>
 
 <table><tr>
 <td width="50%"><img src="img/nl/21_picker_groups.png" width="250" alt="De groepen"></td>
 <td width="50%"><img src="img/nl/22_picker_sockets.png" width="250" alt="De stopcontacten"></td>
 </tr></table>
+
+<!-- page -->
+
+Nog meer mogelijkheden:
+
+- **⋮** naast een blok: hoger of lager zetten, kopiëren, hernoemen, verplaatsen of verwijderen.
+- **⠿** links van een blok: houd vast en sleep het naar een andere kring.
+- **+ Bord** bovenaan: een tweede verdeelbord toevoegen.
 
 Op Windows ziet u dezelfde lijst in een breder venster:
 
@@ -218,13 +221,11 @@ Op Windows ziet u dezelfde lijst in een breder venster:
 
 *Waarom: het situatieschema toont de keurder waar elk punt in de woning zit.*
 
-<table><tr>
-<td width="33%"><img src="img/nl/08_plan.png" width="250" alt="Plan op de telefoon"></td>
-<td>
-
 Tik onderaan op **Plan**. Bovenaan staan de knoppen:
 
 - **Gelijkvloers** — de verdieping. Tik erop om een verdieping toe te voegen of te hernoemen.
+- **Alles vastzetten** — kamers en meubels blijven staan, ook als u er met de vinger over schuift. Eén kamer
+  of meubel vastzetten? Tik het aan en vink **Vastzetten** aan.
 - **+ Kamer** — een kamer toevoegen. Geef een naam, breedte en diepte. Deuren en ramen voegt u daarna
   toe via het menu van de kamer.
 - **Selectie** — iets kiezen en verslepen. Tik een kamer aan en sleep ze. Sleep aan een rand of hoek om
@@ -234,19 +235,23 @@ Tik onderaan op **Plan**. Bovenaan staan de knoppen:
 - **Meubels** — kast, tafel, bad, douche, lavabo. Die tonen alleen waar alles staat; ze komen niet in
   het schema.
 - **Aansluiting en aarding** — de teller, de aardingsonderbreker en de aardelektrode op het plan zetten.
-- **Alles vastzetten** — kamers en meubels blijven staan, ook als u er met de vinger over schuift. Eén kamer
-  of meubel vastzetten? Tik het aan en vink **Vastzetten** aan.
-
-Kies vóór het plaatsen een **kring**, bv. «A Keuken». Het nieuwe punt komt dan in die kring.
-
-</td></tr></table>
 
 <img src="img/nl/14_windows_plan.png" width="720" alt="Plan op Windows">
 
-<img src="img/nl/20_plan_locked.png" width="250" alt="Vastgezet plan">
+<!-- page -->
+
+<table><tr>
+<td width="33%"><img src="img/nl/08_plan.png" width="250" alt="Plan op de telefoon"></td>
+<td>
+
+Kies vóór het plaatsen een **kring**, bv. «A Keuken». Het nieuwe punt komt dan in die kring.
 
 Kijk eens naar de badkamer. Rond het bad en de douche staat een stippellijn met **V1** en **V2**. Dat zijn
 de natte zones. Daar mag geen stopcontact of schakelaar komen. Zet u er toch een, dan meldt de app een fout.
+
+<img src="img/d_badkamer.jpg" width="420" alt="Badkamer met natte zones V1 en V2">
+
+</td></tr></table>
 
 ### Stap 6. Het bordaanzicht
 
@@ -396,6 +401,8 @@ het een eigen meter heeft.
 
 </td></tr></table>
 
+<!-- page -->
+
 De groep komt **naast** het hoofddifferentieel, niet erachter. Een laadpaal kan bij een fout gelijkstroom
 lekken. Die maakt een gewoon differentieel (type A) blind. Figuur 3.1 van het AREI tekent het ook zo.
 
@@ -423,6 +430,27 @@ Met **PRO** komt er een AI bij, die het werk sneller maakt:
 | Betalen | via Mollie: Bancontact, iDEAL of kaart. Daarna elke maand automatisch. |
 | Opzeggen | wanneer u wilt, in de app. PRO werkt verder tot het einde van de betaalde maand. |
 
+### AI-gebruik
+
+In **⋮ → PRO** ziet u **AI deze maand: … tokens**. Dat is hoeveel tekst de AI deze maand voor u las en
+schreef. Een token is ongeveer een lettergreep. Een schema uit een beschrijving kost meestal een paar
+duizend tokens. Op de 1e van de maand begint de teller opnieuw.
+
+Het abonnement is voor normaal gebruik. Gebruikt u de AI uitzonderlijk veel, dan kan ze tot de 1e van
+de volgende maand pauzeren. De rest van de app werkt dan gewoon verder.
+
+### Als iets niet lukt
+
+| Wat u ziet | Wat u doet |
+|---|---|
+| «Betaling nog niet bevestigd» | Wacht een minuut. Tik dan op **Status vernieuwen**. |
+| «Betaling mislukt» | Tik opnieuw op **PRO nemen** en betaal nog eens. |
+| De AI zegt dat het gebruik voor deze maand op is | Wacht tot de 1e van de maand. De rest van de app werkt. |
+| «Meld u opnieuw aan» | Tik op **⋮ → PRO** en vraag een nieuwe code. |
+| Geen internet | De AI werkt niet. Al de rest wel. |
+
+<!-- page -->
+
 ### PRO starten, stap voor stap
 
 <table><tr>
@@ -440,31 +468,12 @@ Met **PRO** komt er een AI bij, die het werk sneller maakt:
 
 Klaar. Op het tabblad **AI** werken de knoppen met Claude nu meteen.
 
-### AI-gebruik
-
-In **⋮ → PRO** ziet u **AI deze maand: … tokens**. Dat is hoeveel tekst de AI deze maand voor u las en
-schreef. Een token is ongeveer een lettergreep. Een schema uit een beschrijving kost meestal een paar
-duizend tokens. Op de 1e van de maand begint de teller opnieuw.
-
-Het abonnement is voor normaal gebruik. Gebruikt u de AI uitzonderlijk veel, dan kan ze tot de 1e van
-de volgende maand pauzeren. De rest van de app werkt dan gewoon verder.
-
 ### Opzeggen en afmelden
 
 - **Opzeggen:** tik op **Abonnement opzeggen** en dan op **Ja, opzeggen**. Mollie haalt niets meer af.
   PRO werkt nog tot de datum in het venster. Later kunt u altijd opnieuw **PRO nemen**.
 - **Afmelden:** tik op **Afmelden**. Dit toestel is dan afgemeld, maar uw abonnement loopt door.
   Meld u aan met hetzelfde e-mailadres om PRO op een ander toestel te gebruiken, bv. op Windows.
-
-### Als iets niet lukt
-
-| Wat u ziet | Wat u doet |
-|---|---|
-| «Betaling nog niet bevestigd» | Wacht een minuut. Tik dan op **Status vernieuwen**. |
-| «Betaling mislukt» | Tik opnieuw op **PRO nemen** en betaal nog eens. |
-| De AI zegt dat het gebruik voor deze maand op is | Wacht tot de 1e van de maand. De rest van de app werkt. |
-| «Meld u opnieuw aan» | Tik op **⋮ → PRO** en vraag een nieuwe code. |
-| Geen internet | De AI werkt niet. Al de rest wel. |
 
 ---
 
@@ -486,6 +495,8 @@ de volgende maand pauzeren. De rest van de app werkt dan gewoon verder.
 | Handleiding (PDF) | Opent deze handleiding, in de taal van de app. |
 | Controleren op updates | Kijkt of er een nieuwe versie is en geeft de downloadlink. De app doet dat ook zelf, één keer per dag. |
 
+<!-- page -->
+
 ### Wat de app controleert
 
 - **Differentieel** (de schakelaar die u beschermt tegen een elektrische schok): hoogstens 300 mA aan de
@@ -500,6 +511,10 @@ de volgende maand pauzeren. De rest van de app werkt dan gewoon verder.
   voor de stroom van het net.
 - **Natte zones** in de badkamer (V1/V2) en de spatzone rond de lavabo.
 - **Het bord:** past alles erin, en is er nog vrije plaats.
+
+<img src="img/d_berekeningen.jpg" width="720" alt="Berekeningen">
+
+<!-- page -->
 
 ### Handig om te weten
 

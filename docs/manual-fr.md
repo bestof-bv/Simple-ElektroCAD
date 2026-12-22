@@ -22,8 +22,6 @@ référence et un lexique.
 > via **⋮ → Язык · Taal · Langue · Language**. Les dessins eux-mêmes sont toujours en néerlandais, comme
 > le demande le contrôle.
 
-<img src="img/fr/17_language.png" width="250" alt="Choix de la langue">
-
 ## Sommaire
 
 - [Ce qu'il vous faut](#ce-quil-vous-faut)
@@ -58,10 +56,10 @@ référence et un lexique.
 
 ### Android
 
-1. Sur votre téléphone, ouvrez la page **Releases** du projet sur GitHub.
-2. Touchez `SimpleElektroCAD-<version>.apk` pour le télécharger.
+1. Sur votre téléphone, ouvrez le site [bestof-bv.github.io/Simple-ElektroCAD](https://bestof-bv.github.io/Simple-ElektroCAD/fr/).
+2. Touchez **Télécharger l'APK**.
    Vous avez un téléphone récent avec Gemini Nano (p. ex. Pixel 9/10 ou Galaxy S25/S26) ? Vous pouvez
-   alors prendre `SimpleElektroCAD-Nano-<version>.apk`. L'IA fonctionne alors sur le téléphone lui-même
+   alors choisir **Télécharger l'APK Nano**. L'IA fonctionne alors sur le téléphone lui-même
    (avec [PRO](#pro--lia-avec-un-abonnement)).
 3. Ouvrez le fichier téléchargé. Android demande si vous voulez installer des applications de cette
    source. Touchez **Autoriser**.
@@ -72,8 +70,8 @@ référence et un lexique.
 1. **Installez Java**, si vous ne l'avez pas encore. Ouvrez
    [Adoptium Temurin JRE 21](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21),
    choisissez **JRE** et le fichier **.msi**, et installez-le comme n'importe quel programme.
-2. Sur la page **Releases**, téléchargez `SimpleElektroCAD-Setup-<version>.exe`.
-   (Il existe aussi un `.msi`, si vous préférez.)
+2. Ouvrez le site [bestof-bv.github.io/Simple-ElektroCAD](https://bestof-bv.github.io/Simple-ElektroCAD/fr/) et cliquez sur **Installation (.exe)**.
+   (Il existe aussi un paquet .msi, si vous préférez.)
 3. Lancez le fichier. Vous voyez une fenêtre bleue de Windows (SmartScreen) ? Cliquez sur
    **Informations complémentaires**, puis sur **Exécuter quand même**. Cette fenêtre apparaît parce que le
    programme n'a pas de signature numérique ; il est sûr.
@@ -111,6 +109,9 @@ Sous Windows, tout est pareil, simplement plus large. Zoomez avec la molette et 
 ---
 
 ## Premier projet, pas à pas
+
+Vous travaillez sur un exemple tout prêt : vous ne pouvez rien casser. Neuf étapes courtes, environ 20 minutes
+en tout. Suivez-les sur le téléphone ou sur l'ordinateur : les boutons portent partout le même nom.
 
 ### Étape 1. Ouvrir un exemple
 
@@ -204,18 +205,20 @@ prises simples ou multiples par circuit.
 
 L'application ne propose que ce que le RGIE permet à cet endroit.
 
-Vous pouvez aussi :
-
-- **⋮** à côté d'un bloc : le monter ou le descendre, le copier, le renommer, le déplacer ou le supprimer.
-- **⠿** à gauche d'un bloc : maintenez et faites-le glisser vers un autre circuit.
-- **+ Tableau** en haut : ajouter un deuxième tableau.
-
 </td></tr></table>
 
 <table><tr>
 <td width="50%"><img src="img/fr/21_picker_groups.png" width="250" alt="Les groupes"></td>
 <td width="50%"><img src="img/fr/22_picker_sockets.png" width="250" alt="Les prises"></td>
 </tr></table>
+
+<!-- page -->
+
+Vous pouvez aussi :
+
+- **⋮** à côté d'un bloc : le monter ou le descendre, le copier, le renommer, le déplacer ou le supprimer.
+- **⠿** à gauche d'un bloc : maintenez et faites-le glisser vers un autre circuit.
+- **+ Tableau** en haut : ajouter un deuxième tableau.
 
 Sous Windows, vous voyez la même liste dans une fenêtre plus large :
 
@@ -225,13 +228,11 @@ Sous Windows, vous voyez la même liste dans une fenêtre plus large :
 
 *Pourquoi : le plan de position montre au contrôleur où se trouve chaque point dans la maison.*
 
-<table><tr>
-<td width="33%"><img src="img/fr/08_plan.png" width="250" alt="Plan sur le téléphone"></td>
-<td>
-
 Touchez **Plan** en bas. En haut se trouvent les boutons :
 
 - **Gelijkvloers** — l'étage. Touchez-le pour ajouter ou renommer un étage.
+- **Tout verrouiller** — les pièces et le mobilier restent en place, même si votre doigt passe dessus. Pour une
+  seule pièce ou un seul meuble : touchez-le et cochez **Verrouiller**.
 - **+ Pièce** — ajouter une pièce. Donnez un nom, une largeur et une profondeur. Les portes et les
   fenêtres s'ajoutent ensuite dans le menu de la pièce.
 - **Sélection** — choisir un élément et le faire glisser. Touchez une pièce et faites-la glisser. Tirez
@@ -241,20 +242,24 @@ Touchez **Plan** en bas. En haut se trouvent les boutons :
 - **Mobilier** — armoire, table, baignoire, douche, lavabo. Ils montrent seulement où les choses se
   trouvent ; ils ne font pas partie du schéma.
 - **Raccordement et terre** — placer le compteur, le sectionneur de terre et la prise de terre sur le plan.
-- **Tout verrouiller** — les pièces et le mobilier restent en place, même si votre doigt passe dessus. Pour une
-  seule pièce ou un seul meuble : touchez-le et cochez **Verrouiller**.
-
-Avant de placer, choisissez un **circuit**, p. ex. « A Keuken ». Le nouveau point va alors dans ce circuit.
-
-</td></tr></table>
 
 <img src="img/fr/14_windows_plan.png" width="720" alt="Plan sous Windows">
 
-<img src="img/fr/20_plan_locked.png" width="250" alt="Plan verrouillé">
+<!-- page -->
+
+<table><tr>
+<td width="33%"><img src="img/fr/08_plan.png" width="250" alt="Plan sur le téléphone"></td>
+<td>
+
+Avant de placer, choisissez un **circuit**, p. ex. « A Keuken ». Le nouveau point va alors dans ce circuit.
 
 Regardez la salle de bains. Autour de la baignoire et de la douche se trouve une ligne pointillée avec
 **V1** et **V2**. Ce sont les volumes de la salle de bains. Aucune prise ni aucun interrupteur ne peut s'y
 trouver. Si vous en placez un quand même, l'application signale une erreur.
+
+<img src="img/d_badkamer.jpg" width="420" alt="Salle de bain avec les zones humides V1 et V2">
+
+</td></tr></table>
 
 ### Étape 6. La vue du tableau
 
@@ -407,6 +412,8 @@ Ajouter un tableau…**. Choisissez **sous-tableau** s'il est alimenté par un a
 
 </td></tr></table>
 
+<!-- page -->
+
 Le groupe se place **à côté** du différentiel principal, pas derrière. En cas de défaut, une borne peut laisser
 fuir du courant continu. Ce courant aveugle un différentiel ordinaire (type A). La figure 3.1 du RGIE le dessine
 aussi ainsi.
@@ -436,6 +443,27 @@ et DXF. **PRO** ajoute une IA qui rend le travail plus rapide :
 | Paiement | via Mollie : Bancontact, iDEAL ou carte. Ensuite automatiquement chaque mois. |
 | Résiliation | quand vous voulez, dans l'application. PRO fonctionne jusqu'à la fin du mois payé. |
 
+### Utilisation de l'IA
+
+Dans **⋮ → PRO**, vous voyez **IA ce mois-ci : … jetons**. C'est la quantité de texte que l'IA a lue et
+écrite pour vous ce mois-ci. Un jeton correspond à peu près à une syllabe. Un schéma à partir d'une
+description prend en général quelques milliers de jetons. Le 1er du mois, le compteur repart à zéro.
+
+L'abonnement est prévu pour un usage normal. Si vous utilisez l'IA exceptionnellement beaucoup, elle peut
+faire une pause jusqu'au 1er du mois suivant. Le reste de l'application continue de fonctionner normalement.
+
+### Si quelque chose ne fonctionne pas
+
+| Ce que vous voyez | Ce que vous faites |
+|---|---|
+| « Paiement pas encore confirmé » | Attendez une minute. Touchez ensuite **Actualiser le statut**. |
+| « Le paiement a échoué » | Touchez de nouveau **Passer à PRO** et payez encore une fois. |
+| L'IA dit que l'utilisation de ce mois est épuisée | Attendez le 1er du mois. Le reste de l'application fonctionne. |
+| « Reconnectez-vous » | Touchez **⋮ → PRO** et demandez un nouveau code. |
+| Pas d'internet | L'IA ne fonctionne pas. Tout le reste, si. |
+
+<!-- page -->
+
 ### Démarrer PRO, pas à pas
 
 <table><tr>
@@ -453,15 +481,6 @@ et DXF. **PRO** ajoute une IA qui rend le travail plus rapide :
 
 C'est fait. Sur l'onglet **IA**, les boutons avec Claude fonctionnent maintenant tout de suite.
 
-### Utilisation de l'IA
-
-Dans **⋮ → PRO**, vous voyez **IA ce mois-ci : … jetons**. C'est la quantité de texte que l'IA a lue et
-écrite pour vous ce mois-ci. Un jeton correspond à peu près à une syllabe. Un schéma à partir d'une
-description prend en général quelques milliers de jetons. Le 1er du mois, le compteur repart à zéro.
-
-L'abonnement est prévu pour un usage normal. Si vous utilisez l'IA exceptionnellement beaucoup, elle peut
-faire une pause jusqu'au 1er du mois suivant. Le reste de l'application continue de fonctionner normalement.
-
 ### Résilier et se déconnecter
 
 - **Résilier :** touchez **Résilier l'abonnement**, puis **Oui, résilier**. Mollie ne prélève plus rien.
@@ -470,16 +489,6 @@ faire une pause jusqu'au 1er du mois suivant. Le reste de l'application continue
 - **Se déconnecter :** touchez **Se déconnecter**. Cet appareil est déconnecté, mais votre abonnement
   continue. Connectez-vous avec la même adresse e-mail pour utiliser PRO sur un autre appareil, p. ex.
   sous Windows.
-
-### Si quelque chose ne fonctionne pas
-
-| Ce que vous voyez | Ce que vous faites |
-|---|---|
-| « Paiement pas encore confirmé » | Attendez une minute. Touchez ensuite **Actualiser le statut**. |
-| « Le paiement a échoué » | Touchez de nouveau **Passer à PRO** et payez encore une fois. |
-| L'IA dit que l'utilisation de ce mois est épuisée | Attendez le 1er du mois. Le reste de l'application fonctionne. |
-| « Reconnectez-vous » | Touchez **⋮ → PRO** et demandez un nouveau code. |
-| Pas d'internet | L'IA ne fonctionne pas. Tout le reste, si. |
 
 ---
 
@@ -501,6 +510,8 @@ faire une pause jusqu'au 1er du mois suivant. Le reste de l'application continue
 | Manuel d'utilisation (PDF) | Ouvre ce manuel, dans la langue de l'application. |
 | Rechercher des mises à jour | Cherche une nouvelle version et donne le lien de téléchargement. L'application le fait aussi elle-même, une fois par jour. |
 
+<!-- page -->
+
 ### Ce que l'application contrôle
 
 - **Différentiel** (l'interrupteur qui vous protège contre l'électrocution) : au plus 300 mA à
@@ -517,6 +528,10 @@ faire une pause jusqu'au 1er du mois suivant. Le reste de l'application continue
   robuste pour le courant du réseau.
 - **Volumes** de la salle de bains (V1/V2) et la zone d'éclaboussures autour du lavabo.
 - **Le tableau :** est-ce que tout tient, et reste-t-il de la place libre.
+
+<img src="img/d_berekeningen.jpg" width="720" alt="Calculs">
+
+<!-- page -->
 
 ### Bon à savoir
 

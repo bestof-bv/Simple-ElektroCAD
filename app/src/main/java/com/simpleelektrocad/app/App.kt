@@ -96,7 +96,7 @@ private fun AppContent(vm: AppViewModel) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(project.name, maxLines = 1) },
+                title = { Text(project.name, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 actions = {
                     IconButton(onClick = vm::undo, enabled = canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, tr("Отменить")) }
                     Box {
@@ -221,11 +221,16 @@ private fun AppContent(vm: AppViewModel) {
         onDismissRequest = { showExamples = false },
         title = { Text(tr("Примеры схем")) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Examples.all.forEachIndexed { i, ex ->
-                    TextButton(onClick = { vm.loadExample(i); page = 0; tab = 0; showExamples = false }) { Column { Text(ex.title); Text(ex.description, style = MaterialTheme.typography.bodySmall) } }
+                    // a row, not a button: the rounded button shape cut off titles of several lines
+                    Column(Modifier.fillMaxWidth().clickable { vm.loadExample(i); page = 0; tab = 0; showExamples = false }.padding(vertical = 10.dp)) {
+                        Text(ex.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                        Text(ex.description, style = MaterialTheme.typography.bodySmall)
+                    }
+                    HorizontalDivider()
                 }
-                Text(tr("Текущий проект будет заменён (можно отменить)."), style = MaterialTheme.typography.bodySmall)
+                Text(modifier = Modifier.padding(top = 10.dp), text = tr("Текущий проект будет заменён (можно отменить)."), style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = { TextButton(onClick = { showExamples = false }) { Text(tr("Закрыть")) } },

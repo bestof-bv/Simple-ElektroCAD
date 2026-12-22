@@ -82,12 +82,20 @@ Screenshots (desktop test, real UI with fake data):
 ./gradlew -q :desktop:test --tests '*ManualShots*' -PmanualShots=$PWD/docs/img/nl -PmanualLang=nl
 ```
 
-PDF:
+The same test writes `marks.tsv` beside the pictures: where the numbered markers (1, 2, 3…) go. The numbers are those
+of the first list on the sheet, so renumbering a list means changing `mark(n, …)` in `ManualShots.kt` too.
+
+PDF (a set of A4 landscape sheets, look described in `DESIGN.md` → User manual):
 
 ```bash
 python3 tools/manual/mk.py docs/manual-nl.md /tmp/nl.html
 node tools/manual/pdf.js /tmp/nl.html $PWD/docs/manual-nl.pdf
 ```
+
+- One `##`/`###` is one sheet; `<!-- page -->` in the markdown starts the next sheet. Look: `tools/manual/manual.css`.
+- `pdf.js` picks the largest type that fits each sheet and fails when something runs off it: shorten the text or split the sheet.
+- The version on every sheet comes from the version line under the title of the markdown.
+- Drawing details (`docs/img/d_*.jpg`, `s7_*.jpg`) and the cover (`tools/manual/cover.svg`) are cut out of exported SVG sheets.
 
 ### Writing: plain language (*mensentaal*)
 

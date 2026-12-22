@@ -303,7 +303,9 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenPro: () -> U
                 Column(Modifier.padding(12.dp)) {
                     Text("${severityText(f.severity)} · ${f.ruleId}", color = severityColor(f.severity), style = MaterialTheme.typography.labelMedium)
                     Text(f.message, style = MaterialTheme.typography.bodyMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    // a long name of the fix sends "show" to the next line instead of squeezing it
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         f.fix?.let { fix -> TextButton(onClick = { vm.applyFix(f) }) { Text(fix.title) } }
                         f.blockId?.let { id -> TextButton(onClick = { onShowBlock(id) }) { Text(tr("Показать")) } }
                     }

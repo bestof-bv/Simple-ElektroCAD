@@ -20,8 +20,6 @@ reference and a glossary.
 > **⋮ → Язык · Taal · Langue · Language**. The drawings themselves are always in Dutch, as the inspection
 > asks for them.
 
-<img src="img/en/17_language.png" width="250" alt="Choosing the language">
-
 ## Contents
 
 - [What you need](#what-you-need)
@@ -56,10 +54,10 @@ reference and a glossary.
 
 ### Android
 
-1. On your phone, open the **Releases** page of the project on GitHub.
-2. Tap `SimpleElektroCAD-<version>.apk` to download it.
-   Do you have a recent phone with Gemini Nano (e.g. Pixel 9/10 or Galaxy S25/S26)? Then you can take
-   `SimpleElektroCAD-Nano-<version>.apk` instead. The AI then runs on the phone itself (with
+1. On your phone, open the website [bestof-bv.github.io/Simple-ElektroCAD](https://bestof-bv.github.io/Simple-ElektroCAD/en/).
+2. Tap **Download APK**.
+   Do you have a recent phone with Gemini Nano (e.g. Pixel 9/10 or Galaxy S25/S26)? Then you can
+   choose **Download Nano APK** instead. The AI then runs on the phone itself (with
    [PRO](#pro-ai-with-a-subscription)).
 3. Open the downloaded file. Android asks whether you want to install apps from this source. Tap **Allow**.
 4. Done: the **Simple ElektroCAD** icon is among your apps.
@@ -69,8 +67,8 @@ reference and a glossary.
 1. **Install Java**, if you don't have it yet. Open
    [Adoptium Temurin JRE 21](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21),
    choose **JRE** and the **.msi** file, and install it like any other program.
-2. On the **Releases** page, download `SimpleElektroCAD-Setup-<version>.exe`.
-   (There is also an `.msi`, if you prefer that.)
+2. Open the website [bestof-bv.github.io/Simple-ElektroCAD](https://bestof-bv.github.io/Simple-ElektroCAD/en/) and click **Installer (.exe)**.
+   (There is also an .msi package, if you prefer that.)
 3. Run the file. Do you see a blue Windows window (SmartScreen)? Click **More info**, then **Run anyway**.
    That window appears because the program has no digital signature; it is safe.
 4. Done: Simple ElektroCAD is in the Start menu and on the desktop.
@@ -107,6 +105,9 @@ On Windows everything looks the same, only wider. Zoom with the mouse wheel and 
 ---
 
 ## First project, step by step
+
+You work on a ready-made example, so you cannot break anything. Nine short steps, about 20 minutes in all.
+Follow them on the phone or on the computer: the buttons have the same names everywhere.
 
 ### Step 1. Open an example
 
@@ -198,18 +199,20 @@ or multiple sockets per circuit.
 
 The app only offers what the AREI allows in that place.
 
-More you can do:
-
-- **⋮** next to a block: move it up or down, copy, rename, move elsewhere or delete.
-- **⠿** to the left of a block: hold and drag it to another circuit.
-- **+ Board** at the top: add a second consumer unit.
-
 </td></tr></table>
 
 <table><tr>
 <td width="50%"><img src="img/en/21_picker_groups.png" width="250" alt="The groups"></td>
 <td width="50%"><img src="img/en/22_picker_sockets.png" width="250" alt="The sockets"></td>
 </tr></table>
+
+<!-- page -->
+
+More you can do:
+
+- **⋮** next to a block: move it up or down, copy, rename, move elsewhere or delete.
+- **⠿** to the left of a block: hold and drag it to another circuit.
+- **+ Board** at the top: add a second consumer unit.
 
 On Windows you see the same list in a wider window:
 
@@ -219,13 +222,11 @@ On Windows you see the same list in a wider window:
 
 *Why: the situation plan shows the inspector where each point is in the house.*
 
-<table><tr>
-<td width="33%"><img src="img/en/08_plan.png" width="250" alt="Plan on the phone"></td>
-<td>
-
 Tap **Plan** at the bottom. At the top are the buttons:
 
 - **Gelijkvloers** — the floor. Tap it to add or rename a floor.
+- **Lock all** — rooms and furniture stay where they are, even when your finger slides over them. To lock one
+  room or piece of furniture: tap it and tick **Lock**.
 - **+ Room** — add a room. Give a name, width and depth. Doors and windows you add afterwards from the
   room's menu.
 - **Select** — pick something and drag it. Tap a room and drag it. Drag an edge or corner to make the
@@ -235,19 +236,23 @@ Tap **Plan** at the bottom. At the top are the buttons:
 - **Furniture** — cupboard, table, bath, shower, washbasin. They only show where things are; they are not
   part of the schema.
 - **Supply and earthing** — put the meter, the earthing disconnector and the earth electrode on the plan.
-- **Lock all** — rooms and furniture stay where they are, even when your finger slides over them. To lock one
-  room or piece of furniture: tap it and tick **Lock**.
-
-Before placing, choose a **circuit**, e.g. «A Keuken». The new point then goes into that circuit.
-
-</td></tr></table>
 
 <img src="img/en/14_windows_plan.png" width="720" alt="Plan on Windows">
 
-<img src="img/en/20_plan_locked.png" width="250" alt="Locked plan">
+<!-- page -->
+
+<table><tr>
+<td width="33%"><img src="img/en/08_plan.png" width="250" alt="Plan on the phone"></td>
+<td>
+
+Before placing, choose a **circuit**, e.g. «A Keuken». The new point then goes into that circuit.
 
 Have a look at the bathroom. Around the bath and the shower is a dashed line with **V1** and **V2**. Those
 are the wet zones. No socket or switch may go there. If you put one there anyway, the app reports an error.
+
+<img src="img/d_badkamer.jpg" width="420" alt="Bathroom with wet zones V1 and V2">
+
+</td></tr></table>
 
 ### Step 6. The board view
 
@@ -396,6 +401,8 @@ Choose **sub-board** if it is fed from another board. Choose **separate supply**
 
 </td></tr></table>
 
+<!-- page -->
+
 The group goes **beside** the main RCD, not behind it. When something fails, a charger can leak direct current.
 That blinds an ordinary RCD (type A). Figure 3.1 of the AREI draws it this way too.
 
@@ -423,6 +430,27 @@ Everything you saw above is and stays **free**: schema, plan, board, AREI check,
 | Payment | via Mollie: Bancontact, iDEAL or card. Then automatically every month. |
 | Cancel | whenever you like, in the app. PRO keeps working until the end of the paid month. |
 
+### AI usage
+
+In **⋮ → PRO** you see **AI this month: … tokens**. That is how much text the AI read and wrote for you
+this month. A token is roughly a syllable. A schema from a description usually takes a few thousand
+tokens. On the 1st of the month the counter starts again.
+
+The subscription is for normal use. If you use the AI exceptionally much, it may pause until the 1st of
+the next month. The rest of the app keeps working as usual.
+
+### If something doesn't work
+
+| What you see | What you do |
+|---|---|
+| «Payment not confirmed yet» | Wait a minute. Then tap **Refresh status**. |
+| «The payment failed» | Tap **Get PRO** again and pay once more. |
+| The AI says this month's usage is used up | Wait until the 1st of the month. The rest of the app works. |
+| «Sign in again» | Tap **⋮ → PRO** and ask for a new code. |
+| No internet | The AI doesn't work. Everything else does. |
+
+<!-- page -->
+
 ### Starting PRO, step by step
 
 <table><tr>
@@ -440,31 +468,12 @@ Everything you saw above is and stays **free**: schema, plan, board, AREI check,
 
 Done. On the **AI** tab the buttons with Claude now work straight away.
 
-### AI usage
-
-In **⋮ → PRO** you see **AI this month: … tokens**. That is how much text the AI read and wrote for you
-this month. A token is roughly a syllable. A schema from a description usually takes a few thousand
-tokens. On the 1st of the month the counter starts again.
-
-The subscription is for normal use. If you use the AI exceptionally much, it may pause until the 1st of
-the next month. The rest of the app keeps working as usual.
-
 ### Cancel and sign out
 
 - **Cancel:** tap **Cancel subscription**, then **Yes, cancel**. Mollie takes no more money.
   PRO still works until the date in the window. You can always **Get PRO** again later.
 - **Sign out:** tap **Sign out**. This device is signed out, but your subscription goes on.
   Sign in with the same e-mail address to use PRO on another device, e.g. on Windows.
-
-### If something doesn't work
-
-| What you see | What you do |
-|---|---|
-| «Payment not confirmed yet» | Wait a minute. Then tap **Refresh status**. |
-| «The payment failed» | Tap **Get PRO** again and pay once more. |
-| The AI says this month's usage is used up | Wait until the 1st of the month. The rest of the app works. |
-| «Sign in again» | Tap **⋮ → PRO** and ask for a new code. |
-| No internet | The AI doesn't work. Everything else does. |
 
 ---
 
@@ -486,6 +495,8 @@ the next month. The rest of the app keeps working as usual.
 | User manual (PDF) | Opens this manual, in the language of the app. |
 | Check for updates | Looks for a new version and gives the download link. The app also does this itself, once a day. |
 
+<!-- page -->
+
 ### What the app checks
 
 - **RCD** (the switch that protects you against electric shock): at most 300 mA at the supply.
@@ -500,6 +511,10 @@ the next month. The rest of the app keeps working as usual.
   the current of the grid.
 - **Wet zones** in the bathroom (V1/V2) and the splash zone around the washbasin.
 - **The board:** does everything fit, and is there still free space.
+
+<img src="img/d_berekeningen.jpg" width="720" alt="Calculations">
+
+<!-- page -->
 
 ### Good to know
 

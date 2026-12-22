@@ -102,3 +102,15 @@ sections 64–96px apart on the website, 16px padding in app panels.
   in line, 1.3–1.5px, `ink` on `paper` — never emoji. Interface icons: Material Symbols outlined.
 - Screenshots: real app screens, 1px `rule` border, r-2; drawing sheets with the `sheet` shadow.
 - No gradients, glass or stock photos. A single flat `frame` band carries the hero.
+
+## User manual
+
+The manual (`docs/manual-*.pdf`) is a set of A4 landscape drawing sheets, like the sheets the app prints. One step is one sheet.
+
+- **Cover**: a real single-line diagram inside the frame ruler; the title stands in a `frame` title block with the
+  app icon and a `signal` line on top. The only other dark sheet opens "First project": nine steps as nine circuits on a busbar.
+- **Foot of every sheet**: a title block with manual, chapter, topic, version and sheet number.
+- **Pictures and text**: text on the left in Plex Sans 9–12pt, pictures on the right, as large as the sheet allows.
+- **Numbers**: a white number on a `primary` square (2px radius). The same number stands before the step in the text
+  and beside the button on the screenshot; that link is their only use.
+- **Second sheet of a step**: the same heading in `rule-strong`.
