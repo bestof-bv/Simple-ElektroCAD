@@ -10,6 +10,10 @@
 <meta name="description" content="Teken het eendraadschema, situatieschema en bord van een woning en laat de app alles controleren volgens het AREI. Gratis voor Android en Windows.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://simple-ecad.hvac-service.be/">
+<link rel="alternate" hreflang="nl" href="https://simple-ecad.hvac-service.be/">
+<link rel="alternate" hreflang="fr" href="https://simple-ecad.hvac-service.be/fr/">
+<link rel="alternate" hreflang="en" href="https://simple-ecad.hvac-service.be/en/">
+<link rel="alternate" hreflang="x-default" href="https://simple-ecad.hvac-service.be/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Simple ElektroCAD">
 <meta property="og:title" content="Eendraadschema maken – AREI-controle | Simple ElektroCAD">
@@ -46,9 +50,9 @@ nav .wrap{display:flex;align-items:center;gap:var(--s5);flex-wrap:wrap;min-heigh
 .links a{text-decoration:none;color:var(--on-frame-muted);display:flex;align-items:center;border-bottom:3px solid transparent;padding-top:3px}
 .links a:hover{color:#fff;border-bottom-color:var(--signal)}
 .lang{display:flex;border:1px solid var(--frame-rule);border-radius:var(--r-1)}
-.lang button{all:unset;cursor:pointer;padding:6px 10px;font:500 var(--fs-label) var(--font-mono);color:var(--on-frame-muted);min-height:28px}
-.lang button+button{border-left:1px solid var(--frame-rule)}
-.lang button[aria-pressed=true]{background:var(--signal);color:var(--on-signal)}
+.lang a{display:flex;align-items:center;text-decoration:none;padding:6px 10px;font:500 var(--fs-label) var(--font-mono);color:var(--on-frame-muted);min-height:28px}
+.lang a+a{border-left:1px solid var(--frame-rule)}
+.lang a[aria-current=page]{background:var(--signal);color:var(--on-signal)}
 :focus-visible{outline:2px solid var(--signal);outline-offset:2px}
 header{background:var(--frame);color:var(--on-frame);position:relative;overflow:hidden}
 .ruler{display:grid;grid-template-columns:repeat(10,1fr);border-bottom:1px solid var(--frame-rule);margin-bottom:clamp(var(--s6),5vw,var(--s8));font:500 12px/1 var(--font-mono);color:var(--on-frame-muted)}
@@ -121,9 +125,9 @@ footer a{color:var(--on-frame)}
       <a href="#download" data-i="nDl">Downloaden</a>
     </div>
     <div class="lang" role="group" aria-label="Taal / Langue / Language">
-      <button type="button" id="l-nl" data-l="nl" aria-pressed="true">NL</button>
-      <button type="button" id="l-fr" data-l="fr" aria-pressed="false">FR</button>
-      <button type="button" id="l-en" data-l="en" aria-pressed="false">EN</button>
+      <a href="/" hreflang="nl" lang="nl" aria-current="page">NL</a>
+      <a href="/fr/" hreflang="fr" lang="fr">FR</a>
+      <a href="/en/" hreflang="en" lang="en">EN</a>
     </div>
   </div>
 </nav>
@@ -245,86 +249,11 @@ footer a{color:var(--on-frame)}
 
 <script>
 {
-  const T = {
-    fr: {
-      nFeat: "Fonctions", nSheets: "Plans", nDl: "Télécharger",
-      h1: "Le schéma unifilaire, contrôlé selon le RGIE",
-      lead: "Dessinez le schéma unifilaire, le plan de situation et le tableau d'un logement sur votre téléphone ou PC. L'app contrôle tout immédiatement et imprime un jeu complet de feuilles A3 en PDF ou DXF.",
-      bAndroid: "Pour Android", bWin: "Pour Windows", free: "Gratuit · Nederlands, Français, English, Русский",
-      f1: "feuilles EPLAN", f2: "contrôle expliqué", f3: "pour imprimante et AutoCAD", f4: "sans compte",
-      fTitle: "Tout pour un logement, dans un seul modèle",
-      fLead: "Schéma, plan et tableau forment un seul projet : une prise placée sur le plan se retrouve aussitôt dans le bon circuit du schéma et dans la liste de matériel.",
-      c1t: "Schéma unifilaire", c1: "Raccordement, différentiels, disjoncteurs et points sous forme de blocs. Touchez un disjoncteur pour le calibre, le câble et la longueur ; repères et numérotation se font tout seuls.",
-      c2t: "Plan de situation", c2: "Dessinez pièces, portes et fenêtres du doigt. Prises et interrupteurs se collent au mur ; baignoire et douche montrent les volumes V1, V2 et V3.",
-      c3t: "Contrôle RGIE", c3: "30 mA pour les locaux humides, 8 prises par circuit, câble face au disjoncteur, chute de tension, courant de court-circuit. Chaque erreur en mots simples, souvent corrigée d'une touche.",
-      l1: "Vue du tableau avec coffrets Hager et réserve", l2: "Calcul Ib, Iz, ΔU, Zs et Ik par circuit",
-      l3: "Schéma à partir d'un court texte : « Cuisine : 6 prises, plaque de cuisson »", l4: "Page de garde avec installateur, TVA et client pour chaque tableau",
-      l5: "Plusieurs tableaux et sous-tableaux", l6: "PRO avec assistance IA étendue — 9,99 € HTVA par mois",
-      sTitle: "Prêt pour le contrôle", sLead: "Un bouton crée le jeu complet de feuilles A3, en néerlandais comme c'est l'usage en Belgique.",
-      s1: "avec -Q0, -FD1, -F1… et câbles", s2: "points, zones humides et légende", s3: "rails, modules et réserve",
-      dTitle: "Télécharger", dLead: "Gratuit. Choisissez le fichier pour votre appareil ; l'app signale elle-même les nouvelles versions.",
-      dA: "Android 8.0 ou plus récent. IA avec Claude via l'abonnement PRO.", dApk: "Télécharger l'APK",
-      dN: "Pour les appareils avec Gemini Nano (Pixel 9/10, Galaxy S25/S26…) : l'IA sur le téléphone même (avec PRO).", dNano: "Télécharger l'APK Nano",
-      dW: "64 bits. Nécessite Java 17 ou plus récent (gratuit) ; l'installateur vous aide à le trouver.", dExe: "Installation (.exe)", dMsi: "ou le paquet .msi",
-      dMan: "Manuel avec captures d'écran (PDF) :",
-      iTitle: "Installer", i1: "Téléchargez ci-dessus le fichier pour votre appareil.",
-      i2: "Android : autorisez l'installation depuis cette source. Windows : dans SmartScreen « Informations complémentaires → Exécuter quand même » (le programme n'est pas signé).",
-      i3: "Ouvrez un exemple via le menu et suivez le manuel : en 20 minutes vous connaissez l'app.",
-      disc: "Le contrôle est un modèle simplifié du RGIE pour les logements : une aide pour le concepteur, pas un remplacement du règlement ni du contrôle.",
-      altPc: "Simple ElektroCAD sur Windows", altPhone: "Simple ElektroCAD sur Android",
-      verOf: "Version {0} · gratuit · Nederlands, Français, English, Русский"
-    },
-    en: {
-      nFeat: "Features", nSheets: "Drawings", nDl: "Download",
-      h1: "Belgian single-line diagrams, checked against the AREI",
-      lead: "Draw the eendraadschema, the situatieschema and the board of a home on your phone or PC. The app checks everything as you go and prints a complete set of A3 sheets as PDF or DXF.",
-      bAndroid: "For Android", bWin: "For Windows", free: "Free · Nederlands, Français, English, Русский",
-      f1: "EPLAN sheets", f2: "check with explanations", f3: "for printer and AutoCAD", f4: "no account needed",
-      fTitle: "Everything for one home, in one model",
-      fLead: "Schema, plan and board are one project: a socket you place on the plan is at once in the right circuit of the schema and in the bill of materials.",
-      c1t: "Single-line schema", c1: "Supply, RCDs, breakers and points as blocks. Tap a breaker for rating, cable and length; tags and numbering follow by themselves.",
-      c2t: "Floor plan", c2: "Draw rooms, doors and windows with your finger. Sockets and switches snap to the wall; bath and shower show the wet zones V1, V2 and V3.",
-      c3t: "AREI check", c3: "30 mA for wet rooms, 8 sockets per circuit, cable against breaker, voltage drop, short-circuit current. Every error in plain words, often fixed with one tap.",
-      l1: "Board view with Hager enclosures and spare space", l2: "Ib, Iz, ΔU, Zs and Ik per circuit",
-      l3: "Schema from a short text: \"Kitchen: 6 sockets, hob\"", l4: "Title sheet with installer, VAT and customer for every board",
-      l5: "Several boards and sub-boards", l6: "PRO with extended AI assistance — €9.99 excl. VAT per month",
-      sTitle: "Ready for the keuring", sLead: "One button makes the full set of A3 sheets, in Dutch as is usual in Belgium.",
-      s1: "with -Q0, -FD1, -F1… and cables", s2: "points, wet zones and legend", s3: "rails, modules and spare space",
-      dTitle: "Download", dLead: "Free. Pick the file for your device; the app tells you itself about new versions.",
-      dA: "Android 8.0 or newer. AI with Claude through the PRO subscription.", dApk: "Download APK",
-      dN: "For devices with Gemini Nano (Pixel 9/10, Galaxy S25/S26…): AI on the phone itself (with PRO).", dNano: "Download Nano APK",
-      dW: "64-bit. Needs Java 17 or newer (free); the installer helps you find it.", dExe: "Installer (.exe)", dMsi: "or the .msi package",
-      dMan: "User manual with screenshots (PDF):",
-      iTitle: "Install", i1: "Download the file for your device above.",
-      i2: "Android: allow installing from this source. Windows: in SmartScreen \"More info → Run anyway\" (the program is not signed).",
-      i3: "Open an example from the menu and follow the manual: in 20 minutes you know the app.",
-      disc: "The check is a simplified model of the AREI for homes: an aid for the designer, not a replacement for the regulation or the keuring.",
-      altPc: "Simple ElektroCAD on Windows", altPhone: "Simple ElektroCAD on Android",
-      verOf: "Version {0} · free · Nederlands, Français, English, Русский"
-    }
-  };
-  const nl = {};
-  document.querySelectorAll("[data-i]").forEach(e => nl[e.dataset.i] = e.textContent);
-  document.querySelectorAll("[data-ia]").forEach(e => nl[e.dataset.ia] = e.alt);
-  nl.verOf = "Versie {0} · gratis · Nederlands, Français, English, Русский";
+  const VER = "Versie {0} · gratis · Nederlands, Français, English, Русский";
   let version = "";
-
-  function setLang(l) {
-    const d = l === "nl" ? nl : T[l];
-    document.documentElement.lang = l;
-    document.querySelectorAll("[data-i]").forEach(e => { if (d[e.dataset.i]) e.textContent = d[e.dataset.i]; });
-    document.querySelectorAll("[data-ia]").forEach(e => { if (d[e.dataset.ia]) e.alt = d[e.dataset.ia]; });
-    if (version) document.getElementById("hero-ver").textContent = d.verOf.replace("{0}", version);
-    document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.l === l)));
-    try { localStorage.setItem("lang", l); } catch (e) {}
-    current = l;
+  function showVersion() {
+    if (version) document.getElementById("hero-ver").textContent = VER.replace("{0}", version);
   }
-  let current = "nl";
-  document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.l)));
-  let start = "nl";
-  try { start = localStorage.getItem("lang") || ""; } catch (e) {}
-  if (!start) { const n = (navigator.language || "nl").slice(0, 2); start = n === "fr" ? "fr" : n === "nl" ? "nl" : n === "en" ? "en" : "nl"; }
-  if (start !== "nl" && T[start]) setLang(start);
 
   // direct links to the files of the latest release (otherwise the buttons open the release page)
   fetch("https://api.github.com/repos/bestof-bv/Simple-ElektroCAD/releases/latest")
@@ -338,7 +267,7 @@ footer a{color:var(--on-frame)}
       set(["dl-msi"], find(n => n.endsWith(".msi")));
       document.getElementById("hero-win").href = "#download";
       version = String(rel.tag_name || "").replace(/^v/, "");
-      if (version) setLang(current);
+      showVersion();
     })
     .catch(() => {});
 }
