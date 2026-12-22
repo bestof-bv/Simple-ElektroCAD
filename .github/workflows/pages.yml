@@ -34,7 +34,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh api "repos/${{ github.repository }}/releases/latest" > "$RUNNER_TEMP/release.json"; then
-            python3 tools/site_links.py "$RUNNER_TEMP/release.json" site/index.html
+            for page in site/index.html site/fr/index.html site/en/index.html; do
+              if [ -f "$page" ]; then python3 tools/site_links.py "$RUNNER_TEMP/release.json" "$page"; fi
+            done
           else
             echo "::warning::no release found, the buttons keep the link to the release page"
           fi
