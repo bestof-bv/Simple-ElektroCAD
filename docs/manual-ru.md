@@ -51,7 +51,7 @@
 
 ### Android
 
-1. Откройте на телефоне сайт [bestof-bv.github.io/Simple-ElektroCAD](https://bestof-bv.github.io/Simple-ElektroCAD/).
+1. Откройте на телефоне сайт [simple-ecad.hvac-service.be](https://simple-ecad.hvac-service.be/).
 2. Нажмите **APK downloaden** («скачать APK»; сайт на нидерландском, французском и английском).
    У вас новый телефон с Gemini Nano (например, Pixel 9/10 или Galaxy S25/S26)? Тогда можно выбрать
    **Nano-APK downloaden**. ИИ будет работать прямо на телефоне (с [PRO](#pro-ии-по-подписке)).
@@ -63,7 +63,7 @@
 1. **Установите Java**, если её ещё нет. Откройте
    [Adoptium Temurin JRE 21](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21),
    выберите **JRE** и файл **.msi** и установите, как любую программу.
-2. Откройте сайт [bestof-bv.github.io/Simple-ElektroCAD](https://bestof-bv.github.io/Simple-ElektroCAD/) и нажмите **Installatie (.exe)**.
+2. Откройте сайт [simple-ecad.hvac-service.be](https://simple-ecad.hvac-service.be/) и нажмите **Installatie (.exe)**.
    (Есть и пакет .msi — для тех, кому он удобнее.)
 3. Запустите файл. Появилось синее окно Windows (SmartScreen)? Нажмите **Подробнее**, потом
    **Выполнить в любом случае**. Окно появляется потому, что у программы нет цифровой подписи; она безопасна.

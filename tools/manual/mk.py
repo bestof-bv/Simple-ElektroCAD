@@ -49,7 +49,7 @@ def to_html(t):
     x = re.sub(r'<thead>\s*<tr>\s*(<th></th>\s*)+</tr>\s*</thead>', '', x)
     for a, b in ICONS.items(): x = x.replace(a, b)
     x = re.sub(r'\((<svg.*?</svg>)', r'<span class="nb">(\1</span>', x)
-    x = re.sub(r'(<a [^>]*>bestof-bv[^<]*</a>)', r'<span class="nb">\1</span>', x)
+    x = re.sub(r'(<a [^>]*>simple-ecad[^<]*</a>)', r'<span class="nb">\1</span>', x)
     if lang == 'fr': x = re.sub(r' (?=[;:?!»])', '&nbsp;', x).replace('« ', '«&nbsp;')      # no line may start with a mark
     x = re.sub(r'(?<=\d) (?=(?:mm²|mA|A|kA|%|kWh)(?![a-z]))', '&nbsp;', x).replace('€ ', '€&nbsp;')
     return x

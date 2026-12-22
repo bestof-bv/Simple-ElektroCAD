@@ -54,7 +54,7 @@ reference and a glossary.
 
 ### Android
 
-1. On your phone, open the website [bestof-bv.github.io/Simple-ElektroCAD](https://bestof-bv.github.io/Simple-ElektroCAD/en/).
+1. On your phone, open the website [simple-ecad.hvac-service.be](https://simple-ecad.hvac-service.be/en/).
 2. Tap **Download APK**.
    Do you have a recent phone with Gemini Nano (e.g. Pixel 9/10 or Galaxy S25/S26)? Then you can
    choose **Download Nano APK** instead. The AI then runs on the phone itself (with
@@ -67,7 +67,7 @@ reference and a glossary.
 1. **Install Java**, if you don't have it yet. Open
    [Adoptium Temurin JRE 21](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21),
    choose **JRE** and the **.msi** file, and install it like any other program.
-2. Open the website [bestof-bv.github.io/Simple-ElektroCAD](https://bestof-bv.github.io/Simple-ElektroCAD/en/) and click **Installer (.exe)**.
+2. Open the website [simple-ecad.hvac-service.be](https://simple-ecad.hvac-service.be/en/) and click **Installer (.exe)**.
    (There is also an .msi package, if you prefer that.)
 3. Run the file. Do you see a blue Windows window (SmartScreen)? Click **More info**, then **Run anyway**.
    That window appears because the program has no digital signature; it is safe.
