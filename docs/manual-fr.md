@@ -2,21 +2,25 @@
 
 *Version 1.0.3 et ultérieure · Android et Windows 10/11 · [Nederlands](manual-nl.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
 
-Simple ElektroCAD vous aide à dessiner le **schéma unifilaire** (*eendraadschema*) et le **plan de
-position** (*situatieschema*) d'une maison ou d'un appartement, les contrôle selon les règles du RGIE et
-imprime un jeu complet de feuilles A3 (PDF, ou DXF pour AutoCAD).
+Avec Simple ElektroCAD, vous dessinez l'installation électrique d'une maison ou d'un appartement.
+Vous obtenez :
 
-Ce manuel vous guide pas à pas : d'abord l'installation, ensuite la visite d'un exemple tout prêt
-(9 étapes, environ 20 minutes), puis comment démarrer votre propre projet. À la fin : une référence et un
-lexique.
+- le **schéma unifilaire** (*eendraadschema*) : le schéma du tableau, avec une ligne par circuit ;
+- le **plan de position** (*situatieschema*) : le plan des pièces avec l'emplacement de chaque prise,
+  point lumineux et interrupteur ;
+- un **contrôle** selon le RGIE, le règlement belge ;
+- un **jeu complet de feuilles A3** à imprimer ou à envoyer (PDF, ou DXF pour AutoCAD).
 
-> Le contrôle dans l'application est un modèle simplifié du RGIE pour l'habitation. Il aide le
-> concepteur, mais ne remplace ni le règlement ni le contrôle de conformité (*keuring*).
+Vous commencez par l'installation. Ensuite, vous essayez tout sur un exemple : 9 petites étapes, environ
+20 minutes en tout. Après, vous en savez assez pour faire votre propre projet. À la fin, vous trouvez une
+référence et un lexique.
 
-> **Langue.** L'application parle néerlandais, français, anglais et russe :
-> **⋮ → Язык · Taal · Langue · Language**. Au premier démarrage, elle prend la langue de l'appareil.
-> Les dessins eux-mêmes (PDF/DXF) sont toujours en néerlandais, tout comme les noms dans les exemples
-> fournis (Keuken, Gelijkvloers…). Les boutons de ce manuel sont nommés comme dans la version française.
+> **Attention.** L'application contrôle les principales règles du RGIE pour l'habitation. Elle ne remplace
+> ni le règlement ni le contrôle de conformité (*keuring*). Vous restez responsable du schéma.
+
+> **Langue.** L'application existe en néerlandais, français, anglais et russe. Vous choisissez la langue
+> via **⋮ → Язык · Taal · Langue · Language**. Les dessins eux-mêmes sont toujours en néerlandais, comme
+> le demande le contrôle.
 
 <img src="img/fr/17_language.png" width="250" alt="Choix de la langue">
 
@@ -41,12 +45,11 @@ lexique.
 
 ## Ce qu'il vous faut
 
-- Un téléphone avec Android 8.0+ **ou** un ordinateur avec Windows 10/11 (64 bits).
-- Pour Windows : **Java 17+**, gratuit (voir plus bas où le trouver).
-- Internet uniquement pour télécharger l'application et pour les fonctions d'IA (PRO). Tout le reste
-  fonctionne hors ligne.
-- Pratique : un plan de la maison avec les dimensions des pièces, et une liste de ce qui va où
-  (prises, points lumineux, appareils).
+- Un téléphone avec Android 8.0 ou plus récent, **ou** un ordinateur avec Windows 10 ou 11 (64 bits).
+- Sous Windows, aussi **Java** (version 17 ou plus récente). C'est gratuit ; vous lisez plus bas où le trouver.
+- Internet ne sert qu'à télécharger l'application et pour l'IA (PRO). Tout le reste fonctionne hors ligne.
+- Pratique à avoir sous la main : un plan de la maison avec les dimensions des pièces, et une petite liste
+  de ce qui va où (prises, éclairage, appareils comme le four ou le lave-linge).
 
 ---
 
@@ -54,25 +57,27 @@ lexique.
 
 ### Android
 
-1. Sur le téléphone, ouvrez la page **Releases** du projet sur GitHub.
-2. Téléchargez `SimpleElektroCAD-<version>.apk`. Si vous avez un téléphone récent avec Gemini Nano
-   (Pixel 9/10, Galaxy S25/S26 et d'autres), vous pouvez aussi prendre `SimpleElektroCAD-Nano-<version>.apk` :
-   l'IA sur le téléphone lui-même (avec [PRO](#pro--lia-avec-un-abonnement)).
-3. Ouvrez le fichier téléchargé. Android demande si l'installation depuis cette source est permise —
-   autorisez-la.
-4. L'icône **Simple ElektroCAD** apparaît parmi vos applications.
+1. Sur votre téléphone, ouvrez la page **Releases** du projet sur GitHub.
+2. Touchez `SimpleElektroCAD-<version>.apk` pour le télécharger.
+   Vous avez un téléphone récent avec Gemini Nano (p. ex. Pixel 9/10 ou Galaxy S25/S26) ? Vous pouvez
+   alors prendre `SimpleElektroCAD-Nano-<version>.apk`. L'IA fonctionne alors sur le téléphone lui-même
+   (avec [PRO](#pro--lia-avec-un-abonnement)).
+3. Ouvrez le fichier téléchargé. Android demande si vous voulez installer des applications de cette
+   source. Touchez **Autoriser**.
+4. C'est fait : l'icône **Simple ElektroCAD** est parmi vos applications.
 
 ### Windows 10/11
 
-1. **Java.** Vous ne savez pas s'il est installé ? Installez-le :
-   [Adoptium Temurin JRE 21](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21)
-   → choisissez **JRE** et le fichier **.msi** → installez-le comme n'importe quel programme.
-2. Depuis la page **Releases**, téléchargez `SimpleElektroCAD-Setup-<version>.exe` (le plus simple) ou
-   le `.msi`.
-3. Lancez-le. Si Windows affiche la fenêtre bleue SmartScreen : **Informations complémentaires →
-   Exécuter quand même** (l'installateur n'est pas signé, c'est normal).
-4. S'il ne trouve pas Java, il propose la page de téléchargement. Le menu Démarrer reçoit
-   **Simple ElektroCAD** et le lien **Download Java** ; le bureau reçoit un raccourci.
+1. **Installez Java**, si vous ne l'avez pas encore. Ouvrez
+   [Adoptium Temurin JRE 21](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21),
+   choisissez **JRE** et le fichier **.msi**, et installez-le comme n'importe quel programme.
+2. Sur la page **Releases**, téléchargez `SimpleElektroCAD-Setup-<version>.exe`.
+   (Il existe aussi un `.msi`, si vous préférez.)
+3. Lancez le fichier. Vous voyez une fenêtre bleue de Windows (SmartScreen) ? Cliquez sur
+   **Informations complémentaires**, puis sur **Exécuter quand même**. Cette fenêtre apparaît parce que le
+   programme n'a pas de signature numérique ; il est sûr.
+4. C'est fait : Simple ElektroCAD est dans le menu Démarrer et sur le bureau.
+   Si Java manque encore, l'application ouvre elle-même la page de téléchargement.
 
 ---
 
@@ -82,24 +87,23 @@ lexique.
 <td width="40%"><img src="img/fr/01_start.png" width="300" alt="Projet vide sur le téléphone"></td>
 <td>
 
-Au premier démarrage s'ouvre un projet vide « Mijn woning ».
+La première fois, l'application ouvre un projet vide nommé « Mijn woning ».
 
-- **En haut :** le nom du projet, la flèche **↶ Annuler** et **⋮ Menu**.
-- **Sous le titre** (onglet Schéma) : **Tableaux**, **Vue d'ensemble**, les pages **‹ 1/3 ›**.
-- **Au milieu :** la feuille de dessin. Zoomez et déplacez avec deux doigts.
-- **En bas, cinq onglets :**
+- **En haut** se trouvent le nom du projet, la flèche **↶** (annuler) et **⋮** (le menu).
+- **Au milieu**, vous voyez la feuille de dessin. Zoomez et déplacez avec deux doigts.
+- **En bas**, il y a cinq onglets :
   - **Schéma** — le schéma unifilaire ;
-  - **Plan** — le plan de position ;
+  - **Plan** — le plan des pièces (plan de position) ;
   - **Tableau** — l'aspect du tableau vu de face ;
-  - **Blocs** — le schéma sous forme de liste, pour le modifier ;
-  - **IA** — description, contrôle, calcul. Le point rouge avec un nombre = nombre d'erreurs.
+  - **Blocs** — le schéma sous forme de liste, pour ajouter ou déplacer des éléments ;
+  - **IA** — contrôle, calculs et schéma à partir d'une description.
+    Un point rouge avec un nombre signifie : autant d'erreurs.
 
-Le projet est enregistré automatiquement — il n'y a pas de bouton « Enregistrer ».
+Vous n'avez jamais besoin d'« Enregistrer ». L'application enregistre tout elle-même.
 
 </td></tr></table>
 
-Sous Windows, tout est pareil, simplement plus large ; zoom avec la molette, déplacement en faisant
-glisser :
+Sous Windows, tout est pareil, simplement plus large. Zoomez avec la molette et déplacez en faisant glisser.
 
 <img src="img/fr/13_windows.png" width="720" alt="Fenêtre du programme sous Windows">
 
@@ -109,134 +113,150 @@ glisser :
 
 ### Étape 1. Ouvrir un exemple
 
+*Pourquoi : sur un exemple, vous pouvez tout essayer sans rien casser.*
+
 <table><tr>
 <td width="33%"><img src="img/fr/02_menu.png" width="250" alt="Menu"></td>
 <td width="33%"><img src="img/fr/04_examples.png" width="250" alt="Exemples"></td>
 <td>
 
-1. Touchez **⋮** (menu) en haut à droite.
-2. Choisissez **Exemples de schémas**.
+1. Touchez **⋮** en haut à droite.
+2. Touchez **Exemples de schémas**.
 3. Touchez **Maison avec plan des pièces**.
 
-L'exemple contient déjà un schéma, un étage et un tableau — idéal pour tout essayer.
-Rien ne peut mal tourner : chaque action s'annule avec **↶**.
+L'exemple s'ouvre. Il contient déjà un schéma, un plan et un tableau.
+
+Quelque chose ne vous plaît pas ? Touchez **↶**. Cela annule chaque étape.
 
 </td></tr></table>
 
 ### Étape 2. Propriétés du projet et vos coordonnées
+
+*Pourquoi : ces données figurent sur chaque feuille. Le contrôleur voit ainsi pour quelle adresse est le
+schéma et qui l'a dessiné.*
 
 <table><tr>
 <td width="33%"><img src="img/fr/03_project.png" width="250" alt="Propriétés du projet"></td>
 <td width="33%"><img src="img/fr/03b_project_installer.png" width="250" alt="Coordonnées de l'installateur"></td>
 <td>
 
-**Propriétés du projet**. Ces données vont dans le cartouche de chaque feuille et sur la page de titre :
-
-- **Nom** — p. ex. « ALGEMEEN BORD » ;
-- **Adresse de l'installation**, **Client** et son adresse ;
-- **Numéro du tableau** ;
-- **Installateur** : société, adresse, **numéro de TVA**, **téléphone**, e-mail ;
-- **Dessiné par** — vos initiales, **Date**.
-
-Plus bas (faites défiler), les données du raccordement : **schéma de liaison à la terre** (en Belgique
-généralement TT), **Ra** de la prise de terre, **Ik max** du gestionnaire de réseau. Si vous ne les
-connaissez pas, laissez-les telles quelles.
-
-Touchez **Enregistrer**.
+1. Touchez **⋮**, puis **Propriétés du projet**.
+2. Remplissez ce que vous savez :
+   - le **nom** du tableau, p. ex. « ALGEMEEN BORD » ;
+   - l'**adresse de l'installation**, le **client** et son adresse ;
+   - le **numéro du tableau** ;
+   - vos coordonnées d'**installateur** : société, adresse, **numéro de TVA**, téléphone et e-mail ;
+   - vos initiales sous **Dessiné par**, et la **date**.
+3. Faites défiler vers le bas. Vous y trouvez les données du raccordement au réseau.
+   Vous ne les connaissez pas ? Laissez-les telles quelles. Les valeurs par défaut conviennent à la
+   plupart des maisons belges.
+4. Touchez **Enregistrer**.
 
 </td></tr></table>
 
 ### Étape 3. Le schéma
+
+*Pourquoi : ici, vous voyez le schéma unifilaire tel qu'il sera imprimé, et vous modifiez un circuit.*
 
 <table><tr>
 <td width="33%"><img src="img/fr/05_schema.png" width="250" alt="Schéma"></td>
 <td width="33%"><img src="img/fr/06_schema_edit.png" width="250" alt="Modifier un disjoncteur"></td>
 <td>
 
-Onglet **Schéma** — schéma unifilaire dans le style EPLAN. Écartez deux doigts pour zoomer.
+1. Touchez **Schéma** en bas. Vous voyez le schéma unifilaire. Zoomez avec deux doigts.
+2. Touchez un **disjoncteur** : l'interrupteur qui protège un circuit. Un panneau s'ouvre en bas.
+3. Modifiez avec **−** et **+** :
+   - les **ampères** du disjoncteur, p. ex. 20 A ;
+   - la **section du câble**, p. ex. 2,5 mm².
+4. Sous les boutons se trouvent les valeurs calculées. **ΔU** est la tension perdue dans le câble : plus
+   le câble est long et fin, plus ce nombre est élevé.
 
-**Touchez un disjoncteur** — un panneau apparaît en bas :
+Essayez : mettez le câble à 1,5 mm². Le disjoncteur devient rouge. Cela signifie : ce câble est trop fin
+pour ce disjoncteur. Le nombre sur l'onglet **IA** augmente. Touchez **↶** pour revenir en arrière.
 
-- **− 20 A +** — courant nominal du disjoncteur ;
-- **− 2,5 mm² +** — section du câble ;
-- courbe, pôles, longueur du câble ;
-- une ligne de valeurs : Ib, Iz, **ΔU** (chute de tension), Ik ;
-- **Toutes les propriétés**, **Ajouter**, 🗑 supprimer.
-
-Tout est recalculé immédiatement. Essayez de mettre la section à 1,5 mm² — le disjoncteur devient
-rouge (erreur) et le nombre sur l'onglet **IA** augmente. Retour avec **↶**.
-
-**‹ 1/6 ›** — pages ; **Vue d'ensemble** — une vue compacte au lieu de la feuille A3.
+Avec **‹ 1/6 ›**, vous feuilletez les feuilles. **Vue d'ensemble** montre le schéma de façon plus compacte.
 
 </td></tr></table>
 
 ### Étape 4. Blocs : ajouter une prise
 
+*Pourquoi : dans la liste, vous ajoutez ou déplacez un élément rapidement, sans dessiner.*
+
 <table><tr>
 <td width="33%"><img src="img/fr/07_blocks.png" width="250" alt="Blocs"></td>
 <td>
 
-L'onglet **Blocs** montre le schéma sous forme de liste : alimentation **TELLER** (compteur) →
-**différentiel général** → circuits **A Keuken, B Living…** → points **A.1, A.2…** (prises, points
-lumineux).
+Touchez **Blocs** en bas. Vous voyez le schéma sous forme de liste, de haut en bas :
+le **TELLER** (le compteur), le **différentiel général**, les **circuits** (A Keuken, B Living…) et dans
+chaque circuit les **points** (A.1, A.2… : prises, points lumineux).
 
-- **+** à droite d'une ligne — ajouter un bloc à l'intérieur. P. ex. **+** sur le circuit « Keuken » →
-  prise. L'application ne propose que ce qui y est permis.
-- **⋮** — menu du bloc : monter / descendre, dupliquer, renommer, déplacer vers…, supprimer, toutes les
-  propriétés.
-- **⠿** à gauche — saisissez le bloc et déposez-le ailleurs (autre circuit, autre différentiel).
-- Crayon à côté du nom du tableau — renommer le tableau ; **+ Tableau** — ajouter un tableau.
+Pour ajouter une prise :
+
+1. Touchez **+** à côté du circuit « Keuken ».
+2. Touchez **Prise**. La nouvelle prise apparaît à la fin du circuit.
+
+L'application ne propose que ce que le RGIE permet à cet endroit.
+
+Vous pouvez aussi :
+
+- **⋮** à côté d'un bloc : le monter ou le descendre, le copier, le renommer, le déplacer ou le supprimer.
+- **⠿** à gauche d'un bloc : maintenez et faites-le glisser vers un autre circuit.
+- **+ Tableau** en haut : ajouter un deuxième tableau.
 
 </td></tr></table>
 
-Sous Windows, la même chose dans une fenêtre large :
+Sous Windows, vous voyez la même liste dans une fenêtre plus large :
 
 <img src="img/fr/16_windows_blocks.png" width="720" alt="Blocs sous Windows">
 
 ### Étape 5. Le plan de position
 
+*Pourquoi : le plan de position montre au contrôleur où se trouve chaque point dans la maison.*
+
 <table><tr>
 <td width="33%"><img src="img/fr/08_plan.png" width="250" alt="Plan sur le téléphone"></td>
 <td>
 
-Onglet **Plan**. Les boutons en haut :
+Touchez **Plan** en bas. En haut se trouvent les boutons :
 
-- **Gelijkvloers** — l'étage (menu : nouvel étage, renommer, supprimer) ;
-- **+ Pièce** — une nouvelle pièce (nom, largeur, profondeur), ensuite portes et fenêtres dans son menu ;
-- **Sélection** — choisir et faire glisser : touchez d'abord une pièce, puis faites-la glisser
-  (par un bord ou un coin = changer la taille) ;
-- **Placer** — prises, points lumineux, interrupteurs : **chaque toucher = un nouveau point** ;
-  prises et interrupteurs se collent d'eux-mêmes au mur ;
-- **Mobilier** — armoire, table, baignoire, douche, lavabo (en pointillés, pas dans le schéma).
+- **Gelijkvloers** — l'étage. Touchez-le pour ajouter ou renommer un étage.
+- **+ Pièce** — ajouter une pièce. Donnez un nom, une largeur et une profondeur. Les portes et les
+  fenêtres s'ajoutent ensuite dans le menu de la pièce.
+- **Sélection** — choisir un élément et le faire glisser. Touchez une pièce et faites-la glisser. Tirez
+  sur un bord ou un coin pour l'agrandir ou la réduire.
+- **Placer** — poser des prises, des points lumineux et des interrupteurs. Chaque toucher pose un
+  nouveau point. Les prises et les interrupteurs se collent d'eux-mêmes au mur.
+- **Mobilier** — armoire, table, baignoire, douche, lavabo. Ils montrent seulement où les choses se
+  trouvent ; ils ne font pas partie du schéma.
 
-Avant de placer, choisissez un **circuit** (p. ex. « A Keuken ») — le point y est ajouté. Si vous
-choisissez un **groupe (différentiel)**, l'application crée elle-même un nouveau disjoncteur avec le bon
-câble.
+Avant de placer, choisissez un **circuit**, p. ex. « A Keuken ». Le nouveau point va alors dans ce circuit.
 
 </td></tr></table>
 
 <img src="img/fr/14_windows_plan.png" width="720" alt="Plan sous Windows">
 
-Regardez la salle de bains : autour de la baignoire et de la douche se trouve une ligne pointillée
-**V1 / V2**. Ce sont les volumes de la salle de bains selon le RGIE : une prise ou un interrupteur à
-l'intérieur est une erreur.
+Regardez la salle de bains. Autour de la baignoire et de la douche se trouve une ligne pointillée avec
+**V1** et **V2**. Ce sont les volumes de la salle de bains. Aucune prise ni aucun interrupteur ne peut s'y
+trouver. Si vous en placez un quand même, l'application signale une erreur.
 
 ### Étape 6. La vue du tableau
+
+*Pourquoi : vous voyez si tout tient dans le coffret, et comment vous allez monter le tableau.*
 
 <table><tr>
 <td width="33%"><img src="img/fr/09_board.png" width="250" alt="Tableau"></td>
 <td>
 
-Onglet **Tableau** — l'aspect du tableau vu de face : rails DIN, appareils à leur largeur réelle,
-étiquettes.
+Touchez **Tableau** en bas. Vous voyez le tableau de face : les rails, chaque appareil à sa largeur
+réelle, avec son étiquette.
 
-- Le coffret est choisi automatiquement (Hager Volta, Gamma, Vega, Vega D) ; prenez-en un autre avec le
-  bouton en haut (**Gamma 2×13**).
-- **Touchez un appareil** — déplacez-le à gauche/droite, une rangée plus haut/plus bas, insérez une
-  réserve.
-- **Auto** — rétablir la disposition automatique.
+- L'application choisit elle-même un coffret Hager adapté. Vous en voulez un autre ? Touchez le nom du
+  coffret en haut, p. ex. **Gamma 2×13**.
+- Touchez un appareil pour le déplacer à gauche, à droite, une rangée plus haut ou plus bas, ou pour
+  insérer une place libre (réserve).
+- **Auto** remet tout comme l'application l'avait proposé.
 
-Les nouveaux circuits du schéma apparaissent d'eux-mêmes dans le tableau.
+Quand vous ajoutez un circuit au schéma, il apparaît de lui-même dans le tableau.
 
 </td></tr></table>
 
@@ -244,109 +264,123 @@ Les nouveaux circuits du schéma apparaissent d'eux-mêmes dans le tableau.
 
 ### Étape 7. Le contrôle RGIE
 
+*Pourquoi : l'application trouve les erreurs avant le contrôleur, et les corrige le plus souvent elle-même.*
+
 <table><tr>
 <td width="33%"><img src="img/fr/11_ai_errors.png" width="250" alt="Contrôle RGIE"></td>
 <td width="33%"><img src="img/fr/12_schema_errors.png" width="250" alt="Erreurs sur le schéma"></td>
 <td>
 
-Pour cela, ouvrez l'exemple **Erreurs à contrôler** via ⋮ → Exemples de schémas.
+1. Ouvrez un exemple avec des erreurs : **⋮ → Exemples de schémas → Erreurs à contrôler**.
+2. Touchez **IA** en bas et descendez jusqu'à **Contrôle selon le RGIE**.
+3. Vous voyez combien il y a d'erreurs et d'avertissements. En dessous, chaque erreur est expliquée en
+   mots simples, p. ex. « Circuit C : lave-linge — différentiel 30 mA requis ».
+4. Choisissez ce que vous voulez faire :
+   - touchez le **lien bleu** sous une erreur pour corriger seulement celle-là ;
+   - touchez **Afficher** pour voir l'endroit sur le schéma (en rouge) ;
+   - touchez **Tout corriger automatiquement** pour tout régler d'un coup.
 
-Sur l'onglet **IA**, descendez jusqu'à **Contrôle selon le RGIE** : le nombre d'erreurs et
-d'avertissements, et en dessous chaque constat en mots simples. P. ex. « Circuit C : lave-linge —
-différentiel 30 mA requis ».
-
-- le lien bleu sous le constat — corriger ce point-là ;
-- **Afficher** — aller à cet endroit du schéma (marqué en rouge) ;
-- **Tout corriger automatiquement**.
-
-Touchez « Tout corriger automatiquement » et regardez le schéma. Pas bon ? **↶**.
+Regardez ensuite le schéma. Ce n'est pas ce que vous vouliez ? Touchez **↶**.
 
 </td></tr></table>
 
 ### Étape 8. Schéma à partir d'une description
 
+*Pourquoi : vous avez un premier schéma en une minute, sans dessiner.*
+
 <table><tr>
 <td width="33%"><img src="img/fr/10_ai.png" width="250" alt="Description"></td>
 <td>
 
-En haut de l'onglet **IA** se trouve **Description du schéma**. Pas besoin de dessiner, vous pouvez
-écrire :
+1. Touchez **IA** en bas. En haut se trouve **Description du schéma**.
+2. Tapez quelles pièces il y a et ce qu'elles contiennent, p. ex. :
 
-> Cuisine : 6 prises, plaque de cuisson, four, lave-vaisselle ; Salle de bain : 2 points lumineux, 1 prise
+   > Cuisine : 6 prises, plaque de cuisson, four, lave-vaisselle ; Salle de bain : 2 points lumineux, 1 prise
 
-et toucher **Appliquer (hors ligne)**. L'application crée elle-même les circuits, disjoncteurs,
-différentiels et câbles selon le RGIE. Vous pouvez écrire en français, en néerlandais, en anglais ou en
-russe.
+3. Touchez **Appliquer (hors ligne)**.
 
-- « Garage : +2 prises » — ajouter à l'existant ; « -1 point lumineux » — retirer.
-- **Schéma actuel** — votre schéma sous forme de texte ; **Modifier comme texte** — changez-le et
-  appliquez à nouveau.
-- **Exemple** — remplir un texte d'exemple.
-- **Avec Claude** — comprend un texte libre dans chacune des langues de l'application (« deux prises
-  doubles près de la fenêtre de la cuisine… »). C'est une fonction [PRO](#pro--lia-avec-un-abonnement).
-  Dans la version Nano : **Avec Gemini Nano**, également avec PRO.
+L'application crée elle-même les circuits, disjoncteurs, différentiels et câbles, selon le RGIE.
+Vous pouvez écrire en français, en néerlandais, en anglais ou en russe.
 
-Plus bas sur cet onglet : **Schéma du tableau par photo**, **Calcul des circuits**, **Répartition des
-phases**, **Tableaux et matériel**.
+Vous voulez ajouter ou retirer quelque chose plus tard ? Tapez p. ex. « Garage : +2 prises » ou
+« -1 point lumineux » et touchez de nouveau **Appliquer (hors ligne)**.
+
+Également utile :
+
+- **Schéma actuel** montre votre schéma sous forme de texte. Avec **Modifier comme texte**, vous changez
+  ce texte.
+- **Exemple** remplit un texte d'exemple.
+- **Avec Claude** comprend aussi des phrases ordinaires, comme « deux prises doubles près de la fenêtre de
+  la cuisine ». C'est une fonction [PRO](#pro--lia-avec-un-abonnement). Dans la version Nano, le bouton
+  s'appelle **Avec Gemini Nano**.
+
+Plus bas sur cet onglet se trouvent **Schéma du tableau par photo**, **Calcul des circuits**,
+**Répartition des phases** et **Tableaux et matériel**.
 
 </td></tr></table>
 
 ### Étape 9. Imprimer un PDF
 
-**⋮ → Exporter PDF (EPLAN A3, toutes les feuilles)**. Sur le téléphone s'ouvre « Partager » (mail, Drive,
-imprimer), sous Windows la fenêtre « Enregistrer sous ». Le PDF contient le jeu complet :
+*Pourquoi : le PDF est ce que vous imprimez, envoyez au client ou remettez au contrôleur.*
+
+1. Touchez **⋮**, puis **Exporter PDF (EPLAN A3, toutes les feuilles)**.
+2. Sur le téléphone, vous choisissez où va le PDF : mail, Drive ou imprimante.
+   Sous Windows, vous choisissez un dossier pour enregistrer le PDF.
+
+Le PDF contient ces feuilles :
 
 | | |
 |---|---|
-| <img src="img/s1_titelblad.jpg" width="340" alt="Page de titre"> | **Page de titre** (*titelblad*) — avant le schéma de chaque tableau et sous-tableau : adresse, client, installateur avec numéro de TVA et contact, données du raccordement, liste des feuilles. |
-| <img src="img/s2_eendraadschema.jpg" width="340" alt="Schéma unifilaire"> | **Schéma unifilaire** (*eendraadschema*) — avec repères (-Q0, -FD1, -F1…), câbles et numéros de points. |
-| <img src="img/s3_situatieschema.jpg" width="340" alt="Plan de position"> | **Plan de position** (*situatieschema*) — étage avec points, volumes de la salle de bains, tableau « Overzicht punten » et légende. |
-| <img src="img/s4_bordaanzicht.jpg" width="340" alt="Vue du tableau"> | **Vue du tableau** (*bordaanzicht*) — face avant du tableau avec occupation et réserves. |
-| <img src="img/s6_stuklijst.jpg" width="340" alt="Liste de matériel"> | **Liste de matériel** (*stuklijst*) — appareils, points, mètres de câble, coffret. |
-| <img src="img/s5_berekeningen.jpg" width="340" alt="Calculs"> | **Calculs** (*berekeningen*) — par circuit : Ib, In, Iz, ΔU, Zs, Ik. |
+| <img src="img/s1_titelblad.jpg" width="340" alt="Page de titre"> | **Page de titre** (*titelblad*) — avant chaque tableau : adresse, client, installateur, données du raccordement et liste des feuilles. |
+| <img src="img/s2_eendraadschema.jpg" width="340" alt="Schéma unifilaire"> | **Schéma unifilaire** (*eendraadschema*) — avec les noms des appareils (-Q0, -FD1, -F1…), les câbles et les numéros des points. |
+| <img src="img/s3_situatieschema.jpg" width="340" alt="Plan de position"> | **Plan de position** (*situatieschema*) — le plan avec les points, les volumes de la salle de bains, un récapitulatif des points et une légende. |
+| <img src="img/s4_bordaanzicht.jpg" width="340" alt="Vue du tableau"> | **Vue du tableau** (*bordaanzicht*) — le tableau de face, avec les places libres. |
+| <img src="img/s6_stuklijst.jpg" width="340" alt="Liste de matériel"> | **Liste de matériel** (*stuklijst*) — tout ce qu'il faut acheter : appareils, points, mètres de câble et coffret. |
+| <img src="img/s5_berekeningen.jpg" width="340" alt="Calculs"> | **Calculs** (*berekeningen*) — courants et chute de tension par circuit, pour qui veut les vérifier. |
 
-En bas de chaque feuille se trouve le cartouche avec vos données (étape 2) et « Blad n / N ».
+En bas de chaque feuille se trouve un cadre avec vos données de l'étape 2.
 
-Également dans le menu : **DXF** (toutes les feuilles pour AutoCAD), **SVG** (feuille actuelle),
-**Liste de matériel (CSV)** (pour Excel), **Exporter le projet (JSON)**.
+Via le menu, vous pouvez aussi exporter en **DXF** (pour AutoCAD), en **SVG** (une feuille en image),
+la **Liste de matériel (CSV)** (pour Excel) et **Exporter le projet (JSON)** (une copie de sécurité).
 
 ---
 
 ## Votre propre projet de zéro
 
-1. **Nouveau projet**.
-2. **⋮ → Propriétés du projet** — adresse, client, vos coordonnées (étape 2).
-3. **IA → Description du schéma** — listez les pièces et les appareils, **Appliquer (hors ligne)**.
-   C'est le chemin le plus rapide vers un premier schéma.
-4. **Plan → + Pièce** pour chaque pièce (nom, dimensions), ensuite portes et fenêtres.
-5. **Depuis le schéma** — placer les points du schéma ; points supplémentaires avec **Placer**.
-6. **Schéma / Blocs** — vérifiez courants nominaux, câbles et longueurs.
-7. **IA → Contrôle selon le RGIE** — jusqu'à « Erreurs : 0 ».
-8. **Tableau** — vérifiez la disposition et le coffret.
-9. **⋮ → Exporter PDF.**
+Maintenant que vous connaissez tout, faites votre propre projet. Suivez cet ordre :
 
-Besoin d'un autre tableau (garage, appartement, sous-tableau à l'étage) ? **Schéma → Tableaux →
-Ajouter un tableau…** : un *sous-tableau* est alimenté par un circuit d'un autre tableau, une
-*alimentation séparée* a son propre compteur.
+1. Touchez **⋮ → Nouveau projet**.
+2. Remplissez vos données via **⋮ → Propriétés du projet** (comme à l'étape 2).
+3. Allez dans **IA → Description du schéma**. Tapez les pièces et les appareils et touchez
+   **Appliquer (hors ligne)**. C'est le chemin le plus rapide vers un premier schéma.
+4. Allez dans **Plan**. Ajoutez chaque pièce avec **+ Pièce**, avec ses dimensions. Ajoutez les portes et
+   les fenêtres.
+5. Touchez **Depuis le schéma**. L'application pose les points du schéma sur le plan. Déplacez-les au bon endroit.
+6. Vérifiez les disjoncteurs, câbles et longueurs de câble dans **Schéma** ou **Blocs**.
+7. Allez dans **IA → Contrôle selon le RGIE** et corrigez les erreurs, jusqu'à « Erreurs : 0 ».
+8. Vérifiez dans **Tableau** si tout tient dans le coffret.
+9. Faites le PDF : **⋮ → Exporter PDF**.
+
+Besoin d'un autre tableau, p. ex. pour le garage ou un étage ? Allez dans **Schéma → Tableaux →
+Ajouter un tableau…**. Choisissez **sous-tableau** s'il est alimenté par un autre tableau. Choisissez
+**alimentation séparée** s'il a son propre compteur.
 
 ---
 
 ## PRO : l'IA avec un abonnement
 
-Tout ce que vous avez vu plus haut — schéma, plan, tableau, contrôle RGIE, PDF et DXF — est et reste
-**gratuit**. **PRO** ajoute l'IA :
+Tout ce que vous avez vu plus haut est et reste **gratuit** : schéma, plan, tableau, contrôle RGIE, PDF
+et DXF. **PRO** ajoute une IA qui rend le travail plus rapide :
 
-- **Avec Claude** (étape 8) : un schéma à partir d'un texte libre ;
-- **Schéma du tableau par photo** : un schéma à partir d'une photo d'un tableau existant ;
-- **Analyse du schéma** par l'IA.
-
-L'IA passe par le serveur de Simple ElektroCAD tant que votre abonnement est actif.
+- **Avec Claude** (étape 8) : l'IA fait un schéma à partir de phrases ordinaires ;
+- **Schéma du tableau par photo** : prenez en photo un tableau existant, l'IA en fait un schéma ;
+- **Analyse** : l'IA relit votre schéma et donne des conseils.
 
 | | |
 |---|---|
-| Prix | **9,99 € HTVA par mois** (vous payez 12,09 € TVAC, TVA 21 %) |
-| Paiement | via Mollie : Bancontact, iDEAL, carte ; ensuite automatiquement chaque mois |
-| Résiliation | à tout moment dans l'application ; PRO fonctionne jusqu'à la fin du mois payé |
+| Prix | **€ 9,99 HTVA par mois** (vous payez € 12,09 TVAC, TVA 21 %) |
+| Paiement | via Mollie : Bancontact, iDEAL ou carte. Ensuite automatiquement chaque mois. |
+| Résiliation | quand vous voulez, dans l'application. PRO fonctionne jusqu'à la fin du mois payé. |
 
 ### Démarrer PRO, pas à pas
 
@@ -355,43 +389,43 @@ L'IA passe par le serveur de Simple ElektroCAD tant que votre abonnement est act
 <td width="50%"><img src="img/fr/19_pro_active.png" width="250" alt="PRO actif"></td>
 </tr></table>
 
-1. **⋮ → PRO**. La fenêtre montre ce que fait PRO et le prix.
-2. Saisissez votre **e-mail** et touchez **Recevoir le code**. Pas besoin de mot de passe.
-3. Ouvrez l'e-mail de Simple ElektroCAD, tapez le **code à 6 chiffres** et touchez **Se connecter**.
-   (Pas d'e-mail ? Regardez dans les indésirables. **Autre e-mail** vous ramène en arrière.)
-4. Touchez **Passer à PRO · € 9,99 HTVA par mois**. Le navigateur ouvre la page de paiement de Mollie.
-5. Payez. Vous voyez ensuite la page « Merci » ; revenez à l'application.
-6. Touchez **Actualiser le statut**. Il y a maintenant en vert **PRO actif, prochain renouvellement le …**.
+1. Touchez **⋮ → PRO**. Vous voyez ce que fait PRO et ce qu'il coûte.
+2. Saisissez votre **adresse e-mail** et touchez **Recevoir le code**. Pas besoin de mot de passe.
+3. Vous recevez un e-mail avec un **code à 6 chiffres**. Tapez ce code dans l'application et touchez
+   **Se connecter**. Pas d'e-mail ? Regardez dans vos indésirables. Mauvaise adresse ? Touchez **Autre e-mail**.
+4. Touchez **Passer à PRO**. La page de paiement de Mollie s'ouvre.
+5. Payez. Vous voyez ensuite « Merci ». Revenez à l'application.
+6. Touchez **Actualiser le statut**. En vert, il y a maintenant **PRO actif, prochain renouvellement le …**.
 
-Sur l'onglet **IA**, les boutons avec Claude fonctionnent tout de suite. Sans PRO, l'onglet montre le
-cadre **IA — dans la version PRO** avec le bouton **En savoir plus sur PRO**, et un bouton Claude ouvre la
-fenêtre PRO.
+C'est fait. Sur l'onglet **IA**, les boutons avec Claude fonctionnent maintenant tout de suite.
 
 ### Utilisation de l'IA
 
-Dans **⋮ → PRO**, vous voyez **IA ce mois-ci : … jetons** : la quantité de texte que l'IA a lue et
-écrite pour vous ce mois-ci (un jeton correspond à peu près à une syllabe). Le compteur repart à zéro le
-1er du mois. Un schéma à partir d'une description prend en général quelques milliers de jetons.
+Dans **⋮ → PRO**, vous voyez **IA ce mois-ci : … jetons**. C'est la quantité de texte que l'IA a lue et
+écrite pour vous ce mois-ci. Un jeton correspond à peu près à une syllabe. Un schéma à partir d'une
+description prend en général quelques milliers de jetons. Le 1er du mois, le compteur repart à zéro.
 
-L'abonnement couvre un usage normal. En cas d'usage exceptionnellement intensif, l'IA peut refuser
-jusqu'au 1er du mois suivant ; le reste de l'application continue de fonctionner normalement.
+L'abonnement est prévu pour un usage normal. Si vous utilisez l'IA exceptionnellement beaucoup, elle peut
+faire une pause jusqu'au 1er du mois suivant. Le reste de l'application continue de fonctionner normalement.
 
 ### Résilier et se déconnecter
 
-- **Résilier l'abonnement** → **Oui, résilier**. Mollie ne prélève plus rien ; PRO fonctionne jusqu'à la
-  date indiquée dans la fenêtre. Plus tard, vous pouvez de nouveau **Passer à PRO**.
-- **Se déconnecter** — déconnecte cet appareil. Votre abonnement continue ; connectez-vous avec le même
-  e-mail pour l'utiliser sur un autre appareil (téléphone ou Windows).
+- **Résilier :** touchez **Résilier l'abonnement**, puis **Oui, résilier**. Mollie ne prélève plus rien.
+  PRO fonctionne encore jusqu'à la date indiquée dans la fenêtre. Vous pouvez toujours **Passer à PRO**
+  plus tard.
+- **Se déconnecter :** touchez **Se déconnecter**. Cet appareil est déconnecté, mais votre abonnement
+  continue. Connectez-vous avec la même adresse e-mail pour utiliser PRO sur un autre appareil, p. ex.
+  sous Windows.
 
 ### Si quelque chose ne fonctionne pas
 
-| Ce que vous voyez | Que faire |
+| Ce que vous voyez | Ce que vous faites |
 |---|---|
-| « Paiement pas encore confirmé » | Attendez une minute et touchez **Actualiser le statut**. |
-| « Le paiement a échoué » | Touchez de nouveau **Passer à PRO** et payez à nouveau. |
-| L'IA dit que l'utilisation de ce mois est épuisée | Attendez le 1er du mois. |
-| « Reconnectez-vous » | **⋮ → PRO**, demandez un nouveau code. |
-| Pas d'internet | L'IA ne fonctionne pas ; tout le reste, si. |
+| « Paiement pas encore confirmé » | Attendez une minute. Touchez ensuite **Actualiser le statut**. |
+| « Le paiement a échoué » | Touchez de nouveau **Passer à PRO** et payez encore une fois. |
+| L'IA dit que l'utilisation de ce mois est épuisée | Attendez le 1er du mois. Le reste de l'application fonctionne. |
+| « Reconnectez-vous » | Touchez **⋮ → PRO** et demandez un nouveau code. |
+| Pas d'internet | L'IA ne fonctionne pas. Tout le reste, si. |
 
 ---
 
@@ -401,46 +435,45 @@ jusqu'au 1er du mois suivant ; le reste de l'application continue de fonctionner
 
 | Élément | Ce qu'il fait |
 |---|---|
-| Propriétés du projet | Nom, adresses, client, installateur (adresse, TVA, téléphone, e-mail), numéro du tableau, liaison à la terre, Ra, Ik max, Zs du réseau. |
-| Nouveau projet | Projet vide (le précédent revient avec ↶). |
-| Exemples de schémas | 4 exemples : immeuble à appartements, maison, schéma avec erreurs, maison avec plan des pièces. Données fictives. |
-| Exporter PDF / DXF / SVG | Feuilles de dessin. |
-| CSV | Liste de matériel pour Excel. |
-| JSON | Sauvegarde et transfert vers un autre appareil. |
-| Profil de contrôle | Limites du contrôle (ΔU, prises par circuit, réserves…), préréglages RGIE et Strict. Ne peut que rendre le RGIE plus strict. |
-| PRO | Connexion par code e-mail, souscrire ou résilier l'abonnement, statut et jetons d'IA de ce mois. |
-| Язык · Taal · Langue · Language | Langue de l'application : Nederlands, Français, English, Русский. |
-| Manuel d'utilisation (PDF) | Ouvre ce manuel dans la langue de l'application. |
-| Rechercher des mises à jour | Compare avec la dernière version sur GitHub et donne le lien vers le bon fichier (APK ou installateur Windows). Cela se fait aussi tout seul, une fois par jour au démarrage. |
+| Propriétés du projet | Les données pour les feuilles : adresse, client, installateur, numéro du tableau, et les données du raccordement. |
+| Nouveau projet | Commence un projet vide. Vous récupérez le précédent avec ↶. |
+| Exemples de schémas | Quatre exemples pour s'exercer. Les données sont inventées. |
+| Exporter PDF / DXF / SVG | Les feuilles de dessin, à imprimer ou à envoyer. |
+| CSV | La liste de matériel, à ouvrir dans Excel. |
+| JSON | Une copie de sécurité du projet, ou pour le transférer vers un autre appareil. |
+| Profil de contrôle | La sévérité du contrôle. Vous pouvez rendre le RGIE plus strict, jamais plus souple. |
+| PRO | Se connecter, souscrire ou résilier l'abonnement, et voir combien d'IA vous avez utilisé ce mois-ci. |
+| Язык · Taal · Langue · Language | La langue de l'application. |
+| Manuel d'utilisation (PDF) | Ouvre ce manuel, dans la langue de l'application. |
+| Rechercher des mises à jour | Cherche une nouvelle version et donne le lien de téléchargement. L'application le fait aussi elle-même, une fois par jour. |
 
 ### Ce que l'application contrôle
 
-- Différentiel ≤ 300 mA à l'origine ; 30 mA pour la salle de bains, le lave-linge, le sèche-linge et le
-  lave-vaisselle, les volumes et les points extérieurs ; avec Ra 30–100 Ω, 30 mA sur tous les circuits.
-- Au maximum 8 prises par circuit ; circuits de prises au moins 2,5 mm² et au plus 20 A.
-- La section du câble convient au disjoncteur, compte tenu du mode de pose (tube, groupement,
-  température).
-- Gros appareils sur leur propre circuit ; borne de recharge sur un différentiel de type A/B.
-- Chute de tension ΔU ≤ 3 % pour l'éclairage et 5 % pour le reste.
-- Courant de court-circuit suffisant pour faire déclencher le disjoncteur ; pouvoir de coupure
-  Icn ≥ Ik max.
-- Volumes V1/V2 et zone d'éclaboussures du lavabo ; points extérieurs.
-- Charge du raccordement, place et réserves dans le tableau.
+- **Différentiel** (l'interrupteur qui vous protège contre l'électrocution) : au plus 300 mA à
+  l'origine. 30 mA pour la salle de bains, le lave-linge, le sèche-linge, le lave-vaisselle et tout ce qui
+  est à l'extérieur.
+- **Prises :** au plus 8 par circuit, sur un câble d'au moins 2,5 mm² et un disjoncteur d'au plus 20 A.
+- **Section du câble :** le câble doit supporter le courant du disjoncteur. L'application tient compte de
+  la façon dont le câble est posé (dans un tube, avec d'autres câbles, dans la chaleur).
+- **Gros appareils** comme le four et la plaque de cuisson : chacun sur son propre circuit. Une borne de
+  recharge reçoit un différentiel de type A ou B.
+- **Chute de tension :** au plus 3 % pour l'éclairage et 5 % pour le reste. Les câbles longs et fins
+  perdent trop.
+- **Court-circuit :** le disjoncteur doit couper assez vite en cas de court-circuit, et être assez
+  robuste pour le courant du réseau.
+- **Volumes** de la salle de bains (V1/V2) et la zone d'éclaboussures autour du lavabo.
+- **Le tableau :** est-ce que tout tient, et reste-t-il de la place libre.
 
 ### Bon à savoir
 
-- **Icônes** — dans la liste Blocs, dans le menu **+** et lors du placement sur le plan, chaque appareil
-  montre son symbole : prise, point lumineux, interrupteurs comme sur le plan de position, appareils avec
-  leur icône, disjoncteur et différentiel comme sur le schéma unifilaire.
-- **Prise double** = un point : sélectionnez le point sur le plan → **+ prise**.
-- **Placement libre** sur le plan — un point pas au mur (p. ex. un point lumineux au milieu de la pièce).
-- **À l'extérieur**, vous pouvez aussi placer des points : près de la façade, ils vont sur le mur
-  extérieur, plus loin ils sont libres (jardin, terrasse) ; ces circuits doivent être sur 30 mA.
-- **Point vers un autre circuit** — sélectionnez le point sur le plan et choisissez un autre circuit dans
-  le menu.
-- **Va-et-vient et permutateur** sont dans la liste des appareils.
-- **Composant de tableau** (contacteur, relais temporisé, parafoudre) — saisissez vous-même la largeur en
-  modules.
+- **Icônes :** chaque appareil montre son symbole comme sur le dessin. Vous le reconnaissez ainsi vite.
+- **Prise double :** c'est un seul point. Sélectionnez le point sur le plan et touchez **+ prise**.
+- **Placement libre :** un point ne doit pas forcément être au mur, p. ex. un point lumineux au milieu de la pièce.
+- **À l'extérieur :** vous pouvez aussi poser des points dans le jardin ou sur la terrasse. Ces circuits
+  doivent être sur 30 mA.
+- **Autre circuit :** sélectionnez le point sur le plan et choisissez un autre circuit dans le menu.
+- **Va-et-vient et permutateur** (commander une lampe de deux ou trois endroits) sont dans la liste des appareils.
+- **Autres appareils dans le tableau** (p. ex. un contacteur ou un parafoudre) : saisissez vous-même la largeur.
 
 ---
 
@@ -448,59 +481,59 @@ jusqu'au 1er du mois suivant ; le reste de l'application continue de fonctionner
 
 L'application et les dessins utilisent les termes belges en néerlandais. Voici ce qu'ils signifient.
 
-| Terme | Signification |
+| Mot | Ce qu'il signifie |
 |---|---|
-| **Eendraadschema** | Schéma unifilaire : chaque circuit dessiné avec une seule ligne. Obligatoire pour le contrôle. |
-| **Situatieschema** | Plan de position : les pièces avec l'emplacement des points. |
-| **AREI / RGIE** | Règlement général sur les installations électriques (Belgique). |
+| **Eendraadschema** | Schéma unifilaire : le schéma du tableau, chaque circuit sur une ligne. Le contrôle le demande. |
+| **Situatieschema** | Plan de position : le plan des pièces avec l'emplacement de chaque prise, point lumineux et interrupteur. |
+| **AREI / RGIE** | Le règlement belge sur les installations électriques. |
 | **Keuring** | Contrôle de conformité de l'installation par un organisme agréé. |
-| **Kring** | Circuit : un circuit derrière un disjoncteur, p. ex. toutes les prises de la cuisine. Lettre A, B, C… |
-| **Automaat** | Disjoncteur d'un circuit (-F1, -F2…). |
-| **Differentieel** | Interrupteur différentiel (-FD1, -FI1…) : 300 mA à l'origine, 30 mA pour les locaux humides. |
-| **Hoofdschakelaar** | Interrupteur général (-Q0). |
-| **TELLER** | Compteur, le raccordement au réseau. |
-| **(Onder)verdeelbord** | Tableau (divisionnaire) de distribution. |
-| **Bordaanzicht** | Vue de face du tableau. |
-| **Stuklijst** | Liste de matériel. |
-| **Punt** | Un point de raccordement : prise, point lumineux, interrupteur. Numéro A.1, A.2… |
+| **Kring** | Circuit : tout ce qui se trouve derrière un disjoncteur, p. ex. les prises de la cuisine. Chaque circuit a une lettre : A, B, C… |
+| **Automaat** | Disjoncteur : l'interrupteur qui protège un circuit. Sur le dessin : -F1, -F2… |
+| **Differentieel** | Différentiel : l'interrupteur qui vous protège contre l'électrocution : 300 mA pour toute la maison, 30 mA pour les locaux humides. Sur le dessin : -FD1… |
+| **Hoofdschakelaar** | Interrupteur général : coupe tout le tableau. Sur le dessin : -Q0. |
+| **TELLER** | Le compteur : là où le courant du réseau arrive. |
+| **Verdeelbord** | Tableau de distribution : le coffret avec les disjoncteurs. Un *onderverdeelbord* (sous-tableau) est alimenté par un autre tableau. |
+| **Bordaanzicht** | Le tableau dessiné de face. |
+| **Stuklijst** | Liste de matériel : tout le matériel. |
+| **Punt** | Point : une prise, un point lumineux ou un interrupteur. Chaque point a un numéro : A.1, A.2… |
 | **ΔU** | Chute de tension dans le câble, en %. |
-| **Ib / In / Iz** | Courant d'emploi / courant nominal du disjoncteur / courant admissible du câble. |
-| **Ik, Zs** | Courant de court-circuit et impédance de boucle — ils déterminent si le disjoncteur déclenche à temps. |
-| **TT, Ra** | Schéma de liaison à la terre (en Belgique généralement TT) et résistance de la prise de terre. |
-| **BTW** | Numéro de TVA de l'entreprise (BE 0123.456.789). |
+| **Ib, In, Iz** | Le courant dont l'appareil a besoin, le courant du disjoncteur, et le courant que le câble supporte. |
+| **Ik, Zs** | Le courant en cas de court-circuit, et la résistance du circuit. Ensemble, ils décident si le disjoncteur coupe à temps. |
+| **TT, Ra** | La façon dont la maison est mise à la terre (en Belgique généralement TT), et la résistance de la prise de terre. |
 
 ---
 
 ## Questions fréquentes
 
-**Quelque chose a mal tourné — comment annuler ?** Le bouton **↶** en haut annule les actions une par
-une.
+**Quelque chose a mal tourné. Comment revenir en arrière ?**
+Touchez **↶** en haut. Chaque toucher annule une étape.
 
-**Où le projet est-il enregistré ?** Automatiquement, sur l'appareil. Pour une copie : **⋮ → Exporter le
-projet (JSON)** ; ouvrez-la sur un autre appareil avec **Importer un projet (JSON)**.
+**Où est mon projet ?**
+Sur votre appareil. L'application l'enregistre elle-même. Vous voulez une copie ? Touchez
+**⋮ → Exporter le projet (JSON)**. Sur un autre appareil, ouvrez-le avec **Importer un projet (JSON)**.
 
-**Pourquoi la prise de la salle de bains est-elle rouge ?** Elle se trouve dans le volume V1/V2 ou le
-circuit n'a pas de différentiel 30 mA. Déplacez le point sur le plan ou touchez « Corriger » sur
-l'onglet **IA**.
+**Pourquoi la prise de la salle de bains est-elle rouge ?**
+Elle se trouve dans un volume (V1/V2), ou le circuit n'a pas de différentiel 30 mA. Déplacez le point sur
+le plan, ou touchez le lien bleu sur l'onglet **IA** pour la corriger.
 
-**Le schéma et le plan sont-ils deux choses séparées ?** Non, un seul modèle : un point sur le plan est
-un appareil du schéma. Le bouton **Depuis le schéma** sur le plan place les appareils qui ne sont pas
-encore sur le plan.
+**Le schéma et le plan sont-ils deux dessins séparés ?**
+Non. Un point sur le plan est le même point que dans le schéma. Si vous changez l'un, l'autre change aussi.
 
-**Pourquoi y a-t-il moins de feuilles à l'écran que dans le PDF ?** Les pages de titre ne sont que dans
-le PDF et le DXF.
+**Pourquoi je vois moins de feuilles que dans le PDF ?**
+Les pages de titre ne sont que dans le PDF et le DXF.
 
-**Windows : l'application ne démarre pas.** Java 17+ est nécessaire : le lien **Download Java** dans le
-menu Démarrer ou [Adoptium](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21).
+**Sous Windows, l'application ne démarre pas.**
+Java manque sans doute. Cliquez sur **Java downloaden** dans le menu Démarrer, ou ouvrez
+[Adoptium](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21).
 
-**Faut-il internet ?** Non, sauf pour les fonctions d'IA (PRO). La variante Nano fait tourner l'IA sur le
-téléphone lui-même, mais vérifie l'abonnement PRO en ligne.
+**Faut-il internet ?**
+Seulement pour l'IA (PRO). Tout le reste fonctionne hors ligne.
 
-**Combien coûte PRO et qu'est-ce que j'obtiens ?** 9,99 € HTVA par mois pour les fonctions d'IA. Voir
-[PRO](#pro--lia-avec-un-abonnement). Tout le reste est gratuit.
+**Combien coûte PRO ?**
+€ 9,99 HTVA par mois. Voir [PRO](#pro--lia-avec-un-abonnement). Tout le reste est gratuit.
 
-**Est-ce que je reçois une facture ?** Après chaque paiement, Mollie envoie une confirmation à votre
-e-mail.
+**Est-ce que je reçois une facture ?**
+Oui. Après chaque paiement, Mollie envoie une confirmation à votre adresse e-mail.
 
-**Puis-je remettre ce PDF lors du contrôle ?** C'est une bonne base, mais l'installateur est responsable
-du schéma : vérifiez-le avant de le remettre.
+**Puis-je remettre ce PDF au contrôleur ?**
+Oui, c'est une bonne base. Mais vous restez responsable : vérifiez le schéma avant de le remettre.

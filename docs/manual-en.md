@@ -2,21 +2,23 @@
 
 *Version 1.0.3 and later · Android and Windows 10/11 · [Nederlands](manual-nl.md) · [Français](manual-fr.md) · [Русский](manual-ru.md)*
 
-Simple ElektroCAD helps you draw the Belgian **single-line diagram** (*eendraadschema*) and the
-**situation plan** (*situatieschema*) of a house or apartment, checks them against the rules of the
-AREI (Belgian wiring regulations) and prints a complete set of A3 sheets (PDF, or DXF for AutoCAD).
+With Simple ElektroCAD you draw the electrical installation of a house or apartment. You get:
 
-This manual takes you by the hand: first the installation, then a tour of a ready-made example
-(9 steps, about 20 minutes), then how to start a project of your own. At the end: a reference and a
-glossary.
+- the **single-line diagram** (*eendraadschema*): the diagram of the consumer unit, with one line per circuit;
+- the **situation plan** (*situatieschema*): the floor plan with the place of every socket, light and switch;
+- a **check** against the AREI, the Belgian wiring regulations;
+- a complete **set of A3 sheets** to print or send on (PDF, or DXF for AutoCAD).
 
-> The check in the app is a simplified model of the AREI for homes. It helps the designer, but it does
-> not replace the regulations or the inspection (*keuring*).
+You start with the installation. Then you try everything out on an example: 9 short steps, about
+20 minutes in all. After that you know enough to make a project of your own. At the end you find a
+reference and a glossary.
 
-> **Language.** The app speaks Dutch, French, English and Russian: **⋮ → Язык · Taal · Langue · Language**.
-> On first start it picks the language of the device. The drawings themselves (PDF/DXF) are always in
-> Dutch, as are the names in the bundled examples (Keuken, Gelijkvloers…). The buttons in this manual are
-> named as in the English version.
+> **Please note.** The app checks the main AREI rules for homes. It does not replace the regulations or the
+> inspection (*keuring*). You remain responsible for the diagram.
+
+> **Language.** The app comes in Dutch, French, English and Russian. You choose the language with
+> **⋮ → Язык · Taal · Langue · Language**. The drawings themselves are always in Dutch, as the inspection
+> asks for them.
 
 <img src="img/en/17_language.png" width="250" alt="Choosing the language">
 
@@ -41,11 +43,11 @@ glossary.
 
 ## What you need
 
-- A phone with Android 8.0+ **or** a computer with Windows 10/11 (64-bit).
-- For Windows: the free **Java 17+** (see below where to find it).
-- Internet only to download the app and for the AI functions (PRO). Everything else works offline.
-- Useful: a plan of the house with the room sizes, and a list of what goes where
-  (sockets, lights, appliances).
+- A phone with Android 8.0 or newer, **or** a computer with Windows 10 or 11 (64-bit).
+- On Windows also **Java** (version 17 or newer). It is free; below you read where to find it.
+- You only need internet to download the app and for the AI (PRO). Everything else works offline.
+- Good to have at hand: a plan of the house with the room sizes, and a short list of what goes where
+  (sockets, lights, appliances such as an oven or washing machine).
 
 ---
 
@@ -53,23 +55,25 @@ glossary.
 
 ### Android
 
-1. On the phone, open the **Releases** page of the project on GitHub.
-2. Download `SimpleElektroCAD-<version>.apk`. If you have a recent phone with Gemini Nano (Pixel 9/10,
-   Galaxy S25/S26 and others), you can also take `SimpleElektroCAD-Nano-<version>.apk`: AI on the phone
-   itself (with [PRO](#pro-ai-with-a-subscription)).
-3. Open the downloaded file. Android asks whether installing from this source is allowed — allow it.
-4. The **Simple ElektroCAD** icon appears among your apps.
+1. On your phone, open the **Releases** page of the project on GitHub.
+2. Tap `SimpleElektroCAD-<version>.apk` to download it.
+   Do you have a recent phone with Gemini Nano (e.g. Pixel 9/10 or Galaxy S25/S26)? Then you can take
+   `SimpleElektroCAD-Nano-<version>.apk` instead. The AI then runs on the phone itself (with
+   [PRO](#pro-ai-with-a-subscription)).
+3. Open the downloaded file. Android asks whether you want to install apps from this source. Tap **Allow**.
+4. Done: the **Simple ElektroCAD** icon is among your apps.
 
 ### Windows 10/11
 
-1. **Java.** Not sure it is there? Install it:
-   [Adoptium Temurin JRE 21](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21)
-   → choose **JRE** and the **.msi** file → install it like any program.
-2. From the **Releases** page download `SimpleElektroCAD-Setup-<version>.exe` (the simplest) or the `.msi`.
-3. Run it. If Windows shows the blue SmartScreen window: **More info → Run anyway**
-   (the installer is not signed, that is normal).
-4. If it finds no Java, it offers the download page. The Start menu gets **Simple ElektroCAD** and the
-   link **Download Java**; the desktop gets a shortcut.
+1. **Install Java**, if you don't have it yet. Open
+   [Adoptium Temurin JRE 21](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21),
+   choose **JRE** and the **.msi** file, and install it like any other program.
+2. On the **Releases** page, download `SimpleElektroCAD-Setup-<version>.exe`.
+   (There is also an `.msi`, if you prefer that.)
+3. Run the file. Do you see a blue Windows window (SmartScreen)? Click **More info**, then **Run anyway**.
+   That window appears because the program has no digital signature; it is safe.
+4. Done: Simple ElektroCAD is in the Start menu and on the desktop.
+   If Java is still missing, the app opens the download page itself.
 
 ---
 
@@ -79,23 +83,23 @@ glossary.
 <td width="40%"><img src="img/en/01_start.png" width="300" alt="Empty project on the phone"></td>
 <td>
 
-On first start an empty project «Mijn woning» opens.
+The first time, the app opens an empty project called «Mijn woning».
 
-- **At the top:** the project name, the arrow **↶ Undo** and **⋮ Menu**.
-- **Under the title** (on the Schema tab): **Boards**, **Overview**, paging **‹ 1/3 ›**.
-- **In the middle:** the drawing sheet. Zoom and pan with two fingers.
-- **At the bottom, five tabs:**
+- **At the top** are the project name, the arrow **↶** (undo) and **⋮** (the menu).
+- **In the middle** you see the drawing sheet. Zoom and move with two fingers.
+- **At the bottom** are five tabs:
   - **Schema** — the single-line diagram;
-  - **Plan** — the situation plan;
-  - **Board** — what the board looks like from the front;
-  - **Blocks** — the schema as a list, for editing;
-  - **AI** — description, check, calculation. The red dot with a number = number of errors.
+  - **Plan** — the floor plan (situation plan);
+  - **Board** — what the consumer unit looks like from the front;
+  - **Blocks** — the schema as a list, to add or move things;
+  - **AI** — check, calculations and a schema from a description.
+    A red dot with a number means: that many errors.
 
-The project is saved automatically — there is no «Save» button.
+You never need to press «Save». The app saves everything by itself.
 
 </td></tr></table>
 
-On Windows everything is the same, only wider; zoom with the mouse wheel, pan by dragging:
+On Windows everything looks the same, only wider. Zoom with the mouse wheel and move by dragging.
 
 <img src="img/en/13_windows.png" width="720" alt="Program window on Windows">
 
@@ -105,127 +109,146 @@ On Windows everything is the same, only wider; zoom with the mouse wheel, pan by
 
 ### Step 1. Open an example
 
+*Why: on an example you can try everything without breaking anything.*
+
 <table><tr>
 <td width="33%"><img src="img/en/02_menu.png" width="250" alt="Menu"></td>
 <td width="33%"><img src="img/en/04_examples.png" width="250" alt="Examples"></td>
 <td>
 
-1. Tap **⋮** (menu) at the top right.
-2. Choose **Example schemas**.
+1. Tap **⋮** at the top right.
+2. Tap **Example schemas**.
 3. Tap **House with floor plan**.
 
-The example already has a schema, a floor and a board — ideal for trying everything out.
-Nothing can go wrong: you undo every action with **↶**.
+The example opens. It already has a schema, a floor plan and a consumer unit.
+
+Not happy with something? Tap **↶**. That undoes any step.
 
 </td></tr></table>
 
 ### Step 2. Project properties and your details
+
+*Why: these details go on every sheet. The inspector sees which address the diagram is for and who drew it.*
 
 <table><tr>
 <td width="33%"><img src="img/en/03_project.png" width="250" alt="Project properties"></td>
 <td width="33%"><img src="img/en/03b_project_installer.png" width="250" alt="Installer details"></td>
 <td>
 
-**Project properties**. This goes into the title block of every sheet and onto the title sheet:
-
-- **Name** — e.g. «ALGEMEEN BORD»;
-- **Installation address**, **Customer** and their address;
-- **Board number**;
-- **Installer**: company, address, **VAT number (BTW)**, **Phone**, e-mail;
-- **Drawn by** — your initials, **Date**.
-
-Further down (scroll) are the supply details: **earthing system** (in Belgium usually TT), **Ra** of the
-earth electrode, **Ik max** from the grid operator. If you don't know them, leave them as they are.
-
-Tap **Save**.
+1. Tap **⋮**, then **Project properties**.
+2. Fill in what you know:
+   - the **name** of the board, e.g. «ALGEMEEN BORD»;
+   - the **installation address**, the **customer** and their address;
+   - the **board number**;
+   - your details as **installer**: company, address, **VAT number**, phone and e-mail;
+   - your initials under **Drawn by**, and the **date**.
+3. Scroll down. There you find the details of the grid connection.
+   Don't know them? Just leave them as they are. The defaults suit most Belgian homes.
+4. Tap **Save**.
 
 </td></tr></table>
 
 ### Step 3. The schema
+
+*Why: here you see the single-line diagram as it will be printed, and you change a circuit.*
 
 <table><tr>
 <td width="33%"><img src="img/en/05_schema.png" width="250" alt="Schema"></td>
 <td width="33%"><img src="img/en/06_schema_edit.png" width="250" alt="Editing a breaker"></td>
 <td>
 
-Tab **Schema** — single-line diagram in EPLAN style. Spread two fingers to zoom in.
+1. Tap **Schema** at the bottom. You see the single-line diagram. Zoom in with two fingers.
+2. Tap a **breaker**: the switch that protects one circuit. A panel opens at the bottom.
+3. Change with **−** and **+**:
+   - the **amps** of the breaker, e.g. 20 A;
+   - the **cable size**, e.g. 2.5 mm².
+4. Below the buttons are the calculated values. **ΔU** is the voltage lost in the cable: the longer and
+   thinner the cable, the higher this number.
 
-**Tap a breaker** — a panel appears at the bottom:
+Try it: set the cable to 1.5 mm². The breaker turns red. That means: this cable is too thin for this
+breaker. The number on the **AI** tab goes up. Tap **↶** to put it back.
 
-- **− 20 A +** — rated current of the breaker;
-- **− 2.5 mm² +** — cable cross-section;
-- curve, poles, cable length;
-- a line of figures: Ib, Iz, **ΔU** (voltage drop), Ik;
-- **All properties**, **Add**, 🗑 delete.
-
-Everything is recalculated at once. Try setting the cross-section to 1.5 mm² — the breaker turns red
-(error) and the number on the **AI** tab goes up. Back with **↶**.
-
-**‹ 1/6 ›** — paging; **Overview** — a compact view instead of the A3 sheet.
+With **‹ 1/6 ›** you page through the sheets. **Overview** shows the schema more compactly.
 
 </td></tr></table>
 
 ### Step 4. Blocks: add a socket
 
+*Why: in the list you add or move something quickly, without drawing.*
+
 <table><tr>
 <td width="33%"><img src="img/en/07_blocks.png" width="250" alt="Blocks"></td>
 <td>
 
-Tab **Blocks** shows the schema as a list: supply **TELLER** (meter) → **main RCD** → circuits
-**A Keuken, B Living…** → points **A.1, A.2…** (sockets, lights).
+Tap **Blocks** at the bottom. You see the schema as a list, from top to bottom:
+the **TELLER** (the meter), the **main RCD**, the **circuits** (A Keuken, B Living…) and in each circuit
+the **points** (A.1, A.2…: sockets, lights).
 
-- **+** to the right of a line — add a block inside it. E.g. **+** at the circuit «Keuken» → socket.
-  The app only offers what is allowed there.
-- **⋮** — block menu: up / down, duplicate, rename, move to…, delete, all properties.
-- **⠿** on the left — grab the block and drop it elsewhere (another circuit, another RCD).
-- Pencil by the board name — rename the board; **+ Board** — add another board.
+To add a socket:
+
+1. Tap **+** next to the circuit «Keuken».
+2. Tap **Socket**. The new socket appears at the end of the circuit.
+
+The app only offers what the AREI allows in that place.
+
+More you can do:
+
+- **⋮** next to a block: move it up or down, copy, rename, move elsewhere or delete.
+- **⠿** to the left of a block: hold and drag it to another circuit.
+- **+ Board** at the top: add a second consumer unit.
 
 </td></tr></table>
 
-On Windows the same in a wide window:
+On Windows you see the same list in a wider window:
 
 <img src="img/en/16_windows_blocks.png" width="720" alt="Blocks on Windows">
 
 ### Step 5. The situation plan
 
+*Why: the situation plan shows the inspector where each point is in the house.*
+
 <table><tr>
 <td width="33%"><img src="img/en/08_plan.png" width="250" alt="Plan on the phone"></td>
 <td>
 
-Tab **Plan**. The buttons at the top:
+Tap **Plan** at the bottom. At the top are the buttons:
 
-- **Gelijkvloers** — the floor (menu: new floor, rename, delete);
-- **+ Room** — a new room (name, width, depth), then doors and windows in its menu;
-- **Select** — choose and drag: tap a room first, then drag it
-  (by an edge or corner = change the size);
-- **Place** — sockets, lights, switches: **each tap = a new point**;
-  sockets and switches snap to the wall by themselves;
-- **Furniture** — cupboard, table, bath, shower, washbasin (dashed, not in the schema).
+- **Gelijkvloers** — the floor. Tap it to add or rename a floor.
+- **+ Room** — add a room. Give a name, width and depth. Doors and windows you add afterwards from the
+  room's menu.
+- **Select** — pick something and drag it. Tap a room and drag it. Drag an edge or corner to make the
+  room bigger or smaller.
+- **Place** — put sockets, lights and switches. Every tap places a new point.
+  Sockets and switches jump to the wall by themselves.
+- **Furniture** — cupboard, table, bath, shower, washbasin. They only show where things are; they are not
+  part of the schema.
 
-Before placing, choose a **circuit** (e.g. «A Keuken») — the point goes into it. If you choose a
-**group (RCD)**, the app makes a new breaker with the right cable itself.
+Before placing, choose a **circuit**, e.g. «A Keuken». The new point then goes into that circuit.
 
 </td></tr></table>
 
 <img src="img/en/14_windows_plan.png" width="720" alt="Plan on Windows">
 
-Look at the bathroom: around the bath and the shower there is a dashed line **V1 / V2**. Those are the
-wet zones of the AREI: a socket or switch inside them is an error.
+Have a look at the bathroom. Around the bath and the shower is a dashed line with **V1** and **V2**. Those
+are the wet zones. No socket or switch may go there. If you put one there anyway, the app reports an error.
 
 ### Step 6. The board view
+
+*Why: you see whether everything fits in the enclosure, and how you will build the board.*
 
 <table><tr>
 <td width="33%"><img src="img/en/09_board.png" width="250" alt="Board"></td>
 <td>
 
-Tab **Board** — what the board looks like from the front: DIN rails, devices at their real width, labels.
+Tap **Board** at the bottom. You see the consumer unit from the front: the rails, every device as wide as
+in reality, with its label.
 
-- The enclosure is chosen automatically (Hager Volta, Gamma, Vega, Vega D); pick another with the button
-  at the top (**Gamma 2×13**).
-- **Tap a device** — move it left/right, a row up/down, insert a spare.
-- **Auto** — restore the automatic layout.
+- The app picks a suitable Hager enclosure itself. Want another one? Tap the enclosure name at the top,
+  e.g. **Gamma 2×13**.
+- Tap a device to move it left, right, a row up or down, or to insert a free space (spare).
+- **Auto** puts everything back the way the app suggested.
 
-New circuits from the schema appear in the board by themselves.
+When you add a circuit to the schema, it appears in the board by itself.
 
 </td></tr></table>
 
@@ -233,104 +256,120 @@ New circuits from the schema appear in the board by themselves.
 
 ### Step 7. The AREI check
 
+*Why: the app finds mistakes before the inspector does, and usually fixes them itself.*
+
 <table><tr>
 <td width="33%"><img src="img/en/11_ai_errors.png" width="250" alt="AREI check"></td>
 <td width="33%"><img src="img/en/12_schema_errors.png" width="250" alt="Errors on the schema"></td>
 <td>
 
-For this, open the example **Errors to check** via ⋮ → Example schemas.
+1. Open an example with errors: **⋮ → Example schemas → Errors to check**.
+2. Tap **AI** at the bottom and scroll to **AREI check**.
+3. You see how many errors and warnings there are. Below, each error is in plain words,
+   e.g. «Circuit C: washing machine — 30 mA RCD required».
+4. Choose what to do:
+   - tap the **blue link** under an error to fix just that error;
+   - tap **Show** to see the place on the schema (in red);
+   - tap **Fix everything automatically** to solve everything at once.
 
-On the **AI** tab scroll to **AREI check**: the number of errors and warnings, and below it every
-finding in plain words. E.g. «Circuit C: washing machine — 30 mA RCD required».
-
-- the blue link under the finding (**Move the circuit under a 30 mA RCD**) — fix that one thing;
-- **Show** — go to that place on the schema (marked in red);
-- **Fix everything automatically**.
-
-Tap «Fix everything automatically» and look at the schema. Not right? **↶**.
+Then look at the schema. Not what you wanted? Tap **↶**.
 
 </td></tr></table>
 
 ### Step 8. Schema from a description
 
+*Why: you have a first schema in a minute, without drawing.*
+
 <table><tr>
 <td width="33%"><img src="img/en/10_ai.png" width="250" alt="Description"></td>
 <td>
 
-At the top of the **AI** tab is **Schema description**. You don't have to draw, you can write:
+1. Tap **AI** at the bottom. At the top is **Schema description**.
+2. Type which rooms there are and what goes in them, e.g.:
 
-> Kitchen: 6 sockets, hob, oven, dishwasher; Bathroom: 2 lights, 1 socket
+   > Kitchen: 6 sockets, hob, oven, dishwasher; Bathroom: 2 lights, 1 socket
 
-and tap **Apply (offline)**. The app makes the circuits, breakers, RCDs and cables according to the
-AREI itself. You may write in English, Dutch, French or Russian.
+3. Tap **Apply (offline)**.
 
-- «Garage: +2 sockets» — add to what is there; «-1 light» — take away.
-- **Schema now** — your schema as text; **Edit as text** — change it and apply again.
-- **Example** — fill in a sample text.
-- **With Claude** — understands free text in any of the app's languages («two double sockets by the
-  kitchen window…»). This is a [PRO](#pro-ai-with-a-subscription) function. In the Nano version:
-  **With Gemini Nano**, also with PRO.
+The app makes the circuits, breakers, RCDs and cables itself, following the AREI.
+You may write in English, Dutch, French or Russian.
 
-Further down this tab: **Board schema from a photo**, **Circuit calculation**, **Phase distribution**,
-**Boards and materials**.
+Want to add or remove something later? Type e.g. «Garage: +2 sockets» or «-1 light» and tap
+**Apply (offline)** again.
+
+Also useful:
+
+- **Schema now** shows your schema as text. With **Edit as text** you change that text.
+- **Example** fills in a sample text.
+- **With Claude** also understands ordinary sentences, such as «two double sockets by the kitchen window».
+  That is a [PRO](#pro-ai-with-a-subscription) function. In the Nano version the button is called
+  **With Gemini Nano**.
+
+Further down this tab are **Board schema from a photo**, **Circuit calculation**, **Phase distribution**
+and **Boards and materials**.
 
 </td></tr></table>
 
 ### Step 9. Print a PDF
 
-**⋮ → Export PDF (EPLAN A3, all sheets)**. On the phone «Share» opens (mail, Drive, print), on Windows
-the «Save as» window. The PDF holds the complete set:
+*Why: the PDF is what you print, send to the customer or give to the inspector.*
+
+1. Tap **⋮**, then **Export PDF (EPLAN A3, all sheets)**.
+2. On the phone you choose where the PDF goes: mail, Drive or printer.
+   On Windows you choose a folder to save the PDF.
+
+The PDF holds these sheets:
 
 | | |
 |---|---|
-| <img src="img/s1_titelblad.jpg" width="340" alt="Title sheet"> | **Title sheet** (*titelblad*) — before the schema of every board and sub-board: address, customer, installer with VAT number and contact, supply details, list of sheets. |
-| <img src="img/s2_eendraadschema.jpg" width="340" alt="Single-line diagram"> | **Single-line diagram** (*eendraadschema*) — with designations (-Q0, -FD1, -F1…), cables and point numbers. |
-| <img src="img/s3_situatieschema.jpg" width="340" alt="Situation plan"> | **Situation plan** (*situatieschema*) — floor with points, wet zones, table «Overzicht punten» and legend. |
-| <img src="img/s4_bordaanzicht.jpg" width="340" alt="Board view"> | **Board view** (*bordaanzicht*) — front view of the board with occupancy and spares. |
-| <img src="img/s6_stuklijst.jpg" width="340" alt="Parts list"> | **Parts list** (*stuklijst*) — devices, points, metres of cable, enclosure. |
-| <img src="img/s5_berekeningen.jpg" width="340" alt="Calculations"> | **Calculations** (*berekeningen*) — per circuit: Ib, In, Iz, ΔU, Zs, Ik. |
+| <img src="img/s1_titelblad.jpg" width="340" alt="Title sheet"> | **Title sheet** (*titelblad*) — before each board: address, customer, installer, details of the connection and the list of sheets. |
+| <img src="img/s2_eendraadschema.jpg" width="340" alt="Single-line diagram"> | **Single-line diagram** (*eendraadschema*) — with the names of the devices (-Q0, -FD1, -F1…), the cables and the point numbers. |
+| <img src="img/s3_situatieschema.jpg" width="340" alt="Situation plan"> | **Situation plan** (*situatieschema*) — the floor plan with the points, the wet zones, an overview of the points and a legend. |
+| <img src="img/s4_bordaanzicht.jpg" width="340" alt="Board view"> | **Board view** (*bordaanzicht*) — the board from the front, with free spaces. |
+| <img src="img/s6_stuklijst.jpg" width="340" alt="Parts list"> | **Parts list** (*stuklijst*) — everything you need to buy: devices, points, metres of cable and the enclosure. |
+| <img src="img/s5_berekeningen.jpg" width="340" alt="Calculations"> | **Calculations** (*berekeningen*) — currents and voltage drop per circuit, for whoever wants to check them. |
 
-At the bottom of every sheet is the title block with your details (step 2) and «Blad n / N».
+At the bottom of each sheet is a box with your details from step 2.
 
-Also in the menu: **DXF** (all sheets for AutoCAD), **SVG** (current sheet), **Bill of materials (CSV)**
-(parts list for Excel), **Export project (JSON)**.
+From the menu you can also export to **DXF** (for AutoCAD), **SVG** (one sheet as an image),
+**Bill of materials (CSV)** (for Excel) and **Export project (JSON)** (a backup copy).
 
 ---
 
 ## A project of your own from scratch
 
-1. **New project**.
-2. **⋮ → Project properties** — address, customer, your details (step 2).
-3. **AI → Schema description** — list the rooms and appliances, **Apply (offline)**.
-   That is the quickest way to a first schema.
-4. **Plan → + Room** for every room (name, sizes), then doors and windows.
-5. **From the schema** — place the points from the schema; extra points with **Place**.
-6. **Schema / Blocks** — check rated currents, cables and lengths.
-7. **AI → AREI check** — until «Errors: 0».
-8. **Board** — check the layout and the enclosure.
-9. **⋮ → Export PDF.**
+Now that you know everything, make your own project. Follow this order:
 
-Need another board (garage, apartment, sub-board on a floor)? **Schema → Boards → Add board…**:
-a *sub-board* is fed from a circuit of another board, a *separate supply* has its own meter.
+1. Tap **⋮ → New project**.
+2. Fill in your details via **⋮ → Project properties** (as in step 2).
+3. Go to **AI → Schema description**. Type the rooms and appliances and tap **Apply (offline)**.
+   That is the quickest way to a first schema.
+4. Go to **Plan**. Add every room with **+ Room**, with its sizes. Put in doors and windows.
+5. Tap **From the schema**. The app puts the points from the schema on the plan. Move them to the right place.
+6. Check the breakers, cables and cable lengths in **Schema** or **Blocks**.
+7. Go to **AI → AREI check** and fix the errors, until it says «Errors: 0».
+8. Check in **Board** whether everything fits in the enclosure.
+9. Make the PDF: **⋮ → Export PDF**.
+
+Need another board, e.g. for the garage or a floor? Go to **Schema → Boards → Add board…**.
+Choose **sub-board** if it is fed from another board. Choose **separate supply** if it has its own meter.
 
 ---
 
 ## PRO: AI with a subscription
 
-Everything you saw above — schema, plan, board, AREI check, PDF and DXF — is and stays **free**.
-**PRO** adds the AI:
+Everything you saw above is and stays **free**: schema, plan, board, AREI check, PDF and DXF.
+**PRO** adds an AI that makes the work quicker:
 
-- **With Claude** (step 8): a schema from free text;
-- **Board schema from a photo**: a schema from a photo of an existing board;
-- **Schema analysis** by the AI.
-
-The AI runs through the Simple ElektroCAD server while your subscription is active.
+- **With Claude** (step 8): the AI makes a schema from ordinary sentences;
+- **Board schema from a photo**: take a photo of an existing board, the AI makes a schema of it;
+- **Analysis**: the AI reads your schema and gives tips.
 
 | | |
 |---|---|
-| Price | **€9.99 excl. VAT per month** (you pay €12.09 incl. 21% VAT) |
-| Payment | through Mollie: Bancontact, iDEAL, card; then automatically every month |
-| Cancel | at any time in the app; PRO keeps working until the end of the paid month |
+| Price | **€ 9,99 excl. VAT per month** (you pay € 12,09 incl. 21 % VAT) |
+| Payment | via Mollie: Bancontact, iDEAL or card. Then automatically every month. |
+| Cancel | whenever you like, in the app. PRO keeps working until the end of the paid month. |
 
 ### Starting PRO, step by step
 
@@ -339,42 +378,41 @@ The AI runs through the Simple ElektroCAD server while your subscription is acti
 <td width="50%"><img src="img/en/19_pro_active.png" width="250" alt="PRO active"></td>
 </tr></table>
 
-1. **⋮ → PRO**. The window shows what PRO does and the price.
-2. Enter your **e-mail** and tap **Get code**. No password needed.
-3. Open the e-mail from Simple ElektroCAD, type the **6-digit code** and tap **Sign in**.
-   (No e-mail? Look in the spam folder. **Other e-mail** takes you back.)
-4. Tap **Get PRO · € 9,99 excl. VAT per month**. The browser opens Mollie's payment page.
-5. Pay. You then see the «Thank you» page; go back to the app.
-6. Tap **Refresh status**. It now says in green **PRO active, next renewal …**.
+1. Tap **⋮ → PRO**. You see what PRO does and what it costs.
+2. Enter your **e-mail address** and tap **Get code**. You need no password.
+3. You get an e-mail with a **6-digit code**. Type that code in the app and tap **Sign in**.
+   No e-mail? Look in your spam folder. Wrong address? Tap **Other e-mail**.
+4. Tap **Get PRO**. Mollie's payment page opens.
+5. Pay. You then see «Thank you». Go back to the app.
+6. Tap **Refresh status**. In green it now says **PRO active, next renewal …**.
 
-On the **AI** tab the buttons with Claude work straight away. Without PRO, the tab shows the box
-**AI — in the PRO version** with the button **About PRO**, and a Claude button opens the PRO window.
+Done. On the **AI** tab the buttons with Claude now work straight away.
 
 ### AI usage
 
-In **⋮ → PRO** you see **AI this month: … tokens**: how much text the AI read and wrote for you this
-month (a token is roughly a syllable). The counter starts again on the 1st of the month. A schema from
-a description usually takes a few thousand tokens.
+In **⋮ → PRO** you see **AI this month: … tokens**. That is how much text the AI read and wrote for you
+this month. A token is roughly a syllable. A schema from a description usually takes a few thousand
+tokens. On the 1st of the month the counter starts again.
 
-The subscription covers normal use. With unusually heavy use the AI may refuse until the 1st of the next
-month; the rest of the app keeps working as usual.
+The subscription is for normal use. If you use the AI exceptionally much, it may pause until the 1st of
+the next month. The rest of the app keeps working as usual.
 
 ### Cancel and sign out
 
-- **Cancel subscription** → **Yes, cancel**. Mollie charges nothing more; PRO works until the date shown
-  in the window. Later you can **Get PRO** again.
-- **Sign out** — signs this device out. Your subscription goes on; sign in with the same e-mail to use it
-  on another device (phone or Windows).
+- **Cancel:** tap **Cancel subscription**, then **Yes, cancel**. Mollie takes no more money.
+  PRO still works until the date in the window. You can always **Get PRO** again later.
+- **Sign out:** tap **Sign out**. This device is signed out, but your subscription goes on.
+  Sign in with the same e-mail address to use PRO on another device, e.g. on Windows.
 
 ### If something doesn't work
 
-| What you see | What to do |
+| What you see | What you do |
 |---|---|
-| «Payment not confirmed yet» | Wait a minute and tap **Refresh status**. |
-| «The payment failed» | Tap **Get PRO** again and pay again. |
-| The AI says this month's usage is used up | Wait until the 1st of the month. |
-| «Sign in again» | **⋮ → PRO**, ask for a new code. |
-| No internet | The AI doesn't work; everything else does. |
+| «Payment not confirmed yet» | Wait a minute. Then tap **Refresh status**. |
+| «The payment failed» | Tap **Get PRO** again and pay once more. |
+| The AI says this month's usage is used up | Wait until the 1st of the month. The rest of the app works. |
+| «Sign in again» | Tap **⋮ → PRO** and ask for a new code. |
+| No internet | The AI doesn't work. Everything else does. |
 
 ---
 
@@ -384,98 +422,102 @@ month; the rest of the app keeps working as usual.
 
 | Item | What it does |
 |---|---|
-| Project properties | Name, addresses, customer, installer (address, VAT, phone, e-mail), board number, earthing, Ra, Ik max, Zs of the grid. |
-| New project | Empty project (the previous one comes back with ↶). |
-| Example schemas | 4 examples: apartment building, house, schema with errors, house with floor plan. Fictitious data. |
-| Export PDF / DXF / SVG | Drawing sheets. |
-| CSV | Parts list for Excel. |
-| JSON | Backup and moving to another device. |
-| Check profile | Limits of the check (ΔU, sockets per circuit, spares…), presets AREI and Strict. Can only make the AREI stricter. |
-| PRO | Sign in with a code by e-mail, take or cancel the subscription, status and this month's AI tokens. |
-| Язык · Taal · Langue · Language | Language of the app: Nederlands, Français, English, Русский. |
-| User manual (PDF) | Opens this manual in the language of the app. |
-| Check for updates | Compares with the latest version on GitHub and gives the link to the right file (APK or Windows installer). This also happens by itself, once a day at start-up. |
+| Project properties | Details for the sheets: address, customer, installer, board number, and the details of the connection. |
+| New project | Starts an empty project. You get the previous one back with ↶. |
+| Example schemas | Four examples to practise on. The data is made up. |
+| Export PDF / DXF / SVG | The drawing sheets, to print or send on. |
+| CSV | The parts list, to open in Excel. |
+| JSON | A backup of the project, or to move it to another device. |
+| Check profile | How strict the check is. You can make the AREI stricter, never looser. |
+| PRO | Sign in, take or cancel the subscription, and see how much AI you used this month. |
+| Язык · Taal · Langue · Language | The language of the app. |
+| User manual (PDF) | Opens this manual, in the language of the app. |
+| Check for updates | Looks for a new version and gives the download link. The app also does this itself, once a day. |
 
 ### What the app checks
 
-- RCD ≤ 300 mA at the supply; 30 mA for bathroom, washing machine, dryer and dishwasher, wet zones and
-  outdoor points; with Ra 30–100 Ω, 30 mA on all circuits.
-- At most 8 sockets per circuit; socket circuits at least 2.5 mm² and at most 20 A.
-- The cable cross-section suits the breaker, taking the installation method into account (conduit,
-  bundle, temperature).
-- Heavy appliances on their own circuit; charging point on an RCD of type A/B.
-- Voltage drop ΔU ≤ 3% for lighting and 5% for the rest.
-- Short-circuit current large enough to trip the breaker; breaking capacity Icn ≥ Ik max.
-- Wet zones V1/V2 and the splash zone of the washbasin; outdoor points.
-- Load of the supply, space and spares in the board.
+- **RCD** (the switch that protects you against electric shock): at most 300 mA at the supply.
+  30 mA for the bathroom, washing machine, dryer, dishwasher and everything outdoors.
+- **Sockets:** at most 8 per circuit, on a cable of at least 2.5 mm² and a breaker of at most 20 A.
+- **Cable size:** the cable must carry the current of the breaker. The app takes into account how the cable
+  is laid (in a conduit, bundled with other cables, in the heat).
+- **Heavy appliances** such as the oven and hob: each on its own circuit. A charging point gets an RCD of
+  type A or B.
+- **Voltage drop:** at most 3 % for lighting and 5 % for the rest. Long, thin cables lose too much.
+- **Short circuit:** the breaker must switch off fast enough in a short circuit, and be strong enough for
+  the current of the grid.
+- **Wet zones** in the bathroom (V1/V2) and the splash zone around the washbasin.
+- **The board:** does everything fit, and is there still free space.
 
 ### Good to know
 
-- **Icons** — in the Blocks list, in the **+** menu and when placing on the plan every device shows its
-  symbol: socket, light, switches as on the situation plan, appliances with their icon, breaker and RCD
-  as on the single-line diagram.
-- **Double socket** = one point: select the point on the plan → **+ socket**.
-- **Free placement** on the plan — a point not on the wall (e.g. a light in the middle of the room).
-- **Outdoors** you can place points too: near the façade they go on the outside wall, further away they
-  stand free (garden, terrace); those circuits must be on 30 mA.
-- **Point to another circuit** — select the point on the plan and choose another circuit in the menu.
-- **Two-way and intermediate switch** are in the list of devices.
-- **Board component** (contactor, time relay, surge protection) — enter the width in modules yourself.
+- **Icons:** every device shows its symbol as on the drawing. That way you recognise it quickly.
+- **Double socket:** that is one point. Select the point on the plan and tap **+ socket**.
+- **Free placement:** a point need not be on the wall, e.g. a light in the middle of the room.
+- **Outdoors:** you can also place points in the garden or on the terrace. Those circuits must be on 30 mA.
+- **Another circuit:** select the point on the plan and choose another circuit in the menu.
+- **Two-way and intermediate switches** (one light switched from two or three places) are in the list of devices.
+- **Other devices in the board** (e.g. a contactor or surge protection): enter the width yourself.
 
 ---
 
 ## Glossary
 
-The app and the drawings use the Belgian (Dutch) terms. Here is what they mean.
+The app and the drawings use the Belgian (Dutch) terms. This is what they mean.
 
-| Term | Meaning |
+| Word | What it means |
 |---|---|
-| **Eendraadschema** | Single-line diagram: every circuit drawn with one line. Required for the inspection. |
-| **Situatieschema** | Situation plan: the rooms with the position of the points. |
-| **AREI / RGIE** | General Regulations on Electrical Installations (Belgium). |
+| **Eendraadschema** | Single-line diagram: the diagram of the consumer unit, each circuit one line. The inspection asks for it. |
+| **Situatieschema** | Situation plan: the floor plan with the place of every socket, light and switch. |
+| **AREI** | The Belgian regulations for electrical installations. In French: RGIE. |
 | **Keuring** | Inspection of the installation by an accredited body. |
-| **Kring** | Circuit: one circuit from a breaker, e.g. all kitchen sockets. Letter A, B, C… |
-| **Automaat** | Circuit breaker of a circuit (-F1, -F2…). |
-| **Differentieel** | Residual current device, RCD (-FD1, -FI1…): 300 mA at the supply, 30 mA for wet rooms. |
-| **Hoofdschakelaar** | Main switch (-Q0). |
-| **TELLER** | Meter, the connection to the grid. |
-| **(Onder)verdeelbord** | (Sub-)distribution board, consumer unit. |
-| **Bordaanzicht** | Front view of the board. |
-| **Stuklijst** | Parts list, bill of materials. |
-| **Punt** | One connection point: socket, light, switch. Number A.1, A.2… |
+| **Kring** | Circuit: everything behind one breaker, e.g. the kitchen sockets. Each circuit has a letter: A, B, C… |
+| **Automaat** | Breaker: the switch that protects one circuit. On the drawing: -F1, -F2… |
+| **Differentieel** | RCD: the switch that protects you against shock: 300 mA for the whole house, 30 mA for wet rooms. On the drawing: -FD1… |
+| **Hoofdschakelaar** | Main switch: turns off the whole board. On the drawing: -Q0. |
+| **TELLER** | The meter: where the power from the grid comes in. |
+| **Verdeelbord** | Consumer unit: the enclosure with the breakers. An *onderverdeelbord* (sub-board) is fed from another board. |
+| **Bordaanzicht** | The board drawn from the front. |
+| **Stuklijst** | Parts list: all the material. |
+| **Punt** | Point: one socket, light or switch. Each point has a number: A.1, A.2… |
 | **ΔU** | Voltage drop in the cable, in %. |
-| **Ib / In / Iz** | Load current / rated current of the breaker / current-carrying capacity of the cable. |
-| **Ik, Zs** | Short-circuit current and loop impedance — they decide whether the breaker trips in time. |
-| **TT, Ra** | Earthing system (in Belgium usually TT) and resistance of the earth electrode. |
-| **BTW** | VAT number of the company (BE 0123.456.789). |
+| **Ib, In, Iz** | The current the appliance needs, the current of the breaker, and the current the cable can carry. |
+| **Ik, Zs** | The current in a short circuit, and the resistance of the circuit. Together they decide whether the breaker switches off in time. |
+| **TT, Ra** | How the house is earthed (in Belgium usually TT), and the resistance of the earth electrode. |
 
 ---
 
 ## Frequently asked questions
 
-**Something went wrong — how do I undo it?** The **↶** button at the top undoes actions one by one.
+**Something went wrong. How do I put it back?**
+Tap **↶** at the top. Each tap undoes one step.
 
-**Where is the project stored?** Automatically, on the device. For a copy: **⋮ → Export project (JSON)**;
-open it on another device with **Import project (JSON)**.
+**Where is my project?**
+On your device. The app saves it by itself. Want a copy? Tap **⋮ → Export project (JSON)**.
+On another device you open it with **Import project (JSON)**.
 
-**Why is the socket in the bathroom red?** It is in wet zone V1/V2 or the circuit has no 30 mA RCD. Move
-the point on the plan or tap «Fix» on the **AI** tab.
+**Why is the socket in the bathroom red?**
+It is in a wet zone (V1/V2), or the circuit has no 30 mA RCD. Move the point on the plan, or tap the blue
+link on the **AI** tab to fix it.
 
-**Are the schema and the plan two separate things?** No, one model: a point on the plan is a device of the
-schema. The **From the schema** button on the plan places devices that are not on the plan yet.
+**Are the schema and the plan two separate drawings?**
+No. A point on the plan is the same point as in the schema. Change one, and the other changes too.
 
-**Why are there fewer sheets on the screen than in the PDF?** Title sheets are only in the PDF and DXF.
+**Why do I see fewer sheets than in the PDF?**
+The title sheets are only in the PDF and the DXF.
 
-**Windows: the app does not start.** Java 17+ is needed: the **Download Java** link in the Start menu or
+**On Windows the app doesn't start.**
+Java is probably missing. Click **Java downloaden** in the Start menu, or open
 [Adoptium](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21).
 
-**Do I need internet?** No, except for the AI functions (PRO). The Nano variant runs the AI on the phone
-itself, but checks the PRO subscription online.
+**Do I need internet?**
+Only for the AI (PRO). Everything else works offline.
 
-**What does PRO cost and what do I get?** €9.99 excl. VAT per month for the AI functions. See
-[PRO](#pro-ai-with-a-subscription). Everything else is free.
+**What does PRO cost?**
+€ 9,99 excl. VAT per month. See [PRO](#pro-ai-with-a-subscription). Everything else is free.
 
-**Do I get an invoice?** After every payment Mollie sends a confirmation to your e-mail.
+**Do I get an invoice?**
+Yes. Mollie sends a confirmation to your e-mail address after every payment.
 
-**May I hand in this PDF at the inspection?** It is a good basis, but the installer is responsible for the
-schema: check it before you hand it in.
+**May I give this PDF to the inspector?**
+Yes, it is a good basis. But you remain responsible: check the diagram before you hand it in.

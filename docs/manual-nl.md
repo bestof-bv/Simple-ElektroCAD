@@ -2,20 +2,22 @@
 
 *Versie 1.0.3 en hoger · Android en Windows 10/11 · [Français](manual-fr.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
 
-Simple ElektroCAD helpt u het Belgische **eendraadschema** en het **situatieschema** van een woning of
-appartement te tekenen, controleert ze zelf op de regels van het AREI en drukt een volledige set A3-bladen
-af (PDF, of DXF voor AutoCAD).
+Met Simple ElektroCAD tekent u de elektrische installatie van een woning of appartement. U krijgt:
 
-Deze handleiding neemt u bij de hand: eerst de installatie, dan kennismaking met een kant-en-klaar
-voorbeeld (9 stappen, ongeveer 20 minuten), daarna hoe u een eigen project begint. Achteraan: naslag en
-een woordenlijst.
+- het **eendraadschema**: het schema van het verdeelbord, met één lijn per kring;
+- het **situatieschema**: het grondplan met de plaats van elk stopcontact, lichtpunt en elke schakelaar;
+- een **controle** op de regels van het AREI, het Belgische reglement;
+- een volledige **set A3-bladen** om af te drukken of door te sturen (PDF, of DXF voor AutoCAD).
 
-> De controle in het programma is een vereenvoudigd model van het AREI voor woningen. Ze helpt de
-> ontwerper, maar vervangt het reglement en de keuring niet.
+U begint met de installatie. Daarna probeert u alles uit op een voorbeeld: 9 korte stappen, samen ongeveer
+20 minuten. Dan weet u genoeg om een eigen project te maken. Achteraan staan een naslag en een woordenlijst.
 
-> **Taal.** De app spreekt Nederlands, Frans, Engels en Russisch: **⋮ → Язык · Taal · Langue · Language**.
-> Bij de eerste start kiest ze de taal van het toestel. De tekeningen zelf (PDF/DXF) zijn altijd in het
-> Nederlands. De knoppen in deze handleiding staan zoals in de Nederlandse versie.
+> **Let op.** De app controleert de belangrijkste regels van het AREI voor woningen. Ze vervangt het
+> reglement en de keuring niet. U blijft zelf verantwoordelijk voor het schema.
+
+> **Taal.** De app is er in het Nederlands, Frans, Engels en Russisch. U kiest de taal via
+> **⋮ → Язык · Taal · Langue · Language**. De tekeningen zelf zijn altijd in het Nederlands, zoals de
+> keuring ze vraagt.
 
 <img src="img/nl/17_language.png" width="250" alt="Taal kiezen">
 
@@ -40,11 +42,11 @@ een woordenlijst.
 
 ## Wat u nodig hebt
 
-- Een telefoon met Android 8.0+ **of** een computer met Windows 10/11 (64-bit).
-- Voor Windows: het gratis **Java 17+** (hieronder staat waar u het vindt).
-- Internet enkel om het programma te downloaden en voor de functies met de AI Claude. Al de rest werkt offline.
-- Handig: een plan van de woning met de maten van de ruimtes, en een lijst van wat waar komt
-  (stopcontacten, licht, toestellen).
+- Een telefoon met Android 8.0 of nieuwer, **of** een computer met Windows 10 of 11 (64-bit).
+- Op Windows ook **Java** (versie 17 of nieuwer). Dat is gratis; hieronder leest u waar u het vindt.
+- Internet hebt u alleen nodig om de app te downloaden en voor de AI (PRO). Al de rest werkt zonder internet.
+- Handig om bij de hand te hebben: een plan van de woning met de maten van de kamers, en een lijstje van
+  wat waar komt (stopcontacten, licht, toestellen zoals oven of wasmachine).
 
 ---
 
@@ -52,23 +54,25 @@ een woordenlijst.
 
 ### Android
 
-1. Open op de telefoon de pagina **Releases** van het project op GitHub.
-2. Download `SimpleElektroCAD-<versie>.apk`. Hebt u een nieuwe telefoon met Gemini Nano (Pixel 9/10,
-   Galaxy S25/S26 e.a.), dan kan ook `SimpleElektroCAD-Nano-<versie>.apk`: AI op de telefoon zelf
-   (met [PRO](#pro-ai-met-een-abonnement)).
-3. Open het gedownloade bestand. Android vraagt of installeren uit deze bron mag — sta het toe.
-4. Het pictogram **Simple ElektroCAD** verschijnt bij de apps.
+1. Open op uw telefoon de pagina **Releases** van het project op GitHub.
+2. Tik op `SimpleElektroCAD-<versie>.apk` om het te downloaden.
+   Hebt u een recente telefoon met Gemini Nano (bv. Pixel 9/10 of Galaxy S25/S26)? Dan kunt u ook
+   `SimpleElektroCAD-Nano-<versie>.apk` nemen. De AI werkt dan op de telefoon zelf (met
+   [PRO](#pro-ai-met-een-abonnement)).
+3. Open het gedownloade bestand. Android vraagt of u apps uit deze bron wilt installeren. Tik op **Toestaan**.
+4. Klaar: het pictogram **Simple ElektroCAD** staat bij uw apps.
 
 ### Windows 10/11
 
-1. **Java.** Niet zeker of het er is? Installeer het:
-   [Adoptium Temurin JRE 21](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21)
-   → kies **JRE** en het **.msi**-bestand → installeer zoals een gewoon programma.
-2. Download van de pagina **Releases** `SimpleElektroCAD-Setup-<versie>.exe` (het eenvoudigst) of de `.msi`.
-3. Start het. Toont Windows het blauwe SmartScreen-venster: **Meer info → Toch uitvoeren**
-   (het installatieprogramma is niet ondertekend, dat is normaal).
-4. Vindt het geen Java, dan biedt het de downloadpagina aan. In het Startmenu staan
-   **Simple ElektroCAD** en de link **Java downloaden**; op het bureaublad een snelkoppeling.
+1. **Installeer Java**, als u het nog niet hebt. Open
+   [Adoptium Temurin JRE 21](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21),
+   kies **JRE** en het **.msi**-bestand, en installeer het zoals elk ander programma.
+2. Download op de pagina **Releases** het bestand `SimpleElektroCAD-Setup-<versie>.exe`.
+   (Er is ook een `.msi`, voor wie dat liever heeft.)
+3. Start het bestand. Ziet u een blauw venster van Windows (SmartScreen)? Klik op **Meer info** en dan op
+   **Toch uitvoeren**. Dat venster komt omdat het programma geen digitale handtekening heeft; het is veilig.
+4. Klaar: Simple ElektroCAD staat in het Startmenu en op het bureaublad.
+   Ontbreekt Java toch, dan opent de app zelf de downloadpagina.
 
 ---
 
@@ -78,24 +82,23 @@ een woordenlijst.
 <td width="40%"><img src="img/nl/01_start.png" width="300" alt="Leeg project op de telefoon"></td>
 <td>
 
-Bij de eerste start opent een leeg project «Mijn woning».
+De eerste keer opent de app een leeg project met de naam «Mijn woning».
 
-- **Bovenaan:** de naam van het project, de pijl **↶ Ongedaan maken** en **⋮ Menu**.
-- **Onder de titel** (op het tabblad Schema): **Borden**, **Overzicht**,
-  bladeren **‹ 1/3 ›**.
-- **In het midden:** het tekenblad. Met twee vingers zoomen en verschuiven.
-- **Onderaan vijf tabbladen:**
+- **Bovenaan** staan de naam van het project, de pijl **↶** (ongedaan maken) en **⋮** (het menu).
+- **In het midden** ziet u het tekenblad. Zoom en schuif met twee vingers.
+- **Onderaan** staan vijf tabbladen:
   - **Schema** — het eendraadschema;
-  - **Plan** — het situatieschema;
-  - **Bord** — hoe het bord er vooraan uitziet;
-  - **Blokken** — het schema als lijst, om te bewerken;
-  - **AI** — beschrijving, controle, berekening. Het rode bolletje met een getal = aantal fouten.
+  - **Plan** — het grondplan (situatieschema);
+  - **Bord** — hoe het verdeelbord er vooraan uitziet;
+  - **Blokken** — het schema als lijst, om dingen toe te voegen of te verplaatsen;
+  - **AI** — controle, berekeningen en een schema uit een beschrijving.
+    Een rood bolletje met een getal betekent: zoveel fouten.
 
-Het project wordt vanzelf bewaard — er is geen knop «Opslaan».
+U hoeft nooit op «Opslaan» te drukken. De app bewaart alles zelf.
 
 </td></tr></table>
 
-Op Windows is alles hetzelfde, enkel breder; zoomen met het muiswiel, verschuiven door te slepen:
+Op Windows ziet alles er hetzelfde uit, alleen breder. Zoom met het muiswiel en schuif door te slepen.
 
 <img src="img/nl/13_windows.png" width="720" alt="Programmavenster op Windows">
 
@@ -105,127 +108,147 @@ Op Windows is alles hetzelfde, enkel breder; zoomen met het muiswiel, verschuive
 
 ### Stap 1. Een voorbeeld openen
 
+*Waarom: op een voorbeeld kunt u alles proberen zonder iets kapot te maken.*
+
 <table><tr>
 <td width="33%"><img src="img/nl/02_menu.png" width="250" alt="Menu"></td>
 <td width="33%"><img src="img/nl/04_examples.png" width="250" alt="Voorbeelden"></td>
 <td>
 
-1. Tik op **⋮** (menu) rechtsboven.
-2. Kies **Voorbeeldschema's**.
+1. Tik rechtsboven op **⋮**.
+2. Tik op **Voorbeeldschema's**.
 3. Tik op **Woning met grondplan**.
 
-Het voorbeeld heeft al een schema, een verdieping en een bord — ideaal om alles uit te proberen.
-Er kan niets mislopen: elke actie maakt u ongedaan met **↶**.
+Het voorbeeld opent. Er staan al een schema, een grondplan en een verdeelbord in.
+
+Bent u ergens niet tevreden over? Tik op **↶**. Zo maakt u elke stap ongedaan.
 
 </td></tr></table>
 
 ### Stap 2. Projecteigenschappen en uw gegevens
+
+*Waarom: deze gegevens komen op elk blad. De keurder ziet zo voor welk adres het schema is en wie het tekende.*
 
 <table><tr>
 <td width="33%"><img src="img/nl/03_project.png" width="250" alt="Projecteigenschappen"></td>
 <td width="33%"><img src="img/nl/03b_project_installer.png" width="250" alt="Gegevens installateur"></td>
 <td>
 
-**Projecteigenschappen**. Dit komt in de titelhoek van elk blad en op het titelblad:
-
-- **Naam** — bv. «ALGEMEEN BORD»;
-- **Adres van de installatie**, **Klant** en diens adres;
-- **Bordnummer**;
-- **Installateur**: firma, adres, **BTW-nummer**, **Telefoon**, e-mail;
-- **Getekend** — uw initialen, **Datum**.
-
-Lager (scrollen) staan de netgegevens: **aardingsstelsel** (in België meestal TT), **Ra** van de
-aardelektrode, **Ik max** van de netbeheerder. Weet u ze niet, laat ze dan staan.
-
-Tik op **Opslaan**.
+1. Tik op **⋮** en dan op **Projecteigenschappen**.
+2. Vul in wat u weet:
+   - de **naam** van het bord, bv. «ALGEMEEN BORD»;
+   - het **adres van de installatie**, de **klant** en diens adres;
+   - het **bordnummer**;
+   - uw gegevens als **installateur**: firma, adres, **btw-nummer**, telefoon en e-mail;
+   - bij **Getekend** uw initialen, en de **datum**.
+3. Scroll naar beneden. Daar staan de gegevens van de aansluiting op het net.
+   Weet u ze niet? Laat ze dan gewoon staan. De standaardwaarden passen voor de meeste Belgische woningen.
+4. Tik op **Opslaan**.
 
 </td></tr></table>
 
 ### Stap 3. Het schema
+
+*Waarom: hier ziet u het eendraadschema zoals het op papier komt, en past u een kring aan.*
 
 <table><tr>
 <td width="33%"><img src="img/nl/05_schema.png" width="250" alt="Schema"></td>
 <td width="33%"><img src="img/nl/06_schema_edit.png" width="250" alt="Automaat bewerken"></td>
 <td>
 
-Tabblad **Schema** — eendraadschema in EPLAN-stijl. Spreid twee vingers om in te zoomen.
+1. Tik onderaan op **Schema**. U ziet het eendraadschema. Zoom in met twee vingers.
+2. Tik op een **automaat**: de schakelaar die één kring beveiligt. Onderaan opent een paneel.
+3. Pas aan met **−** en **+**:
+   - de **ampère** van de automaat, bv. 20 A;
+   - de **dikte van de kabel**, bv. 2,5 mm².
+4. Onder de knoppen staan de berekende waarden. **ΔU** is het spanningsverlies in de kabel: hoe langer
+   en dunner de kabel, hoe hoger dit getal.
 
-**Tik op een automaat** — onderaan verschijnt een paneel:
+Probeer het: zet de kabel op 1,5 mm². De automaat wordt rood. Dat betekent: deze kabel is te dun voor
+deze automaat. Het getal op het tabblad **AI** gaat omhoog. Tik op **↶** om het terug te zetten.
 
-- **− 20 A +** — nominale stroom van de automaat;
-- **− 2,5 mm² +** — kabelsectie;
-- curve, polen, kabellengte;
-- een rekenregel: Ib, Iz, **ΔU** (spanningsval), Ik;
-- **Alle eigenschappen**, **Toevoegen**, 🗑 verwijderen.
-
-Alles wordt meteen herberekend. Zet de sectie eens op 1,5 mm² — de automaat wordt rood (fout) en het
-getal op het tabblad **AI** stijgt. Terug met **↶**.
-
-**‹ 1/6 ›** — bladeren; **Overzicht** — compacte weergave in plaats van het A3-blad.
+Met **‹ 1/6 ›** bladert u door de bladen. **Overzicht** toont het schema compacter.
 
 </td></tr></table>
 
 ### Stap 4. Blokken: een stopcontact toevoegen
 
+*Waarom: in de lijst voegt u snel iets toe of verplaatst u het, zonder te tekenen.*
+
 <table><tr>
 <td width="33%"><img src="img/nl/07_blocks.png" width="250" alt="Blokken"></td>
 <td>
 
-Tabblad **Blokken** toont het schema als lijst: aansluiting **TELLER** →
-**Hoofddifferentieel** → kringen **A Keuken, B Living…** → punten **A.1, A.2…** (stopcontacten, licht).
+Tik onderaan op **Blokken**. U ziet het schema als lijst, van boven naar onder:
+de **TELLER** (de aansluiting), het **hoofddifferentieel**, de **kringen** (A Keuken, B Living…) en per kring
+de **punten** (A.1, A.2…: stopcontacten, lichtpunten).
 
-- **+** rechts van een regel — een blok erin toevoegen. Bv. **+** bij de kring «Keuken» → stopcontact.
-  Het programma biedt enkel aan wat daar mag.
-- **⋮** — blokmenu: hoger / lager, dupliceren, hernoemen, verplaatsen naar…, verwijderen, alle eigenschappen.
-- **⠿** links — het blok vastnemen en ergens anders neerzetten (andere kring, ander differentieel).
-- Potlood bij de naam van het bord — bord hernoemen; **+ Bord** — nog een bord toevoegen.
+Zo voegt u een stopcontact toe:
+
+1. Tik op **+** naast de kring «Keuken».
+2. Tik op **Stopcontact**. Het nieuwe stopcontact staat onderaan de kring.
+
+De app toont alleen wat op die plaats mag volgens het AREI.
+
+Nog meer mogelijkheden:
+
+- **⋮** naast een blok: hoger of lager zetten, kopiëren, hernoemen, verplaatsen of verwijderen.
+- **⠿** links van een blok: houd vast en sleep het naar een andere kring.
+- **+ Bord** bovenaan: een tweede verdeelbord toevoegen.
 
 </td></tr></table>
 
-Op Windows hetzelfde in een breed venster:
+Op Windows ziet u dezelfde lijst in een breder venster:
 
 <img src="img/nl/16_windows_blocks.png" width="720" alt="Blokken op Windows">
 
 ### Stap 5. Het situatieschema
 
+*Waarom: het situatieschema toont de keurder waar elk punt in de woning zit.*
+
 <table><tr>
 <td width="33%"><img src="img/nl/08_plan.png" width="250" alt="Plan op de telefoon"></td>
 <td>
 
-Tabblad **Plan**. De knoppen bovenaan:
+Tik onderaan op **Plan**. Bovenaan staan de knoppen:
 
-- **Gelijkvloers** — de verdieping (menu: nieuwe verdieping, hernoemen, verwijderen);
-- **+ Kamer** — nieuwe kamer (naam, breedte, diepte), daarna in haar menu deuren en ramen;
-- **Selectie** — kiezen en verslepen: een ruimte eerst aantikken, dan slepen
-  (aan een rand of hoek = maat wijzigen);
-- **Plaatsen** — stopcontacten, licht, schakelaars: **elke tik = een nieuw punt**;
-  stopcontacten en schakelaars kleven vanzelf aan de muur;
-- **Meubels** — kast, tafel, bad, douche, lavabo (stippellijn, niet in het schema).
+- **Gelijkvloers** — de verdieping. Tik erop om een verdieping toe te voegen of te hernoemen.
+- **+ Kamer** — een kamer toevoegen. Geef een naam, breedte en diepte. Deuren en ramen voegt u daarna
+  toe via het menu van de kamer.
+- **Selectie** — iets kiezen en verslepen. Tik een kamer aan en sleep ze. Sleep aan een rand of hoek om
+  de kamer groter of kleiner te maken.
+- **Plaatsen** — stopcontacten, licht en schakelaars zetten. Elke tik zet een nieuw punt.
+  Stopcontacten en schakelaars springen vanzelf tegen de muur.
+- **Meubels** — kast, tafel, bad, douche, lavabo. Die tonen alleen waar alles staat; ze komen niet in
+  het schema.
 
-Kies vóór het plaatsen een **kring** (bv. «A Keuken») — het punt komt daarin. Kiest u een
-**groep (differentieel)**, dan maakt het programma zelf een nieuwe automaat met de juiste kabel.
+Kies vóór het plaatsen een **kring**, bv. «A Keuken». Het nieuwe punt komt dan in die kring.
 
 </td></tr></table>
 
 <img src="img/nl/14_windows_plan.png" width="720" alt="Plan op Windows">
 
-Kijk naar de badkamer: rond bad en douche staat een stippellijn **V1 / V2**. Dat zijn de natte zones
-volgens het AREI: een stopcontact of schakelaar daarin is een fout.
+Kijk eens naar de badkamer. Rond het bad en de douche staat een stippellijn met **V1** en **V2**. Dat zijn
+de natte zones. Daar mag geen stopcontact of schakelaar komen. Zet u er toch een, dan meldt de app een fout.
 
 ### Stap 6. Het bordaanzicht
+
+*Waarom: zo ziet u of alles in de kast past, en hoe u het bord gaat bouwen.*
 
 <table><tr>
 <td width="33%"><img src="img/nl/09_board.png" width="250" alt="Bord"></td>
 <td>
 
-Tabblad **Bord** — hoe het bord er vooraan uitziet: DIN-rails, toestellen op ware breedte, opschriften.
+Tik onderaan op **Bord**. U ziet het verdeelbord van voren: de rails, elk toestel zo breed als in het
+echt, met het opschrift erop.
 
-- De kast wordt zelf gekozen (Hager Volta, Gamma, Vega, Vega D); een andere met de knop bovenaan
-  (**Gamma 2×13**).
-- **Tik op een toestel** — naar links/rechts, een rij hoger/lager, reserve invoegen.
-- **Auto** — de automatische indeling terugzetten.
+- De app kiest zelf een passende kast van Hager. Wilt u een andere? Tik bovenaan op de naam van de kast,
+  bv. **Gamma 2×13**.
+- Tik op een toestel om het naar links, rechts, een rij hoger of lager te zetten, of om een vrije plaats
+  (reserve) in te voegen.
+- **Auto** zet alles terug zoals de app het voorstelde.
 
-Nieuwe kringen uit het schema komen vanzelf in het bord.
+Voegt u in het schema een kring toe, dan verschijnt die vanzelf in het bord.
 
 </td></tr></table>
 
@@ -233,107 +256,120 @@ Nieuwe kringen uit het schema komen vanzelf in het bord.
 
 ### Stap 7. De AREI-controle
 
+*Waarom: de app zoekt fouten vóór de keurder ze vindt, en herstelt ze meestal zelf.*
+
 <table><tr>
 <td width="33%"><img src="img/nl/11_ai_errors.png" width="250" alt="AREI-controle"></td>
 <td width="33%"><img src="img/nl/12_schema_errors.png" width="250" alt="Fouten op het schema"></td>
 <td>
 
-Open hiervoor het voorbeeld **Fouten om te controleren** via ⋮ → Voorbeeldschema's.
+1. Open een voorbeeld met fouten: **⋮ → Voorbeeldschema's → Fouten om te controleren**.
+2. Tik onderaan op **AI** en scroll naar **Keuring volgens AREI**.
+3. U ziet hoeveel fouten en waarschuwingen er zijn. Daaronder staat elke fout in gewone woorden,
+   bv. «Kring C: wasmachine — differentieel 30 mA vereist».
+4. Kies wat u wilt doen:
+   - tik op de **blauwe link** onder een fout om alleen die fout te herstellen;
+   - tik op **Tonen** om de plaats op het schema te zien (in het rood);
+   - tik op **Alles automatisch herstellen** om alles in één keer op te lossen.
 
-Scroll op het tabblad **AI** naar **Keuring volgens AREI**: het aantal fouten en
-waarschuwingen, daaronder elke opmerking in gewone woorden. Bv. «Kring C: wasmachine — differentieel
-30 mA vereist».
-
-- de blauwe link onder de opmerking (**Kring onder differentieel 30 mA plaatsen**) —
-  één ding herstellen;
-- **Tonen** — naar die plaats op het schema (rood gemarkeerd);
-- **Alles automatisch herstellen**.
-
-Tik op «Alles automatisch herstellen» en bekijk het schema. Niet goed? **↶**.
+Kijk daarna naar het schema. Niet wat u wilde? Tik op **↶**.
 
 </td></tr></table>
 
 ### Stap 8. Schema uit een beschrijving
 
+*Waarom: zo hebt u in een minuut een eerste schema, zonder te tekenen.*
+
 <table><tr>
 <td width="33%"><img src="img/nl/10_ai.png" width="250" alt="Beschrijving"></td>
 <td>
 
-Bovenaan het tabblad **AI** staat **Beschrijving van het schema**. U hoeft niet te tekenen, u kunt schrijven:
+1. Tik onderaan op **AI**. Bovenaan staat **Beschrijving van het schema**.
+2. Typ welke kamers er zijn en wat erin komt, bv.:
 
-> Keuken: 6 stopcontacten, kookplaat, oven, vaatwasser; Badkamer: 2 lichtpunten, 1 stopcontact
+   > Keuken: 6 stopcontacten, kookplaat, oven, vaatwasser; Badkamer: 2 lichtpunten, 1 stopcontact
 
-en tikken op **Toepassen (offline)**. Het programma maakt zelf kringen, automaten,
-differentiëlen en kabels volgens het AREI.
+3. Tik op **Toepassen (offline)**.
 
-- «Garage: +2 stopcontacten» — toevoegen aan wat er is; «-1 lichtpunt» — weghalen.
-- **Schema nu** — uw schema als tekst; **Als tekst bewerken** —
-  aanpassen en opnieuw toepassen.
-- **Voorbeeld** — voorbeeldtekst invullen.
-- **Met Claude** — begrijpt vrije tekst («in de keuken bij het raam twee dubbele
-  stopcontacten…»). Dit is een functie van [PRO](#pro-ai-met-een-abonnement). In de Nano-versie: **Met Gemini Nano**, ook met PRO.
+De app maakt zelf de kringen, automaten, differentiëlen en kabels, volgens het AREI.
 
-Lager op dit tabblad: **Bordschema van foto**, **Kringberekening**, **Verdeling over de fasen**,
-**Borden en materiaal**.
+Later iets bijzetten of weghalen? Typ bv. «Garage: +2 stopcontacten» of «-1 lichtpunt» en tik opnieuw
+op **Toepassen (offline)**.
+
+Nog handig:
+
+- **Schema nu** toont uw schema als tekst. Met **Als tekst bewerken** past u die tekst aan.
+- **Voorbeeld** vult een voorbeeldtekst in.
+- **Met Claude** begrijpt ook gewone zinnen, zoals «twee dubbele stopcontacten bij het keukenraam».
+  Dat is een functie van [PRO](#pro-ai-met-een-abonnement). In de Nano-versie heet de knop
+  **Met Gemini Nano**.
+
+Lager op dit tabblad staan nog **Bordschema van foto**, **Kringberekening**, **Verdeling over de fasen**
+en **Borden en materiaal**.
 
 </td></tr></table>
 
 ### Stap 9. PDF afdrukken
 
-**⋮ → PDF exporteren (EPLAN A3, alle bladen)**. Op de telefoon opent «Delen»
-(mail, Drive, afdrukken), op Windows het venster «Opslaan als». In de PDF zit de volledige set:
+*Waarom: de PDF is wat u afdrukt, naar de klant stuurt of aan de keurder geeft.*
+
+1. Tik op **⋮** en dan op **PDF exporteren (EPLAN A3, alle bladen)**.
+2. Op de telefoon kiest u waar de PDF heen gaat: mail, Drive of printer.
+   Op Windows kiest u een map om de PDF te bewaren.
+
+In de PDF zitten deze bladen:
 
 | | |
 |---|---|
-| <img src="img/s1_titelblad.jpg" width="340" alt="Titelblad"> | **Titelblad** — vóór het schema van elk bord en onderverdeelbord: adres, klant, installateur met BTW en contact, gegevens van de aansluiting, lijst van de bladen. |
-| <img src="img/s2_eendraadschema.jpg" width="340" alt="Eendraadschema"> | **Eendraadschema** — met benamingen (-Q0, -FD1, -F1…), kabels en puntnummers. |
-| <img src="img/s3_situatieschema.jpg" width="340" alt="Situatieschema"> | **Situatieschema** — verdieping met punten, natte zones, tabel «Overzicht punten» en legende. |
-| <img src="img/s4_bordaanzicht.jpg" width="340" alt="Bordaanzicht"> | **Bordaanzicht** — vooraanzicht van het bord met bezetting en reserve. |
-| <img src="img/s6_stuklijst.jpg" width="340" alt="Stuklijst"> | **Stuklijst** — toestellen, punten, meters kabel, kast. |
-| <img src="img/s5_berekeningen.jpg" width="340" alt="Berekeningen"> | **Berekeningen** — per kring: Ib, In, Iz, ΔU, Zs, Ik. |
+| <img src="img/s1_titelblad.jpg" width="340" alt="Titelblad"> | **Titelblad** — vóór elk bord: adres, klant, installateur, gegevens van de aansluiting en de lijst van de bladen. |
+| <img src="img/s2_eendraadschema.jpg" width="340" alt="Eendraadschema"> | **Eendraadschema** — met de namen van de toestellen (-Q0, -FD1, -F1…), de kabels en de nummers van de punten. |
+| <img src="img/s3_situatieschema.jpg" width="340" alt="Situatieschema"> | **Situatieschema** — het grondplan met de punten, de natte zones, een overzicht van de punten en een legende. |
+| <img src="img/s4_bordaanzicht.jpg" width="340" alt="Bordaanzicht"> | **Bordaanzicht** — het bord van voren, met vrije plaatsen. |
+| <img src="img/s6_stuklijst.jpg" width="340" alt="Stuklijst"> | **Stuklijst** — alles wat u moet kopen: toestellen, punten, meters kabel en de kast. |
+| <img src="img/s5_berekeningen.jpg" width="340" alt="Berekeningen"> | **Berekeningen** — per kring de stromen en het spanningsverlies, voor wie het wil nakijken. |
 
-Onderaan elk blad staat de titelhoek met uw gegevens (stap 2) en «Blad n / N».
+Onderaan elk blad staat een kader met uw gegevens uit stap 2.
 
-Ook in het menu: **DXF** (alle bladen voor AutoCAD), **SVG** (huidig blad), **Materiaallijst (CSV)**
-(stuklijst voor Excel), **Project exporteren (JSON)**.
+Via het menu kunt u ook nog exporteren naar **DXF** (voor AutoCAD), **SVG** (één blad als afbeelding),
+**Materiaallijst (CSV)** (voor Excel) en **Project exporteren (JSON)** (een reservekopie).
 
 ---
 
 ## Een eigen project van nul
 
-1. **Nieuw project**.
-2. **⋮ → Projecteigenschappen** — adres, klant, uw gegevens (stap 2).
-3. **AI → Beschrijving van het schema** — som ruimtes en toestellen op, **Toepassen (offline)**.
-   Zo hebt u het snelst een eerste schema.
-4. **Plan → Kamer** voor elke ruimte (naam, maten), daarna deuren en ramen.
-5. **Uit het schema** — de punten uit het schema plaatsen; extra punten met **Plaatsen**.
-6. **Schema / Blokken** — nominale stromen, kabels en lengtes nakijken.
-7. **AI → Keuring volgens AREI** — tot «0 fouten».
-8. **Bord** — indeling en kast nakijken.
-9. **⋮ → PDF exporteren.**
+Nu u alles kent, maakt u uw eigen project. Volg deze volgorde:
 
-Nog een bord nodig (garage, appartement, onderverdeelbord op een verdieping)? **Schema → Borden →
-Bord toevoegen…**: een *onderverdeelbord* wordt gevoed vanuit een kring van een ander bord,
-een *eigen aansluiting* heeft een eigen meter.
+1. Tik op **⋮ → Nieuw project**.
+2. Vul uw gegevens in via **⋮ → Projecteigenschappen** (zoals in stap 2).
+3. Ga naar **AI → Beschrijving van het schema**. Typ de kamers en toestellen en tik op
+   **Toepassen (offline)**. Dat is de snelste weg naar een eerste schema.
+4. Ga naar **Plan**. Voeg met **+ Kamer** elke kamer toe, met haar maten. Zet er deuren en ramen in.
+5. Tik op **Uit het schema**. De app zet de punten uit het schema op het plan. Schuif ze naar de juiste plaats.
+6. Kijk in **Schema** of **Blokken** de automaten, kabels en kabellengtes na.
+7. Ga naar **AI → Keuring volgens AREI** en herstel de fouten, tot er «0 fouten» staat.
+8. Kijk in **Bord** of alles in de kast past.
+9. Maak de PDF: **⋮ → PDF exporteren**.
+
+Hebt u nog een bord nodig, bv. voor de garage of een verdieping? Ga naar **Schema → Borden → Bord toevoegen…**.
+Kies **onderverdeelbord** als het bord gevoed wordt vanuit een ander bord. Kies **eigen aansluiting** als
+het een eigen meter heeft.
 
 ---
 
 ## PRO: AI met een abonnement
 
-Alles wat u hierboven zag — schema, plan, bord, AREI-controle, PDF en DXF — is en blijft **gratis**.
-Met **PRO** komt de AI erbij:
+Alles wat u hierboven zag, is en blijft **gratis**: schema, plan, bord, AREI-controle, PDF en DXF.
+Met **PRO** komt er een AI bij, die het werk sneller maakt:
 
-- **Met Claude** (stap 8): een schema uit vrije tekst;
-- **Bordschema van foto**: een schema uit een foto van een bestaand bord;
-- **Analyse** van het schema door de AI.
-
-De AI werkt via de server van Simple ElektroCAD zolang uw abonnement loopt.
+- **Met Claude** (stap 8): de AI maakt een schema uit gewone zinnen;
+- **Bordschema van foto**: neem een foto van een bestaand bord, de AI maakt er een schema van;
+- **Analyse**: de AI leest uw schema na en geeft tips.
 
 | | |
 |---|---|
 | Prijs | **€ 9,99 excl. btw per maand** (u betaalt € 12,09 incl. 21 % btw) |
-| Betalen | via Mollie: Bancontact, iDEAL, kaart; daarna elke maand automatisch |
-| Opzeggen | op elk moment in de app; PRO blijft werken tot het einde van de betaalde maand |
+| Betalen | via Mollie: Bancontact, iDEAL of kaart. Daarna elke maand automatisch. |
+| Opzeggen | wanneer u wilt, in de app. PRO werkt verder tot het einde van de betaalde maand. |
 
 ### PRO starten, stap voor stap
 
@@ -342,42 +378,41 @@ De AI werkt via de server van Simple ElektroCAD zolang uw abonnement loopt.
 <td width="50%"><img src="img/nl/19_pro_active.png" width="250" alt="PRO actief"></td>
 </tr></table>
 
-1. **⋮ → PRO**. Het venster toont wat PRO doet en de prijs.
-2. Vul uw **e-mail** in en tik op **Code ontvangen**. Een wachtwoord is niet nodig.
-3. Open de mail van Simple ElektroCAD, typ de **code van 6 cijfers** in en tik op **Aanmelden**.
-   (Geen mail? Kijk bij ongewenste mail. **Ander e-mailadres** brengt u terug.)
-4. Tik op **PRO nemen · € 9,99 excl. btw per maand**. De browser opent de betaalpagina van Mollie.
-5. Betaal. Daarna ziet u de pagina «Bedankt»; ga terug naar de app.
-6. Tik op **Status vernieuwen**. Er staat nu in het groen **PRO actief, volgende verlenging …**.
+1. Tik op **⋮ → PRO**. U ziet wat PRO doet en wat het kost.
+2. Vul uw **e-mailadres** in en tik op **Code ontvangen**. U hebt geen wachtwoord nodig.
+3. U krijgt een mail met een **code van 6 cijfers**. Typ die code in de app en tik op **Aanmelden**.
+   Geen mail gekregen? Kijk bij uw ongewenste mail. Fout adres? Tik op **Ander e-mailadres**.
+4. Tik op **PRO nemen**. De betaalpagina van Mollie opent.
+5. Betaal. U ziet daarna «Bedankt». Ga terug naar de app.
+6. Tik op **Status vernieuwen**. In het groen staat nu **PRO actief, volgende verlenging …**.
 
-Op het tabblad **AI** werken de knoppen met Claude meteen. Zonder PRO opent een tik op zo'n knop
-het PRO-venster.
+Klaar. Op het tabblad **AI** werken de knoppen met Claude nu meteen.
 
 ### AI-gebruik
 
-In **⋮ → PRO** ziet u **AI deze maand: … tokens**: hoeveel tekst de AI deze maand voor u gelezen en
-geschreven heeft (een token is ongeveer een lettergreep). De teller begint opnieuw op de 1e van de
-maand. Een schema uit een beschrijving gebruikt meestal enkele duizenden tokens.
+In **⋮ → PRO** ziet u **AI deze maand: … tokens**. Dat is hoeveel tekst de AI deze maand voor u las en
+schreef. Een token is ongeveer een lettergreep. Een schema uit een beschrijving kost meestal een paar
+duizend tokens. Op de 1e van de maand begint de teller opnieuw.
 
-Het abonnement dekt normaal gebruik. Bij ongewoon veel gebruik kan de AI tot de 1e van de volgende
-maand weigeren; al de rest van het programma werkt gewoon verder.
+Het abonnement is voor normaal gebruik. Gebruikt u de AI uitzonderlijk veel, dan kan ze tot de 1e van
+de volgende maand pauzeren. De rest van de app werkt dan gewoon verder.
 
 ### Opzeggen en afmelden
 
-- **Abonnement opzeggen** → **Ja, opzeggen**. Mollie schrijft niets meer af; PRO werkt tot de
-  datum die in het venster staat. Later kunt u opnieuw **PRO nemen**.
-- **Afmelden** — meldt dit toestel af. Uw abonnement loopt door; meld u aan met hetzelfde e-mailadres
-  om het op een ander toestel (telefoon of Windows) te gebruiken.
+- **Opzeggen:** tik op **Abonnement opzeggen** en dan op **Ja, opzeggen**. Mollie haalt niets meer af.
+  PRO werkt nog tot de datum in het venster. Later kunt u altijd opnieuw **PRO nemen**.
+- **Afmelden:** tik op **Afmelden**. Dit toestel is dan afgemeld, maar uw abonnement loopt door.
+  Meld u aan met hetzelfde e-mailadres om PRO op een ander toestel te gebruiken, bv. op Windows.
 
 ### Als iets niet lukt
 
-| Wat u ziet | Wat te doen |
+| Wat u ziet | Wat u doet |
 |---|---|
-| «Betaling nog niet bevestigd» | Wacht een minuut en tik op **Status vernieuwen**. |
-| «Betaling mislukt» | Tik opnieuw op **PRO nemen** en betaal opnieuw. |
-| De AI zegt dat het gebruik voor deze maand op is | Wacht tot de 1e van de maand. |
-| «Meld u opnieuw aan» | **⋮ → PRO**, vraag een nieuwe code aan. |
-| Geen internet | De AI werkt niet; al de rest wel. |
+| «Betaling nog niet bevestigd» | Wacht een minuut. Tik dan op **Status vernieuwen**. |
+| «Betaling mislukt» | Tik opnieuw op **PRO nemen** en betaal nog eens. |
+| De AI zegt dat het gebruik voor deze maand op is | Wacht tot de 1e van de maand. De rest van de app werkt. |
+| «Meld u opnieuw aan» | Tik op **⋮ → PRO** en vraag een nieuwe code. |
+| Geen internet | De AI werkt niet. Al de rest wel. |
 
 ---
 
@@ -387,96 +422,100 @@ maand weigeren; al de rest van het programma werkt gewoon verder.
 
 | Item | Wat het doet |
 |---|---|
-| Projecteigenschappen | Naam, adressen, klant, installateur (adres, BTW, telefoon, e-mail), bordnummer, aarding, Ra, Ik max, Zs net. |
-| Nieuw project | Leeg project (het vorige terug met ↶). |
-| Voorbeeldschema's | 4 voorbeelden: appartementsgebouw, woning, schema met fouten, woning met plan. Fictieve gegevens. |
-| PDF / DXF / SVG exporteren | Tekenbladen. |
-| CSV | Stuklijst voor Excel. |
-| JSON | Back-up en overzetten naar een ander toestel. |
-| Keuringsprofiel | Grenzen van de controle (ΔU, stopcontacten per kring, reserve…), presets AREI en Streng. Kan het AREI enkel strenger maken. |
-| PRO | Aanmelden met een code per e-mail, abonnement nemen of opzeggen, status en AI-tokens van deze maand. |
-| Язык · Taal · Langue · Language | Taal van de app: Nederlands, Français, English, Русский. |
-| Handleiding (PDF) | Opent deze handleiding in de taal van de app. |
-| Controleren op updates | Vergelijkt met de nieuwste versie op GitHub en geeft de link naar het juiste bestand (APK of Windows-installatie). Dat gebeurt ook vanzelf, één keer per dag bij het starten. |
+| Projecteigenschappen | Gegevens voor op de bladen: adres, klant, installateur, bordnummer, en de gegevens van de aansluiting. |
+| Nieuw project | Begint een leeg project. Het vorige krijgt u terug met ↶. |
+| Voorbeeldschema's | Vier voorbeelden om te oefenen. De gegevens zijn verzonnen. |
+| PDF / DXF / SVG exporteren | De tekenbladen, om af te drukken of door te sturen. |
+| CSV | De stuklijst, om in Excel te openen. |
+| JSON | Een reservekopie van het project, of om het naar een ander toestel over te zetten. |
+| Keuringsprofiel | Hoe streng de controle is. U kunt het AREI strenger maken, nooit soepeler. |
+| PRO | Aanmelden, abonnement nemen of opzeggen, en zien hoeveel AI u deze maand gebruikte. |
+| Язык · Taal · Langue · Language | De taal van de app. |
+| Handleiding (PDF) | Opent deze handleiding, in de taal van de app. |
+| Controleren op updates | Kijkt of er een nieuwe versie is en geeft de downloadlink. De app doet dat ook zelf, één keer per dag. |
 
-### Wat het programma controleert
+### Wat de app controleert
 
-- Differentieel ≤ 300 mA aan de aansluiting; 30 mA voor badkamer, was-, droog- en vaatwasmachine, natte
-  zones en buitenpunten; bij Ra 30–100 Ω 30 mA op alle kringen.
-- Hoogstens 8 stopcontacten per kring; stopcontactkringen minstens 2,5 mm² en hoogstens 20 A.
-- Kabelsectie past bij de automaat, rekening houdend met de legwijze (buis, bundel, temperatuur).
-- Zware toestellen op een eigen kring; laadpaal op differentieel type A/B.
-- Spanningsval ΔU ≤ 3 % voor verlichting en 5 % voor de rest.
-- Kortsluitstroom groot genoeg om de automaat te laten afschakelen; onderbrekingsvermogen Icn ≥ Ik max.
-- Natte zones V1/V2 en spatzone van de lavabo; buitenpunten.
-- Belasting van de aansluiting, plaats en reserve in het bord.
+- **Differentieel** (de schakelaar die u beschermt tegen een elektrische schok): hoogstens 300 mA aan de
+  aansluiting. 30 mA voor de badkamer, de wasmachine, de droogkast, de vaatwasser en alles buiten.
+- **Stopcontacten:** hoogstens 8 per kring, op een kabel van minstens 2,5 mm² en een automaat van hoogstens 20 A.
+- **Kabeldikte:** de kabel moet de stroom van de automaat aankunnen. De app houdt rekening met hoe de kabel
+  ligt (in een buis, met andere kabels samen, in de warmte).
+- **Zware toestellen** zoals oven en kookplaat: elk op een eigen kring. Een laadpaal krijgt een differentieel
+  van type A of B.
+- **Spanningsverlies:** hoogstens 3 % voor verlichting en 5 % voor de rest. Lange, dunne kabels verliezen te veel.
+- **Kortsluiting:** de automaat moet bij een kortsluiting snel genoeg uitschakelen, en sterk genoeg zijn
+  voor de stroom van het net.
+- **Natte zones** in de badkamer (V1/V2) en de spatzone rond de lavabo.
+- **Het bord:** past alles erin, en is er nog vrije plaats.
 
 ### Handig om te weten
 
-- **Pictogrammen** — in de lijst Blokken, in het menu **+** en bij het plaatsen op het plan staat bij elk
-  toestel zijn symbool: stopcontact, lichtpunt, schakelaars zoals op het situatieschema, toestellen met hun
-  pictogram, automaat en differentieel zoals op het eendraadschema.
-- **Dubbel stopcontact** = één punt: selecteer het punt op het plan → **+ stopcontact**.
-- **Vrije plaatsing** op het plan — een punt niet aan de muur (bv. een lichtpunt
-  in het midden).
-- **Buiten** kunt u ook punten plaatsen: bij de gevel komen ze aan de buitenmuur, verder weg staan ze vrij
-  (tuin, terras); die kringen moeten op 30 mA.
-- **Punt naar een andere kring** — selecteer het punt op het plan en kies in het menu een andere kring.
-- **Wissel- en kruisschakelaar** staan in de lijst van toestellen.
-- **Bordcomponent** (contactor, tijdrelais, overspanningsbeveiliging) — breedte in modules zelf invullen.
+- **Pictogrammen:** bij elk toestel staat het symbool zoals op de tekening. Zo herkent u het snel.
+- **Dubbel stopcontact:** dat is één punt. Selecteer het punt op het plan en tik op **+ stopcontact**.
+- **Vrij plaatsen:** een punt hoeft niet tegen de muur, bv. een lichtpunt midden in de kamer.
+- **Buiten:** u kunt ook punten in de tuin of op het terras zetten. Die kringen moeten op 30 mA.
+- **Ander kring kiezen:** selecteer het punt op het plan en kies in het menu een andere kring.
+- **Wissel- en kruisschakelaar** (een lamp op twee of drie plaatsen bedienen) staan in de lijst van toestellen.
+- **Andere toestellen in het bord** (bv. een contactor of overspanningsbeveiliging): vul zelf de breedte in.
 
 ---
 
 ## Woordenlijst
 
-| Term | Betekenis |
+| Woord | Wat het betekent |
 |---|---|
-| **Eendraadschema** | Schema waarin elke kring met één lijn getekend is. Verplicht voor de keuring. |
-| **Situatieschema** | Plan van de ruimtes met de plaats van de punten. |
-| **AREI / RGIE** | Algemeen Reglement op de Elektrische Installaties. |
-| **Keuring** | Controle van de installatie door een erkend organisme. |
-| **Kring** | Eén stroomkring vanaf een automaat, bv. alle stopcontacten van de keuken. Letter A, B, C… |
-| **Automaat** | Automatische schakelaar van een kring (-F1, -F2…). |
-| **Differentieel** | Verliesstroomschakelaar (-FD1, -FI1…): 300 mA aan de aansluiting, 30 mA voor natte ruimtes. |
-| **Hoofdschakelaar** | Algemene schakelaar (-Q0). |
-| **TELLER** | Meter, de aansluiting op het net. |
-| **(Onder)verdeelbord** | (Onder)verdeelbord, zekeringkast. |
-| **Bordaanzicht** | Vooraanzicht van het bord. |
-| **Stuklijst** | Materiaallijst. |
-| **Punt** | Eén aansluitpunt: stopcontact, lichtpunt, schakelaar. Nummer A.1, A.2… |
-| **ΔU** | Spanningsval in de kabel, in %. |
-| **Ib / In / Iz** | Belastingsstroom / nominale stroom van de automaat / toelaatbare stroom van de kabel. |
-| **Ik, Zs** | Kortsluitstroom en lusimpedantie — bepalen of de automaat op tijd afschakelt. |
-| **TT, Ra** | Aardingsstelsel (in België meestal TT) en spreidingsweerstand van de aardelektrode. |
-| **BTW** | Btw-nummer van de firma (BE 0123.456.789). |
+| **Eendraadschema** | Het schema van het verdeelbord. Elke kring is één lijn. De keuring vraagt het. |
+| **Situatieschema** | Het grondplan met de plaats van elk stopcontact, lichtpunt en elke schakelaar. |
+| **AREI** | Het Belgische reglement voor elektrische installaties. In het Frans: RGIE. |
+| **Keuring** | De controle van de installatie door een erkend organisme. |
+| **Kring** | Alles wat achter één automaat hangt, bv. de stopcontacten van de keuken. Elke kring heeft een letter: A, B, C… |
+| **Automaat** | De schakelaar die één kring beveiligt. Op de tekening: -F1, -F2… |
+| **Differentieel** | De schakelaar die u beschermt tegen een schok: 300 mA voor de hele woning, 30 mA voor natte ruimtes. Op de tekening: -FD1… |
+| **Hoofdschakelaar** | De schakelaar die het hele bord uitzet. Op de tekening: -Q0. |
+| **TELLER** | De meter: waar de stroom van het net binnenkomt. |
+| **Verdeelbord** | De kast met de automaten. Een *onderverdeelbord* wordt gevoed vanuit een ander bord. |
+| **Bordaanzicht** | Het bord getekend van voren. |
+| **Stuklijst** | De lijst van al het materiaal. |
+| **Punt** | Eén stopcontact, lichtpunt of schakelaar. Elk punt heeft een nummer: A.1, A.2… |
+| **ΔU** | Spanningsverlies in de kabel, in %. |
+| **Ib, In, Iz** | De stroom die het toestel vraagt, de stroom van de automaat, en de stroom die de kabel aankan. |
+| **Ik, Zs** | De stroom bij een kortsluiting, en de weerstand van de kring. Samen bepalen ze of de automaat op tijd uitschakelt. |
+| **TT, Ra** | Hoe de woning geaard is (in België meestal TT), en de weerstand van de aardelektrode. |
 
 ---
 
 ## Veelgestelde vragen
 
-**Er liep iets mis — hoe zet ik het terug?** De knop **↶** bovenaan maakt acties één voor één ongedaan.
+**Er liep iets mis. Hoe zet ik het terug?**
+Tik bovenaan op **↶**. Elke tik maakt één stap ongedaan.
 
-**Waar wordt het project bewaard?** Automatisch, op het toestel. Voor een kopie: **⋮ → Project exporteren
-(JSON)**; op een ander toestel openen met **Project importeren (JSON)**.
+**Waar staat mijn project?**
+Op uw toestel. De app bewaart het zelf. Wilt u een kopie? Tik op **⋮ → Project exporteren (JSON)**.
+Op een ander toestel opent u het met **Project importeren (JSON)**.
 
-**Waarom is het stopcontact in de badkamer rood?** Het staat in natte zone V1/V2 of de kring heeft geen
-30 mA. Verschuif het punt op het plan of tik op «Herstellen» op het tabblad **AI**.
+**Waarom is het stopcontact in de badkamer rood?**
+Het staat in een natte zone (V1/V2), of de kring heeft geen differentieel van 30 mA. Verschuif het punt
+op het plan, of tik op **AI** op de blauwe link om het te herstellen.
 
-**Zijn schema en plan twee aparte dingen?** Nee, één model: een punt op het plan is een toestel van het
-schema. De knop **Uit het schema** op het plan zet toestellen die nog niet op het plan staan.
+**Zijn het schema en het plan twee aparte tekeningen?**
+Nee. Een punt op het plan is hetzelfde punt als in het schema. Verandert u het ene, dan verandert het andere mee.
 
-**Waarom zijn er op het scherm minder bladen dan in de PDF?** Titelbladen staan enkel in PDF en DXF.
+**Waarom zie ik minder bladen dan in de PDF?**
+De titelbladen staan alleen in de PDF en de DXF.
 
-**Windows: het programma start niet.** Java 17+ is nodig: link **Java downloaden** in het Startmenu of
+**Op Windows start de app niet.**
+Waarschijnlijk ontbreekt Java. Klik in het Startmenu op **Java downloaden**, of open
 [Adoptium](https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21).
 
-**Is internet nodig?** Nee, behalve voor de functies met Claude (PRO). De Nano-variant werkt met de AI
-op de telefoon zelf, maar controleert het PRO-abonnement online.
+**Heb ik internet nodig?**
+Alleen voor de AI (PRO). Al de rest werkt zonder internet.
 
-**Wat kost PRO en wat krijg ik?** € 9,99 excl. btw per maand voor de AI-functies. Zie
-[PRO](#pro-ai-met-een-abonnement). Al de rest is gratis.
+**Wat kost PRO?**
+€ 9,99 excl. btw per maand. Zie [PRO](#pro-ai-met-een-abonnement). Al de rest is gratis.
 
-**Krijg ik een factuur?** Mollie stuurt na elke betaling een bevestiging naar uw e-mail.
+**Krijg ik een factuur?**
+Ja. Mollie stuurt na elke betaling een bevestiging naar uw e-mailadres.
 
-**Mag ik deze PDF voorleggen op de keuring?** Het is een goede basis, maar de installateur is
-verantwoordelijk voor het schema: controleer het vóór u het indient.
+**Mag ik deze PDF aan de keurder geven?**
+Ja, het is een goede basis. Maar u blijft verantwoordelijk: kijk het schema na voor u het afgeeft.
