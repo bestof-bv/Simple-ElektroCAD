@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://simple-ecad.hvac-service.be/sitemap.xml
