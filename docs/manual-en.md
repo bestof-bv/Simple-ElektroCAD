@@ -1,6 +1,6 @@
 # Simple ElektroCAD — beginner's manual
 
-*Version 1.0.3 and later · Android and Windows 10/11 · [Nederlands](manual-nl.md) · [Français](manual-fr.md) · [Русский](manual-ru.md)*
+*Version 1.0.6 and later · Android and Windows 10/11 · [Nederlands](manual-nl.md) · [Français](manual-fr.md) · [Русский](manual-ru.md)*
 
 With Simple ElektroCAD you draw the electrical installation of a house or apartment. You get:
 
@@ -34,6 +34,7 @@ reference and a glossary.
   [7 Check](#step-7-the-arei-check) · [8 Description](#step-8-schema-from-a-description) ·
   [9 PDF](#step-9-print-a-pdf)
 - [A project of your own from scratch](#a-project-of-your-own-from-scratch)
+- [Charging point, solar panels and battery](#charging-point-solar-panels-and-battery)
 - [PRO: AI with a subscription](#pro-ai-with-a-subscription)
 - [Reference](#reference)
 - [Glossary](#glossary)
@@ -188,8 +189,12 @@ the **points** (A.1, A.2…: sockets, lights).
 
 To add a socket:
 
-1. Tap **+** next to the circuit «Keuken».
-2. Tap **Socket**. The new socket appears at the end of the circuit.
+1. Tap **+** next to the circuit «Keuken». You see groups: **Sockets**, **Lighting**, **Control**…
+2. Tap **Sockets** and choose: single, double, triple, quadruple or splash-proof.
+   The new socket appears at the end of the circuit.
+
+A double, triple or quadruple socket counts as **one point**. The AREI counts the same way: at most eight single
+or multiple sockets per circuit.
 
 The app only offers what the AREI allows in that place.
 
@@ -200,6 +205,11 @@ More you can do:
 - **+ Board** at the top: add a second consumer unit.
 
 </td></tr></table>
+
+<table><tr>
+<td width="50%"><img src="img/en/21_picker_groups.png" width="250" alt="The groups"></td>
+<td width="50%"><img src="img/en/22_picker_sockets.png" width="250" alt="The sockets"></td>
+</tr></table>
 
 On Windows you see the same list in a wider window:
 
@@ -224,12 +234,17 @@ Tap **Plan** at the bottom. At the top are the buttons:
   Sockets and switches jump to the wall by themselves.
 - **Furniture** — cupboard, table, bath, shower, washbasin. They only show where things are; they are not
   part of the schema.
+- **Supply and earthing** — put the meter, the earthing disconnector and the earth electrode on the plan.
+- **Lock all** — rooms and furniture stay where they are, even when your finger slides over them. To lock one
+  room or piece of furniture: tap it and tick **Lock**.
 
 Before placing, choose a **circuit**, e.g. «A Keuken». The new point then goes into that circuit.
 
 </td></tr></table>
 
 <img src="img/en/14_windows_plan.png" width="720" alt="Plan on Windows">
+
+<img src="img/en/20_plan_locked.png" width="250" alt="Locked plan">
 
 Have a look at the bathroom. Around the bath and the shower is a dashed line with **V1** and **V2**. Those
 are the wet zones. No socket or switch may go there. If you put one there anyway, the app reports an error.
@@ -362,6 +377,37 @@ Choose **sub-board** if it is fed from another board. Choose **separate supply**
 
 ---
 
+## Charging point, solar panels and battery
+
+*Why: these devices have their own RCD and their own rules. The app adds the whole group at once.*
+
+<table><tr>
+<td width="33%"><img src="img/en/24_kits.png" width="250" alt="Ready-made groups"></td>
+<td>
+
+1. Tap **Blocks** at the bottom, then **+** next to **TELLER**.
+2. Tap **Ready-made groups with their own RCD**.
+3. Choose what you install:
+   - **Charging point**: an RCD of 30 mA type B, a breaker and the charger;
+   - **Solar panels**: an RCD, a breaker, the inverter and one string of panels;
+   - **Solar panels with battery**: the same, with a hybrid inverter and a home battery.
+4. Open the panels, the inverter and the battery and fill in your data: number of panels, power, voltage and
+   capacity. They appear on the diagram.
+
+</td></tr></table>
+
+The group goes **beside** the main RCD, not behind it. When something fails, a charger can leak direct current.
+That blinds an ordinary RCD (type A). Figure 3.1 of the AREI draws it this way too.
+
+Have a look at the example **House with solar panels, battery and charging point** (⋮ → Example schemas):
+
+<img src="img/s7_zonnepanelen.jpg" width="720" alt="Diagram with charger, inverter, panels and battery">
+
+For solar panels the AREI also asks for earthed frames, marked cables and two warning signs. The app reminds you
+on the **AI** tab. Ask the maker of the inverter which type of RCD it needs.
+
+---
+
 ## PRO: AI with a subscription
 
 Everything you saw above is and stays **free**: schema, plan, board, AREI check, PDF and DXF.
@@ -430,7 +476,7 @@ the next month. The rest of the app keeps working as usual.
 |---|---|
 | Project properties | Details for the sheets: address, customer, installer, board number, and the details of the connection. |
 | New project | Starts an empty project. You get the previous one back with ↶. |
-| Example schemas | Four examples to practise on. The data is made up. |
+| Example schemas | Five examples to practise on. The data is made up. |
 | Export PDF / DXF / SVG | The drawing sheets, to print or send on. |
 | CSV | The parts list, to open in Excel. |
 | JSON | A backup of the project, or to move it to another device. |
@@ -448,7 +494,7 @@ the next month. The rest of the app keeps working as usual.
 - **Cable size:** the cable must carry the current of the breaker. The app takes into account how the cable
   is laid (in a conduit, bundled with other cables, in the heat).
 - **Heavy appliances** such as the oven and hob: each on its own circuit. A charging point gets an RCD of
-  type A or B.
+  type B, beside the main RCD.
 - **Voltage drop:** at most 3 % for lighting and 5 % for the rest. Long, thin cables lose too much.
 - **Short circuit:** the breaker must switch off fast enough in a short circuit, and be strong enough for
   the current of the grid.
@@ -458,7 +504,12 @@ the next month. The rest of the app keeps working as usual.
 ### Good to know
 
 - **Icons:** every device shows its symbol as on the drawing. That way you recognise it quickly.
-- **Double socket:** that is one point. Select the point on the plan and tap **+ socket**.
+- **Double socket:** that is one point. Choose it in the group **Sockets**, or select the point on the plan and
+  tap **+ socket**.
+- **How the cable is laid:** choose on the breaker **in conduit in the wall**, **in the wall, no conduit**, **in conduit on the wall**, **surface-mounted on
+  the wall** or **in the ground**. The AREI marks appear beside the cable. If you choose nothing, the app draws «in buis in wand».
+- **Home automation:** choose the group **Home automation**, or tick on a switch or socket how you operate it: push
+  button, wireless, schedule or sensor.
 - **Splash-proof socket** (outdoors, garage): open the socket and choose «splash-proof» under **Type**. The
   drawing then shows an **h**.
 - **Fire class of the cable:** the app writes «XVB Cca 3G2,5», as the AREI does. Choose another class on the

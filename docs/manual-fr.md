@@ -1,6 +1,6 @@
 # Simple ElektroCAD — manuel pour débutants
 
-*Version 1.0.3 et ultérieure · Android et Windows 10/11 · [Nederlands](manual-nl.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
+*Version 1.0.6 et ultérieure · Android et Windows 10/11 · [Nederlands](manual-nl.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
 
 Avec Simple ElektroCAD, vous dessinez l'installation électrique d'une maison ou d'un appartement.
 Vous obtenez :
@@ -36,6 +36,7 @@ référence et un lexique.
   [7 Contrôle](#étape-7-le-contrôle-rgie) · [8 Description](#étape-8-schéma-à-partir-dune-description) ·
   [9 PDF](#étape-9-imprimer-un-pdf)
 - [Votre propre projet de zéro](#votre-propre-projet-de-zéro)
+- [Borne de recharge, panneaux solaires et batterie](#borne-de-recharge-panneaux-solaires-et-batterie)
 - [PRO : l'IA avec un abonnement](#pro--lia-avec-un-abonnement)
 - [Référence](#référence)
 - [Lexique](#lexique)
@@ -194,8 +195,12 @@ chaque circuit les **points** (A.1, A.2… : prises, points lumineux).
 
 Pour ajouter une prise :
 
-1. Touchez **+** à côté du circuit « Keuken ».
-2. Touchez **Prise**. La nouvelle prise apparaît à la fin du circuit.
+1. Touchez **+** à côté du circuit « Keuken ». Vous voyez des groupes : **Prises**, **Éclairage**, **Commande**…
+2. Touchez **Prises** et choisissez : normale, double, triple, quadruple ou étanche.
+   La nouvelle prise apparaît à la fin du circuit.
+
+Une prise double, triple ou quadruple compte pour **un seul point**. Le RGIE compte aussi ainsi : au plus huit
+prises simples ou multiples par circuit.
 
 L'application ne propose que ce que le RGIE permet à cet endroit.
 
@@ -206,6 +211,11 @@ Vous pouvez aussi :
 - **+ Tableau** en haut : ajouter un deuxième tableau.
 
 </td></tr></table>
+
+<table><tr>
+<td width="50%"><img src="img/fr/21_picker_groups.png" width="250" alt="Les groupes"></td>
+<td width="50%"><img src="img/fr/22_picker_sockets.png" width="250" alt="Les prises"></td>
+</tr></table>
 
 Sous Windows, vous voyez la même liste dans une fenêtre plus large :
 
@@ -230,12 +240,17 @@ Touchez **Plan** en bas. En haut se trouvent les boutons :
   nouveau point. Les prises et les interrupteurs se collent d'eux-mêmes au mur.
 - **Mobilier** — armoire, table, baignoire, douche, lavabo. Ils montrent seulement où les choses se
   trouvent ; ils ne font pas partie du schéma.
+- **Raccordement et terre** — placer le compteur, le sectionneur de terre et la prise de terre sur le plan.
+- **Tout verrouiller** — les pièces et le mobilier restent en place, même si votre doigt passe dessus. Pour une
+  seule pièce ou un seul meuble : touchez-le et cochez **Verrouiller**.
 
 Avant de placer, choisissez un **circuit**, p. ex. « A Keuken ». Le nouveau point va alors dans ce circuit.
 
 </td></tr></table>
 
 <img src="img/fr/14_windows_plan.png" width="720" alt="Plan sous Windows">
+
+<img src="img/fr/20_plan_locked.png" width="250" alt="Plan verrouillé">
 
 Regardez la salle de bains. Autour de la baignoire et de la douche se trouve une ligne pointillée avec
 **V1** et **V2**. Ce sont les volumes de la salle de bains. Aucune prise ni aucun interrupteur ne peut s'y
@@ -373,6 +388,39 @@ Ajouter un tableau…**. Choisissez **sous-tableau** s'il est alimenté par un a
 
 ---
 
+## Borne de recharge, panneaux solaires et batterie
+
+*Pourquoi : ces appareils ont leur propre différentiel et leurs propres règles. L'application place tout le groupe d'un coup.*
+
+<table><tr>
+<td width="33%"><img src="img/fr/24_kits.png" width="250" alt="Groupes prêts à l'emploi"></td>
+<td>
+
+1. Touchez **Blocs** en bas, puis **+** à côté de **TELLER**.
+2. Touchez **Groupes prêts à l'emploi avec leur différentiel**.
+3. Choisissez ce que vous installez :
+   - **Borne de recharge** : un différentiel de 30 mA type B, un disjoncteur et la borne ;
+   - **Panneaux solaires** : un différentiel, un disjoncteur, l'onduleur et une chaîne de panneaux ;
+   - **Panneaux solaires avec batterie** : la même chose, avec un onduleur hybride et une batterie.
+4. Ouvrez les panneaux, l'onduleur et la batterie et remplissez vos données : nombre de panneaux, puissance,
+   tension et capacité. Elles figurent sur le schéma.
+
+</td></tr></table>
+
+Le groupe se place **à côté** du différentiel principal, pas derrière. En cas de défaut, une borne peut laisser
+fuir du courant continu. Ce courant aveugle un différentiel ordinaire (type A). La figure 3.1 du RGIE le dessine
+aussi ainsi.
+
+Regardez l'exemple **Maison avec panneaux solaires, batterie et borne** (⋮ → Exemples de schémas) :
+
+<img src="img/s7_zonnepanelen.jpg" width="720" alt="Schéma avec borne, onduleur, panneaux et batterie">
+
+Pour les panneaux solaires, le RGIE demande aussi des cadres mis à la terre, des câbles marqués et deux panneaux
+d'avertissement. L'application vous le rappelle sur l'onglet **IA**. Demandez au fabricant de l'onduleur quel type
+de différentiel il faut.
+
+---
+
 ## PRO : l'IA avec un abonnement
 
 Tout ce que vous avez vu plus haut est et reste **gratuit** : schéma, plan, tableau, contrôle RGIE, PDF
@@ -443,7 +491,7 @@ faire une pause jusqu'au 1er du mois suivant. Le reste de l'application continue
 |---|---|
 | Propriétés du projet | Les données pour les feuilles : adresse, client, installateur, numéro du tableau, et les données du raccordement. |
 | Nouveau projet | Commence un projet vide. Vous récupérez le précédent avec ↶. |
-| Exemples de schémas | Quatre exemples pour s'exercer. Les données sont inventées. |
+| Exemples de schémas | Cinq exemples pour s'exercer. Les données sont inventées. |
 | Exporter PDF / DXF / SVG | Les feuilles de dessin, à imprimer ou à envoyer. |
 | CSV | La liste de matériel, à ouvrir dans Excel. |
 | JSON | Une copie de sécurité du projet, ou pour le transférer vers un autre appareil. |
@@ -462,7 +510,7 @@ faire une pause jusqu'au 1er du mois suivant. Le reste de l'application continue
 - **Section du câble :** le câble doit supporter le courant du disjoncteur. L'application tient compte de
   la façon dont le câble est posé (dans un tube, avec d'autres câbles, dans la chaleur).
 - **Gros appareils** comme le four et la plaque de cuisson : chacun sur son propre circuit. Une borne de
-  recharge reçoit un différentiel de type A ou B.
+  recharge reçoit un différentiel de type B, à côté du différentiel principal.
 - **Chute de tension :** au plus 3 % pour l'éclairage et 5 % pour le reste. Les câbles longs et fins
   perdent trop.
 - **Court-circuit :** le disjoncteur doit couper assez vite en cas de court-circuit, et être assez
@@ -473,7 +521,12 @@ faire une pause jusqu'au 1er du mois suivant. Le reste de l'application continue
 ### Bon à savoir
 
 - **Icônes :** chaque appareil montre son symbole comme sur le dessin. Vous le reconnaissez ainsi vite.
-- **Prise double :** c'est un seul point. Sélectionnez le point sur le plan et touchez **+ prise**.
+- **Prise double :** c'est un seul point. Choisissez-la dans le groupe **Prises**, ou sélectionnez le point sur le
+  plan et touchez **+ prise**.
+- **Pose du câble :** choisissez sur le disjoncteur **sous tube dans le mur**, **dans le mur, sans tube**, **sous tube sur le mur**, **apparent sur le mur**
+  ou **enterré**. Les signes du RGIE apparaissent à côté du câble. Sans choix, l'application dessine « in buis in wand ».
+- **Domotique :** choisissez le groupe **Domotique**, ou cochez sur un interrupteur ou une prise comment vous le
+  commandez : bouton-poussoir, sans fil, programme ou détecteur.
 - **Prise étanche** (extérieur, garage) : ouvrez la prise et choisissez « étanche » sous **Exécution**. Le dessin
   montre alors un **h**.
 - **Classe de feu du câble :** l'application écrit « XVB Cca 3G2,5 », comme le RGIE. Une autre classe se choisit

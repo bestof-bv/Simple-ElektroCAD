@@ -1,6 +1,6 @@
 # Simple ElektroCAD — handleiding voor beginners
 
-*Versie 1.0.3 en hoger · Android en Windows 10/11 · [Français](manual-fr.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
+*Versie 1.0.6 en hoger · Android en Windows 10/11 · [Français](manual-fr.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
 
 Met Simple ElektroCAD tekent u de elektrische installatie van een woning of appartement. U krijgt:
 
@@ -33,6 +33,7 @@ U begint met de installatie. Daarna probeert u alles uit op een voorbeeld: 9 kor
   [7 Controle](#stap-7-de-arei-controle) · [8 Beschrijving](#stap-8-schema-uit-een-beschrijving) ·
   [9 PDF](#stap-9-pdf-afdrukken)
 - [Een eigen project van nul](#een-eigen-project-van-nul)
+- [Laadpaal, zonnepanelen en batterij](#laadpaal-zonnepanelen-en-batterij)
 - [PRO: AI met een abonnement](#pro-ai-met-een-abonnement)
 - [Naslag](#naslag)
 - [Woordenlijst](#woordenlijst)
@@ -187,8 +188,12 @@ de **punten** (A.1, A.2…: stopcontacten, lichtpunten).
 
 Zo voegt u een stopcontact toe:
 
-1. Tik op **+** naast de kring «Keuken».
-2. Tik op **Stopcontact**. Het nieuwe stopcontact staat onderaan de kring.
+1. Tik op **+** naast de kring «Keuken». U ziet groepen: **Stopcontacten**, **Verlichting**, **Bediening**…
+2. Tik op **Stopcontacten** en kies: gewoon, dubbel, drievoudig, viervoudig of spatwaterdicht.
+   Het nieuwe stopcontact staat onderaan de kring.
+
+Een dubbel, drievoudig of viervoudig stopcontact telt als **één punt**. Zo telt het AREI ook: hoogstens acht
+enkele of meervoudige stopcontacten per kring.
 
 De app toont alleen wat op die plaats mag volgens het AREI.
 
@@ -199,6 +204,11 @@ Nog meer mogelijkheden:
 - **+ Bord** bovenaan: een tweede verdeelbord toevoegen.
 
 </td></tr></table>
+
+<table><tr>
+<td width="50%"><img src="img/nl/21_picker_groups.png" width="250" alt="De groepen"></td>
+<td width="50%"><img src="img/nl/22_picker_sockets.png" width="250" alt="De stopcontacten"></td>
+</tr></table>
 
 Op Windows ziet u dezelfde lijst in een breder venster:
 
@@ -223,12 +233,17 @@ Tik onderaan op **Plan**. Bovenaan staan de knoppen:
   Stopcontacten en schakelaars springen vanzelf tegen de muur.
 - **Meubels** — kast, tafel, bad, douche, lavabo. Die tonen alleen waar alles staat; ze komen niet in
   het schema.
+- **Aansluiting en aarding** — de teller, de aardingsonderbreker en de aardelektrode op het plan zetten.
+- **Alles vastzetten** — kamers en meubels blijven staan, ook als u er met de vinger over schuift. Eén kamer
+  of meubel vastzetten? Tik het aan en vink **Vastzetten** aan.
 
 Kies vóór het plaatsen een **kring**, bv. «A Keuken». Het nieuwe punt komt dan in die kring.
 
 </td></tr></table>
 
 <img src="img/nl/14_windows_plan.png" width="720" alt="Plan op Windows">
+
+<img src="img/nl/20_plan_locked.png" width="250" alt="Vastgezet plan">
 
 Kijk eens naar de badkamer. Rond het bad en de douche staat een stippellijn met **V1** en **V2**. Dat zijn
 de natte zones. Daar mag geen stopcontact of schakelaar komen. Zet u er toch een, dan meldt de app een fout.
@@ -362,6 +377,37 @@ het een eigen meter heeft.
 
 ---
 
+## Laadpaal, zonnepanelen en batterij
+
+*Waarom: deze toestellen hebben een eigen differentieel en eigen regels. De app zet de hele groep in één keer.*
+
+<table><tr>
+<td width="33%"><img src="img/nl/24_kits.png" width="250" alt="Kant-en-klare groepen"></td>
+<td>
+
+1. Tik onderaan op **Blokken** en dan op **+** naast **TELLER**.
+2. Tik op **Kant-en-klare groepen met eigen differentieel**.
+3. Kies wat u plaatst:
+   - **Laadpaal**: een differentieel van 30 mA type B, een automaat en de laadpaal;
+   - **Zonnepanelen**: een differentieel, een automaat, de omvormer en één string panelen;
+   - **Zonnepanelen met batterij**: hetzelfde, met een hybride omvormer en een thuisbatterij.
+4. Open de panelen, de omvormer en de batterij en vul uw gegevens in: het aantal panelen, het vermogen, de
+   spanning en de capaciteit. Ze komen op het schema.
+
+</td></tr></table>
+
+De groep komt **naast** het hoofddifferentieel, niet erachter. Een laadpaal kan bij een fout gelijkstroom
+lekken. Die maakt een gewoon differentieel (type A) blind. Figuur 3.1 van het AREI tekent het ook zo.
+
+Kijk naar het voorbeeld **Woning met zonnepanelen, batterij en laadpaal** (⋮ → Voorbeeldschema's):
+
+<img src="img/s7_zonnepanelen.jpg" width="720" alt="Schema met laadpaal, omvormer, panelen en batterij">
+
+Voor zonnepanelen vraagt het AREI ook: geaarde frames, gemerkte kabels en twee waarschuwingsborden. De app
+herinnert u eraan op het tabblad **AI**. Vraag de fabrikant van de omvormer welk type differentieel nodig is.
+
+---
+
 ## PRO: AI met een abonnement
 
 Alles wat u hierboven zag, is en blijft **gratis**: schema, plan, bord, AREI-controle, PDF en DXF.
@@ -430,7 +476,7 @@ de volgende maand pauzeren. De rest van de app werkt dan gewoon verder.
 |---|---|
 | Projecteigenschappen | Gegevens voor op de bladen: adres, klant, installateur, bordnummer, en de gegevens van de aansluiting. |
 | Nieuw project | Begint een leeg project. Het vorige krijgt u terug met ↶. |
-| Voorbeeldschema's | Vier voorbeelden om te oefenen. De gegevens zijn verzonnen. |
+| Voorbeeldschema's | Vijf voorbeelden om te oefenen. De gegevens zijn verzonnen. |
 | PDF / DXF / SVG exporteren | De tekenbladen, om af te drukken of door te sturen. |
 | CSV | De stuklijst, om in Excel te openen. |
 | JSON | Een reservekopie van het project, of om het naar een ander toestel over te zetten. |
@@ -448,7 +494,7 @@ de volgende maand pauzeren. De rest van de app werkt dan gewoon verder.
 - **Kabeldikte:** de kabel moet de stroom van de automaat aankunnen. De app houdt rekening met hoe de kabel
   ligt (in een buis, met andere kabels samen, in de warmte).
 - **Zware toestellen** zoals oven en kookplaat: elk op een eigen kring. Een laadpaal krijgt een differentieel
-  van type A of B.
+  van type B, naast het hoofddifferentieel.
 - **Spanningsverlies:** hoogstens 3 % voor verlichting en 5 % voor de rest. Lange, dunne kabels verliezen te veel.
 - **Kortsluiting:** de automaat moet bij een kortsluiting snel genoeg uitschakelen, en sterk genoeg zijn
   voor de stroom van het net.
@@ -458,7 +504,12 @@ de volgende maand pauzeren. De rest van de app werkt dan gewoon verder.
 ### Handig om te weten
 
 - **Pictogrammen:** bij elk toestel staat het symbool zoals op de tekening. Zo herkent u het snel.
-- **Dubbel stopcontact:** dat is één punt. Selecteer het punt op het plan en tik op **+ stopcontact**.
+- **Dubbel stopcontact:** dat is één punt. Kies het in de groep **Stopcontacten**, of selecteer het punt op het
+  plan en tik op **+ stopcontact**.
+- **Hoe de kabel ligt:** kies bij de automaat **in buis in de wand**, **in de wand, zonder buis**, **in buis op de wand**, **opbouw op de muur** of
+  **in de grond**. Naast de kabel verschijnen de tekens van het AREI. Kiest u niets, dan tekent de app «in buis in wand».
+- **Domotica:** kies de groep **Domotica**, of vink bij een schakelaar of stopcontact aan hoe u het bedient:
+  met een drukknop, draadloos, met een programma of met een detector.
 - **Spatwaterdicht stopcontact** (buiten, garage): open het stopcontact en kies bij **Uitvoering** «spatwaterdicht».
   Op de tekening staat er dan een **h** bij.
 - **Brandklasse van de kabel:** de app schrijft «XVB Cca 3G2,5», zoals het AREI. Een andere klasse kiest u bij de

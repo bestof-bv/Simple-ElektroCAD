@@ -912,7 +912,7 @@ class EplanLayout {
                     s += Line(lx, ly, lx + 8f, ly); ApplianceSymbols.draw(t, lx + 19f, ly, 22f, s, bidirectional = two) }
                 continue
             }
-            if (blocks.any { it.smart.isNotEmpty() }) special += "Sturingseenheid domotica: ${legendName(t).substringBefore(" met").lowercase()}" to { lx, ly ->
+            if (blocks.any { it.smart.isNotEmpty() }) special += "Domotica: ${legendName(t).substringBefore(" met").lowercase()}" to { lx, ly ->
                 drawLoad(p, Block(type = t, smart = blocks.first { it.smart.isNotEmpty() }.smart), lx, ly + 4f) }
             if (blocks.all { it.smart.isNotEmpty() }) continue
             entries += Block(type = t) to legendName(t)

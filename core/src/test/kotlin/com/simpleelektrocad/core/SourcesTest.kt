@@ -99,6 +99,6 @@ class SourcesTest {
         assertEquals(listOf(SmartControl.LOCAL, SmartControl.WIRELESS), v.create().smart)
         assertEquals(4, PaletteGroup.DOMOTICS.variants.last().create().modules)
         val t = EplanLayout().layout(Examples.solarHouse())[0].shapes.filterIsInstance<Shape.Text>().map { it.text }
-        assertTrue("Draadloze sturing" in t && "Sturingseenheid domotica: schakelaar enkelpolig" in t)
+        assertTrue("Draadloze sturing" in t && "Domotica: schakelaar enkelpolig" in t)
     }
 }

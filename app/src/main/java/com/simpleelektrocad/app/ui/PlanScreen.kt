@@ -320,15 +320,15 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                         })
                     }
                 }
+                val allLocked = level.rooms.isNotEmpty() && level.rooms.all { it.locked } && level.objects.all { it.locked }
+                FilterChip(selected = allLocked, onClick = { vm.setLocked(level.id, null, !allLocked) },
+                    label = { Text(tr("Закрепить всё")) }, leadingIcon = { Icon(if (allLocked) Icons.Default.Lock else Icons.Default.LockOpen, null) })
                 AssistChip(onClick = { addingRoom = true }, label = { Text(tr("Комната")) }, leadingIcon = { Icon(Icons.Default.Add, null) })
                 FilterChip(selected = mode == Mode.SELECT, onClick = { mode = Mode.SELECT }, label = { Text(tr("Выбор")) })
                 FilterChip(selected = mode == Mode.PLACE, onClick = { mode = Mode.PLACE; selected = null }, label = { Text(tr("Поставить")) })
                 val supplyPreset = preset.kind != ObjectKind.FURNITURE
                 FilterChip(selected = mode == Mode.OBJECT && !supplyPreset, onClick = { mode = Mode.OBJECT; selected = null; if (supplyPreset) preset = ObjectPreset.BED }, label = { Text(tr("Мебель")) })
                 FilterChip(selected = mode == Mode.OBJECT && supplyPreset, onClick = { mode = Mode.OBJECT; selected = null; if (!supplyPreset) preset = ObjectPreset.METER }, label = { Text(tr("Ввод и заземление")) })
-                val allLocked = level.rooms.isNotEmpty() && level.rooms.all { it.locked } && level.objects.all { it.locked }
-                FilterChip(selected = allLocked, onClick = { vm.setLocked(level.id, null, !allLocked) },
-                    label = { Text(tr("Закрепить всё")) }, leadingIcon = { Icon(if (allLocked) Icons.Default.Lock else Icons.Default.LockOpen, null) })
                 IconButton(onClick = { fit() }) { Icon(Icons.Default.FitScreen, tr("Вписать")) }
             }
         }
@@ -359,7 +359,7 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                                 Checkbox(free, { free = it })
                                 Text(tr("Свободное расположение (не к стене)"), style = MaterialTheme.typography.bodyMedium)
                             }
-                            Text(tr("Каждое касание — новая точка; аппараты прилипают к ближайшей стене (светильники — нет). Двойную/тройную розетку задайте кнопками «+ розетка» у выбранной точки. Перетаскивайте аппараты, двери, окна и мебель пальцем."), style = MaterialTheme.typography.bodySmall)
+                            Text(tr("Каждое касание — новая точка; аппараты прилипают к ближайшей стене (светильники — нет). Двойную, тройную или брызгозащищённую розетку выберите в списке «Розетки»: это одна точка. Перетаскивайте аппараты пальцем."), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     mode == Mode.OBJECT && preset.kind != ObjectKind.FURNITURE -> {
@@ -416,7 +416,7 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                         IconButton(onClick = { selected = null }) { Icon(Icons.Default.Close, tr("Закрыть")) }
                     }
                     else -> Text(
-                        tr("«Комната» — добавить комнату; «Поставить» — аппараты; «Мебель» — свободные объекты. Аппараты, двери, окна и мебель тяните пальцем; комнату — сначала коснитесь, потом тяните (за край или угол — размер)."),
+                        tr("«Комната» — добавить комнату; «Поставить» — аппараты; «Мебель» — свободные объекты; «Ввод и заземление» — счётчик и заземлитель. Всё двигается пальцем; комнату — сначала коснитесь, потом тяните. Чтобы комнаты и мебель не сдвигались случайно, нажмите «Закрепить всё» или отметьте «Закрепить» у выбранной."),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -173,6 +174,33 @@ class ManualShots {
         onNodeWithContentDescription(tr("Меню")).performClick(); waitForIdle()
         onNodeWithText("Язык · Taal · Langue · Language").performClick()
         dialog("17_language")
+    }
+
+    /** The grouped picker: the groups, then the sockets; and a locked plan. */
+    @Test
+    fun pickerAndLock() = shots(3) { vm, shot ->
+        onNodeWithText(tr("План")).performClick(); waitForIdle()
+        vm.setLocked(vm.project.value.plan.levels.single().id, null, true)
+        onNodeWithText(tr("Закрепить всё")).performScrollTo(); shot("20_plan_locked")
+        onNodeWithText(tr("Поставить")).performScrollTo().performClick(); waitForIdle()
+        onNode(hasText(tr("Розетка"), substring = true) and androidx.compose.ui.test.hasClickAction()).performClick(); waitForIdle()
+        shot("21_picker_groups")
+        // the hint under the plan names the list too: take the entry that can be tapped
+        onNode(hasText(tr("Розетки"), substring = true) and androidx.compose.ui.test.hasClickAction()).performClick(); waitForIdle()
+        shot("22_picker_sockets")
+    }
+
+    /** Solar panels, battery and charging point; the ready-made groups in the menu of a board. */
+    @Test
+    fun solar() = shots(4) { vm, shot ->
+        onNodeWithText(tr("Блоки")).performClick(); waitForIdle()
+        val root = vm.project.value.root
+        onAllNodesWithText(tr("Блоки")).onFirst().assertExists()
+        shot("23_solar_blocks")
+        onAllNodesWithContentDescription(tr("Добавить")).onFirst().performClick(); waitForIdle()
+        onNodeWithText(tr("Готовые узлы со своим УЗО"), substring = true).performClick(); waitForIdle()
+        shot("24_kits")
+        check(root.children.size == 3)
     }
 
     @Test

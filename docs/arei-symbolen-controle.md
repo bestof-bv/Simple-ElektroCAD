@@ -139,3 +139,20 @@ Alle zeven punten van het voorstel zijn in de app verwerkt:
 
 Niet in tabel 2.23 en dus met een eigen, in de legende verklaard pictogram: warmtepomp, koffiemachine, sauna,
 zonnepanelen.
+
+## 8. Aangevuld (versie na 1.0.5)
+
+- **Meervoudige contactdoos** = één punt, tot vier stopcontacten; op het schema herhaald langs de leiding zoals in
+  figuur 3.1. Afdeling 5.3.5.2 telt «enkelvoudige of meervoudige contactdozen»: hoogstens acht per eindstroombaan.
+- **Aansluiting** op het schema: net, hoofdautomaat van de netbeheerder, kWh-teller, kabel naar het bord.
+- **Aarding**: aardingsonderbreker en aardelektrode met Ra, op het schema en (te plaatsen) op het situatieschema.
+- **Plaatsing van de leidingen** (tabel 2.23, C): in buis in wand, in wand, in buis op wand, op wand, ondergronds.
+- **Laadinrichting** (hoofdstuk 7.22): eigen differentieel van 30 mA type B naast het hoofddifferentieel, zoals DIFF 3 in
+  figuur 3.1. Een type B achter een type A meldt de app als waarschuwing.
+- **Bronnen** (tabel 2.23, H en hoofdstuk 7.112): omvormer DC → AC en AC ↔ DC met Pmax en spanningen, zonnepanelen met
+  aantal en Wp, DC-lastscheider, DC-smeltzekering, overspanningsbeveiliging. Thuisbatterij: niet in tabel 2.23, dus
+  een eigen symbool met uitleg in de legende.
+- **Domotica** (tabel 2.23, J): sturingseenheid met het basissymbool en de wijze van sturing.
+
+De keuze van het type differentieel voor de omvormer (A of B) hangt af van de fabrikant; het AREI legt in 7.112 geen
+type vast. De app stelt 300 mA type A voor.
