@@ -44,10 +44,13 @@ object Bom {
         BlockType.WISSELSCHAKELAAR -> Group.STURING to "Wisselschakelaar"
         BlockType.KRUISSCHAKELAAR -> Group.STURING to "Kruisschakelaar"
         BlockType.TELERUPTOR -> Group.STURING to "Teleruptor"
+        BlockType.DIMMER, BlockType.DRUKKNOP, BlockType.BEWEGINGSMELDER, BlockType.THERMOSTAAT,
+        BlockType.TIJDSCHAKELAAR, BlockType.SCHAKELKLOK -> Group.STURING to b.type.nl
         BlockType.MODULAIR -> Group.STURING to "Modulair toestel ${b.label.ifBlank { "" }}".trim() + (b.modules?.let { " ($it mod.)" } ?: " (breedte onbekend)")
         BlockType.TRANSFORMATOR -> Group.STURING to "Beltransformator"
-        BlockType.STOPCONTACT -> Group.PUNTEN to "Stopcontact met aarding" + when (b.outlets) { 1 -> ""; 2 -> ", dubbel"; 3 -> ", drievoudig"; else -> ", ${b.outlets}-voudig" }
-        BlockType.LICHTPUNT -> Group.PUNTEN to "Lichtpunt"
+        BlockType.STOPCONTACT -> Group.PUNTEN to "Stopcontact met aarding en kinderbescherming" + when (b.outlets) { 1 -> ""; 2 -> ", dubbel"; 3 -> ", drievoudig"; else -> ", ${b.outlets}-voudig" } +
+            if (b.splashProof) ", spatwaterdicht" else ""
+        BlockType.LICHTPUNT, BlockType.WANDLICHTPUNT, BlockType.TL_ARMATUUR, BlockType.PROJECTOR, BlockType.NOODVERLICHTING -> Group.PUNTEN to b.type.nl
         else -> if (b.type.category == Category.CONSUMER) Group.TOESTELLEN to "Aansluitpunt ${b.type.nl.lowercase()}" else null
     }
 

@@ -69,6 +69,10 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                     )
                 }
+                if (t == BlockType.STOPCONTACT) {
+                    ChoiceField(tr("Исполнение"), listOf(false, true), b.splashProof,
+                        { if (it) tr("брызгозащищённая / влагозащищённая (h)") else tr("обычная, с защитой от детей") }) { b = b.copy(splashProof = it) }
+                }
                 if (t.category == Category.CONSUMER) {
                     OutlinedTextField(
                         powerText, { powerText = it; b = b.copy(powerW = it.toIntOrNull()) },
@@ -120,12 +124,16 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
                 if (t == BlockType.AANSLUITING) {
                     ChoiceField(tr("Сечение кабеля ввода"), Standards.maxAmpereForSection.keys.toList(), b.cableSection ?: 10.0, { tr("{0} мм²", it) }) { b = b.copy(cableSection = it) }
                     ChoiceField(tr("Тип кабеля ввода"), listOf("XVB", "EXVB", "VOB", "XGB"), b.cableType ?: "XVB", { it }) { b = b.copy(cableType = it) }
+                    ChoiceField(tr("Класс кабеля по пожаростойкости (CPR)"), Block.cableClasses, b.effectiveCableClass,
+                        { if (it.isBlank()) tr("не указывать") else it }) { b = b.copy(cableClass = it) }
                     ChoiceField(tr("Жилы"), listOf(2, 3, 4, 5), b.effectiveCores, { "${it}G" }) { b = b.copy(cableCores = it) }
                 }
                 if (t == BlockType.AUTOMAAT) {
                     ChoiceField(tr("Сечение кабеля"), Standards.maxAmpereForSection.keys.toList(), b.cableSection ?: 2.5,
                         { tr("{0} мм² (макс. {1} A)", it, Standards.maxAmpere(it)) }) { b = b.copy(cableSection = it) }
                     ChoiceField(tr("Тип кабеля"), listOf("XVB", "VOB", "EXVB", "XGB", "XFVB"), b.cableType ?: "XVB", { it }) { b = b.copy(cableType = it) }
+                    ChoiceField(tr("Класс кабеля по пожаростойкости (CPR)"), Block.cableClasses, b.effectiveCableClass,
+                        { if (it.isBlank()) tr("не указывать") else it }) { b = b.copy(cableClass = it) }
                     ChoiceField(tr("Жилы"), listOf(2, 3, 4, 5), b.effectiveCores, { "${it}G" }) { b = b.copy(cableCores = it) }
                     ChoiceField(tr("Кривая"), listOf("B", "C", "D"), b.effectiveCurve, { tr("Кривая {0}", it) }) { b = b.copy(curve = it) }
                     ChoiceField(tr("Отключающая способность Icn"), listOf<Double?>(null) + Standards.standardBreakingCapacities, b.breakingCapacityKa,
@@ -176,12 +184,14 @@ fun ProjectDialog(project: Project, onSave: (Project) -> Unit, onDismiss: () -> 
                 field(p.boardNumber, tr("Номер щита (Bordnummer)")) { p = p.copy(boardNumber = it) }
                 Text(tr("Установщик (Installateur)"), style = MaterialTheme.typography.labelLarge)
                 field(p.installer, tr("Фирма / имя")) { p = p.copy(installer = it) }
+                field(p.installerCapacity, tr("Кем выступает (hoedanigheid), пусто = Installateur")) { p = p.copy(installerCapacity = it) }
                 field(p.installerAddress, tr("Адрес установщика")) { p = p.copy(installerAddress = it) }
                 field(p.installerVat, "BTW-nummer") { p = p.copy(installerVat = it) }
                 field(p.installerPhone, tr("Телефон")) { p = p.copy(installerPhone = it) }
                 field(p.installerEmail, "E-mail") { p = p.copy(installerEmail = it) }
                 field(p.drawnBy, tr("Чертил (Getekend)")) { p = p.copy(drawnBy = it) }
                 field(p.createdOn, tr("Дата")) { p = p.copy(createdOn = it) }
+                field(p.version, tr("Версия чертежей")) { p = p.copy(version = it) }
                 OutlinedTextField(
                     znet, { znet = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> p = p.copy(networkImpedanceOhm = v.coerceIn(0.01, 5.0)) } },
                     label = { Text(tr("Сопротивление сети Zнет, Ом (для Ik)")) }, singleLine = true,
@@ -402,6 +412,6 @@ fun RoomDialog(room: PlanRoom?, onSave: (name: String, x: Double, y: Double, w: 
 
 /** Devices that sit on the DIN rail of a board. */
 private val railTypes = setOf(
-    BlockType.AUTOMAAT, BlockType.DIFFERENTIEEL, BlockType.HOOFDSCHAKELAAR, BlockType.TELERUPTOR,
+    BlockType.AUTOMAAT, BlockType.DIFFERENTIEEL, BlockType.HOOFDSCHAKELAAR, BlockType.TELERUPTOR, BlockType.TIJDSCHAKELAAR, BlockType.SCHAKELKLOK,
     BlockType.TRANSFORMATOR, BlockType.MODULAIR,
 )

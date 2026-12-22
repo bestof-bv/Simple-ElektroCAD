@@ -145,8 +145,10 @@ schéma et qui l'a dessiné.*
    - le **nom** du tableau, p. ex. « ALGEMEEN BORD » ;
    - l'**adresse de l'installation**, le **client** et son adresse ;
    - le **numéro du tableau** ;
-   - vos coordonnées d'**installateur** : société, adresse, **numéro de TVA**, téléphone et e-mail ;
-   - vos initiales sous **Dessiné par**, et la **date**.
+   - vos coordonnées d'**installateur** : société, **qualité** (p. ex. installateur ou propriétaire), adresse,
+     **numéro de TVA**, téléphone et e-mail ;
+   - vos initiales sous **Dessiné par**, la **date** et la **version** des plans (1, 2, …).
+   Le RGIE demande que ces données figurent sur chaque feuille.
 3. Faites défiler vers le bas. Vous y trouvez les données du raccordement au réseau.
    Vous ne les connaissez pas ? Laissez-les telles quelles. Les valeurs par défaut conviennent à la
    plupart des maisons belges.
@@ -331,14 +333,18 @@ Le PDF contient ces feuilles :
 
 | | |
 |---|---|
-| <img src="img/s1_titelblad.jpg" width="340" alt="Page de titre"> | **Page de titre** (*titelblad*) — avant chaque tableau : adresse, client, installateur, données du raccordement et liste des feuilles. |
+| <img src="img/s1_titelblad.jpg" width="340" alt="Page de titre"> | **Page de titre** (*titelblad*) — avant chaque tableau : adresse, client, installateur, tension et nature du courant (p. ex. 1N~ 230 V), liste des feuilles et **légende** des symboles. |
 | <img src="img/s2_eendraadschema.jpg" width="340" alt="Schéma unifilaire"> | **Schéma unifilaire** (*eendraadschema*) — avec les noms des appareils (-Q0, -FD1, -F1…), les câbles et les numéros des points. |
 | <img src="img/s3_situatieschema.jpg" width="340" alt="Plan de position"> | **Plan de position** (*situatieschema*) — le plan avec les points, les volumes de la salle de bains, un récapitulatif des points et une légende. |
 | <img src="img/s4_bordaanzicht.jpg" width="340" alt="Vue du tableau"> | **Vue du tableau** (*bordaanzicht*) — le tableau de face, avec les places libres. |
 | <img src="img/s6_stuklijst.jpg" width="340" alt="Liste de matériel"> | **Liste de matériel** (*stuklijst*) — tout ce qu'il faut acheter : appareils, points, mètres de câble et coffret. |
 | <img src="img/s5_berekeningen.jpg" width="340" alt="Calculs"> | **Calculs** (*berekeningen*) — courants et chute de tension par circuit, pour qui veut les vérifier. |
 
-En bas de chaque feuille se trouve un cadre avec vos données de l'étape 2.
+En bas de chaque feuille se trouve un cadre avec vos données de l'étape 2, la version et deux cases vides : vous
+et le contrôleur y signez, avec la date, quand l'installation est conforme.
+
+Les symboles sont ceux du RGIE (tableau 2.23). Un point lumineux est une croix **×**, un interrupteur un petit
+cercle ouvert avec un trait, une prise un arc avec terre et sécurité enfants.
 
 Via le menu, vous pouvez aussi exporter en **DXF** (pour AutoCAD), en **SVG** (une feuille en image),
 la **Liste de matériel (CSV)** (pour Excel) et **Exporter le projet (JSON)** (une copie de sécurité).
@@ -468,6 +474,13 @@ faire une pause jusqu'au 1er du mois suivant. Le reste de l'application continue
 
 - **Icônes :** chaque appareil montre son symbole comme sur le dessin. Vous le reconnaissez ainsi vite.
 - **Prise double :** c'est un seul point. Sélectionnez le point sur le plan et touchez **+ prise**.
+- **Prise étanche** (extérieur, garage) : ouvrez la prise et choisissez « étanche » sous **Exécution**. Le dessin
+  montre alors un **h**.
+- **Classe de feu du câble :** l'application écrit « XVB Cca 3G2,5 », comme le RGIE. Une autre classe se choisit
+  sur le disjoncteur, sous **Classe de réaction au feu du câble (CPR)**.
+- **Plus de symboles :** variateur, bouton-poussoir, détecteur de mouvement, thermostat, minuterie, horloge
+  programmable, applique, réglette, projecteur, éclairage de secours, sonnette et radiateur à accumulation.
+  Vous les trouvez dans le menu **+**.
 - **Placement libre :** un point ne doit pas forcément être au mur, p. ex. un point lumineux au milieu de la pièce.
 - **À l'extérieur :** vous pouvez aussi poser des points dans le jardin ou sur la terrasse. Ces circuits
   doivent être sur 30 mA.

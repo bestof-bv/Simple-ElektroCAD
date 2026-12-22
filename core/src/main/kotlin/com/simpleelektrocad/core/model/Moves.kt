@@ -53,8 +53,9 @@ object Moves {
 object Macros {
     fun circuitFor(type: BlockType): Block = when (type) {
         BlockType.STOPCONTACT -> Block.create(BlockType.AUTOMAAT).copy(label = "Stopcontacten", ampere = 20, cableSection = 2.5, poles = 2)
-        BlockType.LICHTPUNT, BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR,
-        BlockType.TELERUPTOR, BlockType.VENTILATIE ->
+        BlockType.LICHTPUNT, BlockType.WANDLICHTPUNT, BlockType.TL_ARMATUUR, BlockType.PROJECTOR, BlockType.NOODVERLICHTING,
+        BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR, BlockType.DIMMER, BlockType.DRUKKNOP,
+        BlockType.BEWEGINGSMELDER, BlockType.TELERUPTOR, BlockType.TIJDSCHAKELAAR, BlockType.BEL, BlockType.VENTILATIE ->
             Block.create(BlockType.AUTOMAAT).copy(label = "Verlichting", ampere = 16, cableSection = 1.5, poles = 2)
         else -> Block.dedicatedCircuit(Block.create(type)).copy(children = emptyList())
     }

@@ -512,3 +512,22 @@ PRO не активна.	PRO is niet actief.	PRO n'est pas actif.	PRO is not act
 к оплате {0} с BTW {1}%	te betalen {0} incl. {1}% btw	à payer {0} TVAC ({1} %)	you pay {0} incl. {1}% VAT
 ИИ в этом месяце: {0} токенов	AI deze maand: {0} tokens	IA ce mois-ci : {0} jetons	AI this month: {0} tokens
 Руководство пользователя (PDF)	Handleiding (PDF)	Manuel d'utilisation (PDF)	User manual (PDF)
+Диммер	Dimmer	Variateur	Dimmer
+Кнопка	Drukknop	Bouton-poussoir	Push button
+Датчик движения	Bewegingsmelder	Détecteur de mouvement	Motion sensor
+Термостат	Thermostaat	Thermostat	Thermostat
+Таймер освещения (минутерия)	Tijdschakelaar (minuterie)	Minuterie	Staircase timer
+Таймер по расписанию	Schakelklok	Horloge programmable	Time switch
+Настенный светильник	Wandlichtpunt	Applique	Wall light
+Линейный светильник (люминесцентный / LED)	Fluorescentie- / ledarmatuur	Réglette (fluorescente / LED)	Linear luminaire (fluorescent / LED)
+Прожектор	Projector	Projecteur	Floodlight
+Аварийный светильник	Autonome noodverlichting	Éclairage de secours autonome	Emergency light
+Звонок	Bel	Sonnette	Doorbell
+Аккумуляционный обогреватель	Accumulatieverwarming	Radiateur à accumulation	Storage heater
+Кем выступает (hoedanigheid), пусто = Installateur	Hoedanigheid (leeg = Installateur)	Qualité (vide = Installateur)	Capacity (hoedanigheid), empty = Installateur
+Версия чертежей	Versie van de tekeningen	Version des plans	Version of the drawings
+Класс кабеля по пожаростойкости (CPR)	Brandklasse van de kabel (CPR)	Classe de réaction au feu du câble (CPR)	Fire class of the cable (CPR)
+не указывать	niet vermelden	ne pas indiquer	do not show
+Исполнение	Uitvoering	Exécution	Type
+брызгозащищённая / влагозащищённая (h)	spatwaterdicht / waterdicht (h)	étanche aux projections / étanche (h)	splash-proof / waterproof (h)
+обычная, с защитой от детей	gewoon, met kinderbescherming	normale, avec sécurité enfants	standard, with child protection

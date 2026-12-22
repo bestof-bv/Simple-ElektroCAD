@@ -6,6 +6,7 @@ import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.model.ancestorsOf
 import com.simpleelektrocad.core.model.parentOf
+import com.simpleelektrocad.core.model.descendants
 import com.simpleelektrocad.core.render.Shape.Anchor
 import com.simpleelektrocad.core.render.Shape.Circle
 import com.simpleelektrocad.core.render.Shape.Color
@@ -319,7 +320,7 @@ class EplanLayout {
                     page.shapes += Line(lx, busY, x + w, busY)
                     hatch(page, lx + 26f, busY, d.effectiveCores, horizontal = true)
                     d.cableDescription()?.let { page.shapes += Text(lx + 14f, busY + 16, it, 8f) }
-                    page.shapes += Text(lx + 14f, busY - 12, if (d.poles >= 3) "3N~400V" else "230V", 7f, color = Color.MUTED)
+                    page.shapes += Text(lx + 14f, busY - 12, when { d.poles >= 4 -> "3N~400V"; d.poles == 3 -> "3~230V"; else -> "1N~230V" }, 7f, color = Color.MUTED)
                     page.shapes += Text(lx + 14f, busY + 26, "${d.ampere ?: "?"} A", 7f, color = Color.MUTED)
                 }
                 BlockType.VERDEELBORD -> {
@@ -378,7 +379,7 @@ class EplanLayout {
             page.shapes += Text(cx, yb + 5f, d0.label.ifBlank { "TELLER" }, 11f, bold = true, anchor = Anchor.MIDDLE)
             hatch(page, cx, yb - 40f, d0.effectiveCores, horizontal = false)
             d0.cableDescription()?.let { page.shapes += Text(lx, yb - 34f, it, 8f, anchor = Anchor.END) }
-            val net = when { d0.poles >= 4 -> "3N~400V"; d0.poles == 3 -> "3~230V"; else -> "230V" }
+            val net = when { d0.poles >= 4 -> "3N~400V"; d0.poles == 3 -> "3~230V"; else -> "1N~230V" }
             page.shapes += Text(cx + 10f, yb - 40f, net, 7f, color = Color.MUTED)
             page.shapes += Text(cx + 10f, yb - 31f, "${d0.ampere ?: "?"} A", 7f, color = Color.MUTED)
         }
@@ -452,10 +453,12 @@ class EplanLayout {
         else symWidth(b) + b.children.sumOf { chainWidth(it).toDouble() + 6 }.toFloat()
 
     private fun symWidth(b: Block): Float = when (b.type) {
-        BlockType.STOPCONTACT -> 30f + 6f * (PlanLayout.outletsOf(b) - 1)
-        BlockType.LICHTPUNT -> 26f
-        BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR -> 26f
-        BlockType.TELERUPTOR -> 36f
+        BlockType.STOPCONTACT -> 32f + 6f * (PlanLayout.outletsOf(b) - 1) + if (b.splashProof) 6f else 0f
+        BlockType.LICHTPUNT -> 22f
+        BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR, BlockType.DIMMER -> 26f
+        BlockType.TELERUPTOR, BlockType.TIJDSCHAKELAAR, BlockType.SCHAKELKLOK, BlockType.THERMOSTAAT -> 36f
+        BlockType.TL_ARMATUUR -> 34f
+        in PlanLayout.pointSymbols -> 28f
         BlockType.TRANSFORMATOR -> 40f
         BlockType.VERDEELBORD -> 30f
         else -> 38f
@@ -477,46 +480,59 @@ class EplanLayout {
         val w = symWidth(b)
         when (b.type) {
             BlockType.STOPCONTACT -> {
-                page.shapes += Line(x, y, x + 10f, y)
-                page.shapes += Line(x + 10f, y - 8f, x + 10f, y + 8f) // earth
-                // a double or triple socket (one point): one half circle per socket
+                // AREI tabel 2.23 turned a quarter: the lead, the earth bar, the dome and the feet of the child protection
+                page.shapes += Line(x, y, x + 11f, y)
+                page.shapes += Line(x + 11f, y - 8f, x + 11f, y + 8f) // earth
+                // a double or triple socket (one point): one dome per socket
                 val n = PlanLayout.outletsOf(b)
-                for (k in 0 until n) page.shapes += Polyline((0..16).map { i -> val a = PI / 2 + PI * i / 16; (x + 20f + 6f * k + 8f * cos(a)).toFloat() to (y + 8f * sin(a)).toFloat() })
-                if (b.count > 1) page.shapes += Text(x + 22f + 6f * (n - 1), y + 12f, "${b.count}", 7f, bold = true, color = col)
+                for (k in 0 until n) {
+                    val cx = x + 18f + 6f * k
+                    page.shapes += Polyline((0..16).map { i -> val a = PI / 2 + PI * i / 16; (cx + 6f + 6f * cos(a)).toFloat() to (y + 6f * sin(a)).toFloat() })
+                    page.shapes += Line(cx + 6f, y - 6f, cx + 6f, y - 8.5f)
+                    page.shapes += Line(cx + 6f, y + 6f, cx + 6f, y + 8.5f)
+                }
+                if (b.splashProof) page.shapes += Text(x + 26f + 6f * (n - 1), y - 2f, "h", 8f, bold = true, color = col)
+                if (b.count > 1) page.shapes += Text(x + 24f + 6f * (n - 1), y + 14f, "${b.count}", 7f, bold = true, color = col)
             }
             BlockType.LICHTPUNT -> {
-                page.shapes += Line(x, y, x + 6f, y)
-                page.shapes += Circle(x + 13f, y, 7f)
-                val d = 5f
-                page.shapes += Line(x + 13f - d, y - d, x + 13f + d, y + d, width = 1f)
-                page.shapes += Line(x + 13f - d, y + d, x + 13f + d, y - d, width = 1f)
-                if (b.count > 1) page.shapes += Text(x + 22f, y + 11f, "${b.count}", 7f, bold = true, color = col)
+                // AREI: the cross at the end of the lead
+                page.shapes += Line(x, y, x + 13f, y)
+                val d = 5.5f
+                page.shapes += Line(x + 13f - d, y - d, x + 13f + d, y + d, width = 1.3f)
+                page.shapes += Line(x + 13f - d, y + d, x + 13f + d, y - d, width = 1.3f)
+                if (b.count > 1) page.shapes += Text(x + 19f, y + 12f, "${b.count}", 7f, bold = true, color = col)
             }
-            BlockType.SCHAKELAAR -> {
-                page.shapes += Line(x, y, x + 4f, y)
-                page.shapes += Circle(x + 9f, y, 4.5f)
-                page.shapes += Circle(x + 9f, y, 1.8f)
-                page.shapes += Line(x + 13.5f, y, x + w, y)
-            }
-            BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR -> {
-                // two-way: strokes to both sides of the switch point; intermediate: crossing strokes
-                page.shapes += Line(x, y, x + 4f, y)
-                page.shapes += Circle(x + 9f, y, 4.5f)
-                page.shapes += Circle(x + 9f, y, 1.8f, filled = true)
-                val strokes = if (b.type == BlockType.WISSELSCHAKELAAR) listOf(1f to -1f, -1f to 1f) else listOf(1f to -1f, -1f to 1f, 1f to 1f, -1f to -1f)
-                for ((dx, dy) in strokes) {
-                    val sx = x + 9f + 3.2f * dx; val sy = y + 3.2f * dy
-                    val ex = x + 9f + 8.5f * dx; val ey = y + 8.5f * dy
-                    page.shapes += Line(sx, sy, ex, ey, 1f)
-                    page.shapes += Line(ex, ey, ex + 2.5f * dy, ey - 2.5f * dx, 1f)
+            BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR, BlockType.DIMMER -> {
+                // AREI: the open circle on the wire and its strokes (two-way: both sides; intermediate: crossing)
+                page.shapes += Line(x, y, x + 5f, y)
+                page.shapes += Circle(x + 9f, y, 4f)
+                val strokes = when (b.type) {
+                    BlockType.WISSELSCHAKELAAR -> listOf(1f to -1f, -1f to 1f)
+                    BlockType.KRUISSCHAKELAAR -> listOf(1f to -1f, -1f to 1f, 1f to 1f, -1f to -1f)
+                    else -> listOf(1f to -1f)
                 }
-                page.shapes += Line(x + 13.5f, y, x + w, y)
+                for ((dx, dy) in strokes) {
+                    val sx = x + 9f + 2.9f * dx; val sy = y + 2.9f * dy
+                    val ex = x + 9f + 9f * dx; val ey = y + 9f * dy
+                    page.shapes += Line(sx, sy, ex, ey, 1f)
+                    page.shapes += Line(ex, ey, ex - 2.8f * dy, ey + 2.8f * dx, 1f)
+                }
+                if (b.type == BlockType.DIMMER) page.shapes += Polyline(listOf(x + 13f to y - 9f, x + 17f to y - 9f, x + 15f to y - 6.5f, x + 13f to y - 9f), 0.9f)
+                page.shapes += Line(x + 13f, y, x + w, y)
             }
-            BlockType.TELERUPTOR -> {
-                page.shapes += Line(x, y, x + 6f, y)
-                page.shapes += Rect(x + 6f, y - 10f, 24f, 20f)
-                page.shapes += Line(x + 6f, y + 10f, x + 30f, y - 10f, width = 1f)
-                page.shapes += Line(x + 30f, y, x + w, y)
+            BlockType.TELERUPTOR, BlockType.TIJDSCHAKELAAR, BlockType.SCHAKELKLOK, BlockType.THERMOSTAAT -> {
+                page.shapes += Line(x, y, x + 9f, y)
+                PlanLayout.symbol(b.type, x + 18f, y, page.shapes, col)
+                page.shapes += Line(x + 27f, y, x + w, y)
+            }
+            in PlanLayout.pointSymbols -> {
+                // the other point symbols of AREI tabel 2.23 at the end of the lead
+                val lead = if (b.type == BlockType.TL_ARMATUUR) 7f else 9f
+                page.shapes += Line(x, y, x + lead, y)
+                val cx = when (b.type) { BlockType.TL_ARMATUUR -> x + 18f; BlockType.BEL -> x + 12f; else -> x + lead + 7f }
+                PlanLayout.symbol(b.type, cx, y, page.shapes, col)
+                if (b.count > 1) page.shapes += Text(x + w - 4f, y + 13f, "${b.count}", 7f, bold = true, color = col)
+                if (b.type.category == com.simpleelektrocad.core.model.Category.CONTROL) page.shapes += Line(cx + 7f, y, x + w, y)
             }
             BlockType.TRANSFORMATOR -> {
                 page.shapes += Line(x, y, x + 6f, y)
@@ -542,7 +558,7 @@ class EplanLayout {
             }
         }
         val label = listOf(b.label, b.room).filter { it.isNotBlank() }.joinToString(" · ")
-        if (label.isNotBlank() && !b.type.isSwitch && b.type != BlockType.TELERUPTOR) {
+        if (label.isNotBlank() && b.type.category != com.simpleelektrocad.core.model.Category.CONTROL) {
             page.shapes += Text(x + 2f, y - if (ApplianceSymbols.has(b.type)) 14f else 10f, label, 6.5f, color = Color.MUTED)
         }
         return x + w
@@ -649,7 +665,7 @@ class EplanLayout {
         }
         box(0, "Installatie-adres / Klant", listOf(project.address.ifBlank { "—" }, "", project.client, project.clientAddress), first = false)
         box(1, "Installateur", listOf(
-            project.installer.ifBlank { "—" }, project.installerAddress,
+            project.installer.ifBlank { "—" }, "Hoedanigheid: ${project.capacityText}", project.installerAddress,
             project.installerVat.let { if (it.isBlank()) "" else "BTW: $it" },
             project.installerPhone.let { if (it.isBlank()) "" else "Tel: $it" },
             project.installerEmail.let { if (it.isBlank()) "" else "E-mail: $it" },
@@ -666,6 +682,7 @@ class EplanLayout {
             "Aardingsstelsel: ${project.earthing}",
         )) else box(2, "Aansluiting", listOf(
             supply?.let { listOfNotNull(it.label.ifBlank { null }, it.polesText, it.ampere?.takeIf { a -> a > 0 }?.let { a -> "$a A" }).joinToString(" · ") } ?: "",
+            "Spanning en aard van de stroom: ${networkText(supply?.poles ?: 2)}",
             "Aardingsstelsel: ${project.earthing}",
             project.earthResistanceOhm?.let { "Spreidingsweerstand Ra: ${fmt(it)} Ω" } ?: "",
             "Ik max: ${fmt(project.effectiveIkMaxKa)} kA" + if (project.ikMaxKa == null) " (aangenomen)" else "",
@@ -681,8 +698,9 @@ class EplanLayout {
         }
         var y = boxT + boxH + 34
         s += Text(areaL, y, "Inhoud", 13f, bold = true, underline = true)
+        legend(p, if (sub) board else r, areaL + (areaR - areaL) / 2 + gap, y)
         y += 22
-        val colW = (areaR - areaL) / 2
+        val colW = (areaR - areaL) / 4
         val perCol = ((areaB - y) / 14f).toInt().coerceAtLeast(1)
         val shown = if (list.size > 2 * perCol) list.take(2 * perCol - 1) else list
         shown.forEachIndexed { k, (i, q) ->
@@ -693,6 +711,65 @@ class EplanLayout {
         }
         if (shown.size < list.size) s += Text(areaL + colW, y + (perCol - 1) * 14f, "… en ${list.size - shown.size} bladen meer", 10f, color = Color.MUTED)
         p.fixed = s.size
+    }
+
+    /** "1N~ 230 V 50 Hz", "3N~ 400 V 50 Hz": the voltage and the kind of current (AREI 3.1.2.1). */
+    private fun networkText(poles: Int): String = when { poles >= 4 -> "3N~ 400 V 50 Hz"; poles == 3 -> "3~ 230 V 50 Hz"; else -> "1N~ 230 V 50 Hz" }
+
+    /**
+     * Legend of the symbols used on the schema sheets of [board] (AREI 3.1.2.1: a symbol outside tabel 2.23 must be
+     * in the legend), drawn from ([x], [y]) to the right edge of the drawing area.
+     */
+    private fun legend(p: Page, board: Block, x: Float, y: Float) {
+        val s = p.shapes
+        s += Text(x, y, "Legende (AREI tabel 2.23)", 13f, bold = true, underline = true)
+        val used = board.descendants().filter { it.type != BlockType.VERDEELBORD && !it.type.let { t -> t.category == com.simpleelektrocad.core.model.Category.PROTECTION || t == BlockType.AUTOMAAT || t == BlockType.AANSLUITING } }
+        val entries = mutableListOf<Pair<Block, String>>()
+        for (t in BlockType.entries) {
+            val blocks = used.filter { it.type == t }.toList()
+            if (blocks.isEmpty()) continue
+            entries += Block(type = t) to legendName(t)
+            if (t == BlockType.STOPCONTACT && blocks.any { it.splashProof }) entries += Block(type = t, splashProof = true) to "Contactdoos spatwaterdicht / waterdicht (h)"
+        }
+        val texts = listOf(
+            "XVB Cca 3G2,5" to "kabel: type, brandklasse, geleiders × mm²",
+            "///" to "aantal geleiders van de leiding",
+            "1N~230V" to "spanning en aard van de stroom",
+            "-F1 · C · 20A" to "automaat: curve en nominale stroom",
+            "-FD1 · 30mA" to "differentieel: gevoeligheid IΔn en type",
+            "A.3" to "kringletter + puntnummer",
+        )
+        val rowH = 26f
+        val colW = (areaR - x) / 2
+        val perCol = ((areaB - y - 22f) / rowH).toInt().coerceAtLeast(1)
+        var k = 0
+        fun pos(): Pair<Float, Float> = (x + (k / perCol) * colW) to (y + 22f + (k % perCol) * rowH)
+        for ((b, name) in entries) {
+            if (k >= 2 * perCol) break
+            val (lx, ly) = pos()
+            drawLoad(p, b, lx, ly - 3f)
+            s += Text(lx + 74f, ly, name, 8.5f)
+            k++
+        }
+        for ((sym, name) in texts) {
+            if (k >= 2 * perCol) break
+            val (lx, ly) = pos()
+            s += Text(lx, ly, sym, 8f, bold = true, color = if (sym == "A.3") Color.ACCENT else Color.INK)
+            s += Text(lx + 74f, ly, name, 8.5f)
+            k++
+        }
+    }
+
+    private fun legendName(t: BlockType): String = when (t) {
+        BlockType.STOPCONTACT -> "Contactdoos met aarding en kinderbescherming"
+        BlockType.LICHTPUNT -> "Lichtpunt"
+        BlockType.SCHAKELAAR -> "Schakelaar enkelpolig"
+        BlockType.TELERUPTOR -> "Impulsschakelaar (teleruptor)"
+        BlockType.NOODVERLICHTING -> "Autonome veiligheidsverlichting"
+        BlockType.BEWEGINGSMELDER -> "Bewegingssensor"
+        BlockType.MODULAIR -> "Modulair toestel (naam ernaast)"
+        BlockType.DIVERS -> "Ander toestel (naam ernaast)"
+        else -> t.nl
     }
 
     private fun fmt(v: Double): String = if (v == Math.floor(v)) v.toLong().toString() else "%.2f".format(java.util.Locale.ROOT, v).trimEnd('0').trimEnd('.')

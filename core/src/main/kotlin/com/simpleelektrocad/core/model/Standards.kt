@@ -146,8 +146,10 @@ object Standards {
         BlockType.SAUNA -> 32 to 6.0
         BlockType.ZONNEPANELEN -> 20 to 4.0
         BlockType.OVEN, BlockType.WASMACHINE, BlockType.DROOGKAST, BlockType.VAATWASSER,
-        BlockType.BOILER, BlockType.VERWARMING, BlockType.STOPCONTACT -> 20 to 2.5
-        BlockType.LICHTPUNT, BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR,
+        BlockType.BOILER, BlockType.VERWARMING, BlockType.ACCUVERWARMING, BlockType.STOPCONTACT -> 20 to 2.5
+        BlockType.LICHTPUNT, BlockType.WANDLICHTPUNT, BlockType.TL_ARMATUUR, BlockType.PROJECTOR, BlockType.NOODVERLICHTING,
+        BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR, BlockType.DIMMER, BlockType.DRUKKNOP,
+        BlockType.BEWEGINGSMELDER, BlockType.TELERUPTOR, BlockType.TIJDSCHAKELAAR, BlockType.BEL,
         BlockType.VENTILATIE -> 16 to 1.5
         else -> 16 to 2.5
     }

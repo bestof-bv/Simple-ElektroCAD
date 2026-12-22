@@ -162,7 +162,8 @@ object Plans {
     /** Device types that can be placed on a plan: what may hang on a circuit, except a sub-board feeder. */
     val placeable: List<BlockType> = listOf(
         BlockType.STOPCONTACT, BlockType.LICHTPUNT, BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR,
-        BlockType.KRUISSCHAKELAAR, BlockType.TELERUPTOR,
+        BlockType.KRUISSCHAKELAAR, BlockType.DIMMER, BlockType.DRUKKNOP, BlockType.BEWEGINGSMELDER, BlockType.THERMOSTAAT,
+        BlockType.TELERUPTOR,
     ) + BlockType.consumers.filter { it != BlockType.STOPCONTACT && it != BlockType.LICHTPUNT }
 
     private fun Project.withLevel(levelId: String, f: (PlanLevel) -> PlanLevel): Project =
@@ -288,7 +289,7 @@ object Plans {
                 // every tap is a new point (a block of its own); more sockets in one point: [setOutlets]
                 val b = Block.create(type).copy(room = room)
                 // a light hangs on the last switch of its room that can carry it
-                val host = if (type == BlockType.LICHTPUNT || type == BlockType.VENTILATIE) local.lastOrNull { s ->
+                val host = if (type.isLight || type == BlockType.VENTILATIE) local.lastOrNull { s ->
                     s.type.isSwitch && s.room == room && type in BlockType.allowedChildren(s.type) &&
                         (s.type != BlockType.WISSELSCHAKELAAR || root.parentOf(s.id)?.type?.isMultiWay == true ||
                             s.descendants().none { it.type == BlockType.WISSELSCHAKELAAR })

@@ -80,46 +80,108 @@ class PlanLayout {
         /** Devices drawn against the nearest wall of their room. */
         private val wallMounted = setOf(
             BlockType.STOPCONTACT, BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR,
+            BlockType.DIMMER, BlockType.DRUKKNOP, BlockType.BEWEGINGSMELDER, BlockType.THERMOSTAAT, BlockType.WANDLICHTPUNT,
         )
 
-        /** Draws the plan symbol of [type] centred at (x, y). */
-        fun symbol(type: BlockType, x: Float, y: Float, out: MutableList<Shape>, color: Color = Color.INK) {
+        /** Types with their own point symbol from AREI tabel 2.23 (the rest is drawn as an appliance box). */
+        val pointSymbols: Set<BlockType> = setOf(
+            BlockType.STOPCONTACT, BlockType.LICHTPUNT, BlockType.WANDLICHTPUNT, BlockType.TL_ARMATUUR, BlockType.PROJECTOR,
+            BlockType.NOODVERLICHTING, BlockType.BEL, BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR,
+            BlockType.DIMMER, BlockType.DRUKKNOP, BlockType.BEWEGINGSMELDER, BlockType.THERMOSTAAT, BlockType.TELERUPTOR,
+            BlockType.TIJDSCHAKELAAR, BlockType.SCHAKELKLOK,
+        )
+
+        /**
+         * Draws the plan symbol of [type] centred at (x, y), as in AREI tabel 2.23. A wall device has its back up:
+         * the stem of a socket, the far side of a switch.
+         * @param splashProof adds the "h" of a splash-proof socket
+         */
+        fun symbol(type: BlockType, x: Float, y: Float, out: MutableList<Shape>, color: Color = Color.INK, splashProof: Boolean = false) {
+            fun lever(dx: Float, dy: Float, r: Float = 3.5f) {
+                // a stroke from the edge of the switch circle, with the short end tick
+                val k = 0.7071f
+                out += Line(x + r * k * dx, y + r * k * dy, x + 8.5f * dx, y + 8.5f * dy, 1.3f)
+                out += Line(x + 8.5f * dx, y + 8.5f * dy, x + 8.5f * dx - 3f * dy, y + 8.5f * dy + 3f * dx, 1.3f)
+            }
+            fun switchCircle(filled: Boolean = false) { out += Circle(x, y, 3.5f, filled = filled, width = 1.3f) }
+            fun box(w: Float, h: Float) { out += Rect(x - w / 2, y - h / 2, w, h, 1.3f) }
             when (type) {
                 BlockType.STOPCONTACT -> {
-                    // half circle open to the top with the earth bar (socket outlet with protective contact)
-                    out += Polyline((0..16).map { i -> val a = PI * i / 16; (x + 7f * cos(a)).toFloat() to (y + 7f * sin(a)).toFloat() - 2f }, 1.3f)
-                    out += Line(x - 7f, y - 2f, x + 7f, y - 2f, 1.3f)
-                    out += Line(x, y - 2f, x, y - 9f, 1.3f)
-                    out += Line(x - 5f, y - 9f, x + 5f, y - 9f, 1.3f)
+                    // stem from the wall, earth bar, the dome and the feet of the child protection (AREI tabel 2.23)
+                    out += Line(x, y - 9f, x, y - 3.5f, 1.3f)
+                    out += Line(x - 7f, y - 3.5f, x + 7f, y - 3.5f, 1.3f)
+                    out += Polyline((0..16).map { i -> val a = PI + PI * i / 16; (x + 6f * cos(a)).toFloat() to (y + 2.5f + 6f * sin(a)).toFloat() }, 1.3f)
+                    out += Line(x - 6f, y + 2.5f, x - 8.5f, y + 2.5f, 1.3f)
+                    out += Line(x + 6f, y + 2.5f, x + 8.5f, y + 2.5f, 1.3f)
+                    if (splashProof) out += Text(x + 8f, y - 5f, "h", 8f, bold = true, color = color)
                 }
                 BlockType.LICHTPUNT -> {
-                    out += Circle(x, y, 7f, width = 1.3f)
-                    val d = 4.9f
-                    out += Line(x - d, y - d, x + d, y + d, 1.1f)
-                    out += Line(x - d, y + d, x + d, y - d, 1.1f)
+                    val d = 5.5f
+                    out += Line(x - d, y - d, x + d, y + d, 1.4f)
+                    out += Line(x - d, y + d, x + d, y - d, 1.4f)
                 }
-                BlockType.SCHAKELAAR -> {
-                    out += Circle(x, y, 3.5f, filled = true)
-                    out += Line(x, y, x + 8f, y - 8f, 1.3f)
-                    out += Line(x + 8f, y - 8f, x + 11f, y - 5f, 1.3f)
+                BlockType.WANDLICHTPUNT -> {
+                    val d = 5f
+                    out += Line(x - d, y - d, x + d, y + d, 1.4f)
+                    out += Line(x - d, y + d, x + d, y - d, 1.4f)
+                    out += Line(x - 7f, y - 8.5f, x + 7f, y - 8.5f, 1.6f)
                 }
-                BlockType.WISSELSCHAKELAAR -> {
-                    out += Circle(x, y, 3.5f, filled = true)
-                    out += Line(x, y, x + 8f, y - 8f, 1.3f)
-                    out += Line(x + 8f, y - 8f, x + 11f, y - 5f, 1.3f)
-                    out += Line(x, y, x - 8f, y + 8f, 1.3f)
-                    out += Line(x - 8f, y + 8f, x - 11f, y + 5f, 1.3f)
+                BlockType.TL_ARMATUUR -> {
+                    out += Line(x - 11f, y, x + 11f, y, 1.6f)
+                    out += Line(x - 11f, y - 4f, x - 11f, y + 4f, 1.4f)
+                    out += Line(x + 11f, y - 4f, x + 11f, y + 4f, 1.4f)
                 }
-                BlockType.KRUISSCHAKELAAR -> {
-                    out += Circle(x, y, 3.5f, filled = true)
-                    for ((dx, dy) in listOf(1f to -1f, -1f to 1f, 1f to 1f, -1f to -1f)) {
-                        out += Line(x, y, x + 8f * dx, y + 8f * dy, 1.3f)
-                        out += Line(x + 8f * dx, y + 8f * dy, x + 8f * dx + 3f * dy, y + 8f * dy - 3f * dx, 1.3f)
-                    }
+                BlockType.PROJECTOR -> {
+                    out += Circle(x, y, 5f, width = 1.3f)
+                    val d = 3.5f
+                    out += Line(x - d, y - d, x + d, y + d, 1f)
+                    out += Line(x - d, y + d, x + d, y - d, 1f)
+                    out += Polyline((0..10).map { i -> val a = PI * 0.65 + PI * 0.7 * i / 10; (x + 8f * cos(a)).toFloat() to (y + 8f * sin(a)).toFloat() }, 1.2f)
+                }
+                BlockType.NOODVERLICHTING -> {
+                    box(14f, 14f)
+                    out += Line(x - 7f, y - 7f, x + 7f, y + 7f, 1.1f)
+                    out += Line(x - 7f, y + 7f, x + 7f, y - 7f, 1.1f)
+                    out += Circle(x, y, 1.6f, filled = true)
+                }
+                BlockType.BEL -> {
+                    out += Line(x - 3f, y - 7f, x - 3f, y + 7f, 1.3f)
+                    out += Polyline((0..12).map { i -> val a = -PI / 2 + PI * i / 12; (x - 3f + 7f * cos(a)).toFloat() to (y + 7f * sin(a)).toFloat() }, 1.3f)
+                }
+                BlockType.SCHAKELAAR -> { switchCircle(); lever(1f, -1f) }
+                BlockType.WISSELSCHAKELAAR -> { switchCircle(); lever(1f, -1f); lever(-1f, 1f) }
+                BlockType.KRUISSCHAKELAAR -> { switchCircle(); for ((dx, dy) in listOf(1f to -1f, -1f to 1f, 1f to 1f, -1f to -1f)) lever(dx, dy) }
+                BlockType.DIMMER -> {
+                    switchCircle(); lever(1f, -1f)
+                    // the small flag of the dimmer on the lever
+                    out += Polyline(listOf(x + 4f to y - 7f, x + 8f to y - 7f, x + 6f to y - 4.5f, x + 4f to y - 7f), 1f)
+                }
+                BlockType.DRUKKNOP -> { out += Circle(x, y, 6f, width = 1.3f); out += Circle(x, y, 3f, width = 1.1f) }
+                BlockType.BEWEGINGSMELDER -> {
+                    box(12f, 15f)
+                    out += Line(x - 6f, y + 3f, x + 6f, y + 3f, 1f)
+                    out += Text(x, y - 0.5f, "))", 6.5f, bold = true, anchor = Anchor.MIDDLE, color = color)
+                }
+                BlockType.THERMOSTAAT -> {
+                    box(18f, 9f)
+                    out += Circle(x, y, 2.8f, width = 1f)
+                    out += Line(x - 2.8f, y, x + 2.8f, y, 1f)
                 }
                 BlockType.TELERUPTOR -> {
-                    out += Rect(x - 8f, y - 6f, 16f, 12f, 1.3f)
-                    out += Line(x - 8f, y + 6f, x + 8f, y - 6f, 1f)
+                    // impulse switch: the two half pulses ⌐ ⌙
+                    box(18f, 9f)
+                    out += Polyline(listOf(x - 6f to y - 1.5f, x - 6f to y + 2f, x - 2.5f to y + 2f), 1f)
+                    out += Polyline(listOf(x + 2.5f to y + 2f, x + 6f to y + 2f, x + 6f to y - 1.5f), 1f)
+                }
+                BlockType.TIJDSCHAKELAAR -> {
+                    box(18f, 9f)
+                    out += Text(x, y + 3f, "t", 8f, bold = true, anchor = Anchor.MIDDLE, color = color)
+                }
+                BlockType.SCHAKELKLOK -> {
+                    box(18f, 9f)
+                    out += Circle(x - 4f, y, 2.8f, width = 1f)
+                    out += Line(x - 4f, y, x - 4f, y - 2f, 0.9f); out += Line(x - 4f, y, x - 2.6f, y, 0.9f)
+                    out += Polyline(listOf(x + 1f to y + 1.5f, x + 3f to y - 1.5f, x + 5f to y + 1.5f, x + 7f to y - 1.5f), 0.9f)
                 }
                 BlockType.VERDEELBORD, BlockType.AANSLUITING -> boardSymbol(x, y, true, out)
                 else -> if (ApplianceSymbols.has(type)) ApplianceSymbols.draw(type, x, y, 17f, out) else {
@@ -133,24 +195,16 @@ class PlanLayout {
         fun outletsOf(b: Block): Int = if (b.type == BlockType.STOPCONTACT) b.outlets.coerceIn(1, 4) else 1
 
         /** [symbol], with [n] sockets side by side for a multiple socket (one point). */
-        fun multiSymbol(type: BlockType, n: Int, x: Float, y: Float, out: MutableList<Shape>) {
-            if (type != BlockType.STOPCONTACT || n <= 1) { symbol(type, x, y, out); return }
-            for (i in 0 until n) symbol(type, x + (i - (n - 1) / 2f) * 14f, y, out)
+        fun multiSymbol(type: BlockType, n: Int, x: Float, y: Float, out: MutableList<Shape>, splashProof: Boolean = false) {
+            if (type != BlockType.STOPCONTACT || n <= 1) { symbol(type, x, y, out, splashProof = splashProof); return }
+            for (i in 0 until n) symbol(type, x + (i - (n - 1) / 2f) * 16f, y, out, splashProof = splashProof && i == n - 1)
         }
 
-        /** Distribution board: a hatched rectangle along a wall. */
+        /** Distribution board: a plain rectangle along a wall (AREI tabel 2.23, general symbol). */
         private fun boardSymbol(x: Float, y: Float, horizontal: Boolean, out: MutableList<Shape>) {
             val w = if (horizontal) 30f else 10f
             val h = if (horizontal) 10f else 30f
-            out += Rect(x - w / 2, y - h / 2, w, h, 1.3f)
-            var t = -h
-            while (t < w) {
-                // 45° hatch clipped to the rectangle
-                val x1 = maxOf(0f, t); val y1 = x1 - t
-                val x2 = minOf(w, t + h); val y2 = x2 - t
-                if (x2 > x1) out += Line(x - w / 2 + x1, y + h / 2 - y1, x - w / 2 + x2, y + h / 2 - y2, 0.6f)
-                t += 4f
-            }
+            out += Rect(x - w / 2, y - h / 2, w, h, 1.6f)
         }
 
         /** Rotates a shape by [quarter] × 90° (clockwise on the sheet) around (cx, cy); text keeps reading left to right. */
@@ -285,7 +339,7 @@ class PlanLayout {
             val type = pl.block.type
             val sym = mutableListOf<Shape>()
             if (Plans.isBoard(pl.block)) boardSymbol(pl.x, pl.y, pl.ny != 0f || !pl.onWall, sym)
-            else multiSymbol(type, pl.block.outlets, pl.x, pl.y, sym)
+            else multiSymbol(type, pl.block.outlets, pl.x, pl.y, sym, pl.block.splashProof)
             shapes += if (type in wallMounted) sym.map { it.turn(pl.quarter, pl.x, pl.y) } else sym
             val sel = selected != null && (selected == pl.item.blockId || selected == ITEM_PREFIX + pl.item.id)
             val half = 13f + (outletsOf(pl.block) - 1) * 7f
@@ -772,6 +826,11 @@ class PlanLayout {
             out += Text(l + 46f, y + 3f, "Spatzone lavabo 0,60 m (IP44)", 8f)
             y += 22f
         }
+        if (placed.any { it.block.type == BlockType.STOPCONTACT && it.block.splashProof } && y < b - remarksH - 30f) {
+            symbol(BlockType.STOPCONTACT, l + 22f, y, out, splashProof = true)
+            out += Text(l + 46f, y + 3f, "Contactdoos spatwaterdicht / waterdicht (h)", 8f)
+            y += 22f
+        }
         if (placed.any { outletsOf(it.block) > 1 } && y < b - remarksH - 30f) {
             multiSymbol(BlockType.STOPCONTACT, 2, l + 22f, y, out)
             out += Text(l + 46f, y + 3f, "2× / 3× = meervoudig (= 1 punt)", 8f)
@@ -799,12 +858,23 @@ class PlanLayout {
     }
 
     private fun legendText(type: BlockType): String = when (type) {
-        BlockType.STOPCONTACT -> "Stopcontact met aarding"
+        BlockType.STOPCONTACT -> "Contactdoos met aarding en kinderbescherming"
         BlockType.LICHTPUNT -> "Lichtpunt"
+        BlockType.WANDLICHTPUNT -> "Wandlichtpunt"
+        BlockType.TL_ARMATUUR -> "Fluorescentie- / ledarmatuur"
+        BlockType.PROJECTOR -> "Projector"
+        BlockType.NOODVERLICHTING -> "Autonome veiligheidsverlichting"
+        BlockType.BEL -> "Bel"
         BlockType.SCHAKELAAR -> "Schakelaar enkelpolig"
         BlockType.WISSELSCHAKELAAR -> "Wisselschakelaar"
         BlockType.KRUISSCHAKELAAR -> "Kruisschakelaar"
-        BlockType.TELERUPTOR -> "Teleruptor"
+        BlockType.DIMMER -> "Dimmer"
+        BlockType.DRUKKNOP -> "Drukknop"
+        BlockType.BEWEGINGSMELDER -> "Bewegingssensor"
+        BlockType.THERMOSTAAT -> "Thermostaat"
+        BlockType.TELERUPTOR -> "Impulsschakelaar (teleruptor)"
+        BlockType.TIJDSCHAKELAAR -> "Tijdschakelaar (minuterie)"
+        BlockType.SCHAKELKLOK -> "Schakelklok"
         BlockType.KOELKAST -> "Koelkast"
         BlockType.DIEPVRIES -> "Diepvriezer"
         else -> "Aansluitpunt ${type.nl.lowercase()}"

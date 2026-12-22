@@ -20,7 +20,7 @@ object BoardSize {
         BlockType.AUTOMAAT -> b.poles.coerceIn(1, 4)
         BlockType.DIFFERENTIEEL -> if (b.poles >= 3) 4 else 2
         BlockType.HOOFDSCHAKELAAR -> b.poles.coerceIn(2, 4)
-        BlockType.TELERUPTOR -> 1
+        BlockType.TELERUPTOR, BlockType.TIJDSCHAKELAAR, BlockType.SCHAKELKLOK -> 1
         BlockType.TRANSFORMATOR -> 2
         BlockType.MODULAIR -> 1
         else -> 0

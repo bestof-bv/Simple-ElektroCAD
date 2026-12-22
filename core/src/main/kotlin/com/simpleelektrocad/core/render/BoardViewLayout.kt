@@ -156,7 +156,7 @@ object BoardViewLayout {
     private fun device(s: MutableList<Shape>, b: Block, x: Float, bodyT: Float, w: Float, tags: Map<String, String>, names: Map<String, String>, root: Block) {
         val cx = x + w / 2
         val narrow = w < M * 1.5f
-        val tag = tags[b.id] ?: when (b.type) { BlockType.TELERUPTOR, BlockType.MODULAIR -> "-K"; BlockType.TRANSFORMATOR -> "-T"; else -> "" }
+        val tag = tags[b.id] ?: when (b.type) { BlockType.TELERUPTOR, BlockType.TIJDSCHAKELAAR, BlockType.SCHAKELKLOK, BlockType.MODULAIR -> "-K"; BlockType.TRANSFORMATOR -> "-T"; else -> "" }
         s += Text(cx, bodyT - 7f, tag, if (narrow) 8f else 9f, bold = true, anchor = Anchor.MIDDLE)
         val unknown = BoardSize.sizeUnknown(b)
         s += Rect(x + 1.5f, bodyT, w - 3f, H, if (unknown) 2f else 1.4f, if (unknown) Color.ERROR else Color.INK)

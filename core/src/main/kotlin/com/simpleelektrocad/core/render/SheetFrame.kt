@@ -54,23 +54,32 @@ object SheetFrame {
         // title block
         val tbT = b - STRIP - TB_H; val tbL = l + STRIP; val tbR = r - STRIP; val tbB = b - STRIP
         s += Line(tbL, tbT, tbR, tbT, 1.2f)
-        val cols = listOf(0f, 250f, 520f, 780f, 1000f).map { tbL + it }
+        // AREI 3.1.2: number, version and date; name, hoedanigheid and BTW of the one responsible; the address;
+        // and room for the signatures (the one responsible and the erkend organisme sign the conform drawings)
+        val cols = listOf(0f, 225f, 390f, 555f, 735f, 865f, 995f).map { tbL + it }
         cols.drop(1).forEach { s += Line(it, tbT, it, tbB, 0.8f) }
         fun cell(x: Float, cellTitle: String, vararg lines: String, big: Boolean = false) {
             s += Text(x + 6, tbT + 12, cellTitle, 7f, color = Color.MUTED)
             lines.filter { it.isNotBlank() }.forEachIndexed { i, txt ->
-                s += Text(x + 6, tbT + (if (big) 36f else 26f) + i * 12.5f, txt, if (big && i == 0) 15f else 9.5f, bold = big && i == 0)
+                s += Text(x + 6, tbT + (if (big) 34f else 26f) + i * 11.5f, txt, if (big && i == 0) 14f else 9f, bold = big && i == 0)
             }
         }
         cell(
-            cols[0], "Ontwerper / Installateur", project.installer.ifBlank { "Simple ElektroCAD" }, project.installerAddress,
-            project.installerVat.let { if (it.isBlank()) "" else "BTW $it" }, project.installerContact, big = true,
+            cols[0], "Verantwoordelijke uitvoering", project.installer.ifBlank { "Simple ElektroCAD" },
+            project.capacityText + project.installerVat.let { if (it.isBlank()) "" else " · BTW $it" }, project.installerAddress, project.installerContact, big = true,
         )
         cell(cols[1], "Bedrijf / Klant", project.client, project.clientAddress)
         cell(cols[2], "Installatie-adres", project.address)
         cell(cols[3], "Bordnummer", project.boardNumber.ifBlank { "—" }, title, "Type: $kind", info)
+        fun signature(x: Float, who: String) {
+            s += Text(x + 6, tbT + 12, who, 7f, color = Color.MUTED)
+            s += Text(x + 6, tbT + 21, "handtekening en datum", 7f, color = Color.MUTED)
+        }
+        signature(cols[4], "Verantwoordelijke uitvoering")
+        signature(cols[5], "Erkend organisme")
         val today = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-        cell(cols[4], "Datum / Blad", "Gemaakt: ${project.createdOn.ifBlank { today }}", "Bewerkt: $today", project.drawnBy.let { if (it.isBlank()) "" else "Getekend: $it" }, sheet)
+        cell(cols[6], "Nummer / versie / datum", "Versie ${project.version.ifBlank { "1" }} van $today", "Gemaakt: ${project.createdOn.ifBlank { today }}",
+            project.drawnBy.let { if (it.isBlank()) "" else "Getekend: $it" }, sheet)
         s += Text(tbR - 6, tbB - 6, "AREI / RGIE", 7f, anchor = Anchor.END, color = Color.MUTED)
         return s
     }

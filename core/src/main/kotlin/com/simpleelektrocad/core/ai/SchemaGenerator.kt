@@ -34,7 +34,15 @@ object SchemaGenerator {
         val dryGroups = mutableListOf<SocketGroup>()
         val wetGroups = mutableListOf<SocketGroup>()
         // --- lights
-        data class LightGroup(val room: String, val lights: Int, val switches: Int, val twoWay: Int = 0, val intermediate: Int = 0)
+        data class LightGroup(
+            val room: String, val lights: Int, val switches: Int, val twoWay: Int = 0, val intermediate: Int = 0,
+            /** The kind of every light, in order (lichtpunt, wandlichtpunt, armatuur, projector); short = lichtpunt. */
+            val lightTypes: List<BlockType> = emptyList(),
+            /** The kind of every ordinary switch, in order (schakelaar, dimmer, drukknop, bewegingsmelder). */
+            val switchTypes: List<BlockType> = emptyList(),
+            /** Autonomous emergency lights: on the circuit itself, never behind a switch. */
+            val emergency: Int = 0,
+        )
         val dryLights = mutableListOf<LightGroup>()
         val wetLights = mutableListOf<LightGroup>()
 
@@ -44,12 +52,18 @@ object SchemaGenerator {
             var switches = 0
             var twoWay = 0
             var intermediate = 0
+            val lightTypes = mutableListOf<BlockType>()
+            val switchTypes = mutableListOf<BlockType>()
+            var emergency = 0
             for (item in room.items) {
                 when {
+                    item.type == BlockType.NOODVERLICHTING -> emergency += item.count
+                    item.type.isLight -> { lights += item.count; repeat(item.count) { lightTypes += item.type } }
+                    item.type == BlockType.DIMMER || item.type == BlockType.DRUKKNOP || item.type == BlockType.BEWEGINGSMELDER ->
+                        { switches += item.count; repeat(item.count) { switchTypes += item.type } }
                     item.type == BlockType.STOPCONTACT ->
                         (if (isWet) wetGroups else dryGroups) += SocketGroup(room.name, item.count)
-                    item.type == BlockType.LICHTPUNT -> lights += item.count
-                    item.type == BlockType.SCHAKELAAR -> switches += item.count
+                    item.type == BlockType.SCHAKELAAR -> { switches += item.count; repeat(item.count) { switchTypes += item.type } }
                     item.type == BlockType.WISSELSCHAKELAAR -> twoWay += item.count
                     item.type == BlockType.KRUISSCHAKELAAR -> intermediate += item.count
                     item.type.needsDedicatedCircuit -> repeat(item.count) {
@@ -72,9 +86,13 @@ object SchemaGenerator {
             // a single two-way switch is an ordinary switch; intermediate switches need a pair of two-way switches
             if (twoWay == 1) { switches += 1; twoWay = 0 }
             if (twoWay == 0) intermediate = 0
-            if (lights > 0 || switches > 0 || twoWay > 0) {
+            if (lights > 0 || switches > 0 || twoWay > 0 || emergency > 0) {
                 val plain = if (twoWay >= 2) switches else maxOf(switches, 1)
-                (if (isWet) wetLights else dryLights) += LightGroup(room.name, maxOf(lights, 1), plain, twoWay, intermediate)
+                val noLights = lights == 0 && switches == 0 && twoWay == 0
+                (if (isWet) wetLights else dryLights) += LightGroup(
+                    room.name, if (noLights) 0 else maxOf(lights, 1), if (noLights) 0 else plain, twoWay, intermediate,
+                    lightTypes, switchTypes, emergency,
+                )
             }
         }
 
@@ -112,14 +130,21 @@ object SchemaGenerator {
                 current = mutableListOf(); n = 0
             }
             for (g in groups) {
-                if (n + g.lights > Standards.PRACTICAL_LIGHTS_PER_CIRCUIT) flush()
+                if (n + g.lights + g.emergency > Standards.PRACTICAL_LIGHTS_PER_CIRCUIT) flush()
+                // the lights in the order they were described, by kind
+                val kinds = ArrayDeque(g.lightTypes)
+                fun lightBlocks(cnt: Int): List<Block> {
+                    val taken = List(cnt) { kinds.removeFirstOrNull() ?: BlockType.LICHTPUNT }
+                    return taken.groupBy { it }.map { (t, l) -> Block.create(t).copy(room = g.room, count = l.size) }
+                }
+                if (g.emergency > 0) { current += Block.create(BlockType.NOODVERLICHTING).copy(room = g.room, count = g.emergency); n += g.emergency }
                 // a pair of two-way switches (with intermediate switches between them) takes its share of the lights
                 val points = g.switches + if (g.twoWay >= 2) 1 else 0
                 var lightsLeft = g.lights
                 if (g.twoWay >= 2) {
                     val cnt = (g.lights + points - 1) / points
                     lightsLeft -= cnt
-                    val lightsBlocks = if (cnt > 0) listOf(Block.create(BlockType.LICHTPUNT).copy(room = g.room, count = cnt)) else emptyList()
+                    val lightsBlocks = lightBlocks(cnt)
                     var chain = Block.create(BlockType.WISSELSCHAKELAAR).copy(room = g.room, children = lightsBlocks)
                     repeat(g.intermediate) { chain = Block.create(BlockType.KRUISSCHAKELAAR).copy(room = g.room, children = listOf(chain)) }
                     current += Block.create(BlockType.WISSELSCHAKELAAR).copy(room = g.room, children = listOf(chain))
@@ -128,10 +153,10 @@ object SchemaGenerator {
                 // distribute the remaining lights over the ordinary switches
                 val per = lightsLeft / g.switches
                 var rest = lightsLeft % g.switches
-                repeat(g.switches) {
+                repeat(g.switches) { i ->
                     val cnt = per + if (rest-- > 0) 1 else 0
-                    val lightsBlocks = if (cnt > 0) listOf(Block.create(BlockType.LICHTPUNT).copy(room = g.room, count = cnt)) else emptyList()
-                    current += Block.create(BlockType.SCHAKELAAR).copy(room = g.room, children = lightsBlocks)
+                    val switchType = g.switchTypes.getOrNull(i) ?: BlockType.SCHAKELAAR
+                    current += Block.create(switchType).copy(room = g.room, children = lightBlocks(cnt))
                 }
                 n += g.lights
             }

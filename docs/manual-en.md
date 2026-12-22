@@ -140,8 +140,10 @@ Not happy with something? Tap **↶**. That undoes any step.
    - the **name** of the board, e.g. «ALGEMEEN BORD»;
    - the **installation address**, the **customer** and their address;
    - the **board number**;
-   - your details as **installer**: company, address, **VAT number**, phone and e-mail;
-   - your initials under **Drawn by**, and the **date**.
+   - your details as **installer**: company, **capacity** (e.g. installer or owner), address, **VAT number**,
+     phone and e-mail;
+   - your initials under **Drawn by**, the **date** and the **version** of the drawings (1, 2, …).
+   The AREI asks for these details on every sheet.
 3. Scroll down. There you find the details of the grid connection.
    Don't know them? Just leave them as they are. The defaults suit most Belgian homes.
 4. Tap **Save**.
@@ -322,14 +324,18 @@ The PDF holds these sheets:
 
 | | |
 |---|---|
-| <img src="img/s1_titelblad.jpg" width="340" alt="Title sheet"> | **Title sheet** (*titelblad*) — before each board: address, customer, installer, details of the connection and the list of sheets. |
+| <img src="img/s1_titelblad.jpg" width="340" alt="Title sheet"> | **Title sheet** (*titelblad*) — before each board: address, customer, installer, voltage and kind of current (e.g. 1N~ 230 V), the list of sheets and the **legend** of the symbols. |
 | <img src="img/s2_eendraadschema.jpg" width="340" alt="Single-line diagram"> | **Single-line diagram** (*eendraadschema*) — with the names of the devices (-Q0, -FD1, -F1…), the cables and the point numbers. |
 | <img src="img/s3_situatieschema.jpg" width="340" alt="Situation plan"> | **Situation plan** (*situatieschema*) — the floor plan with the points, the wet zones, an overview of the points and a legend. |
 | <img src="img/s4_bordaanzicht.jpg" width="340" alt="Board view"> | **Board view** (*bordaanzicht*) — the board from the front, with free spaces. |
 | <img src="img/s6_stuklijst.jpg" width="340" alt="Parts list"> | **Parts list** (*stuklijst*) — everything you need to buy: devices, points, metres of cable and the enclosure. |
 | <img src="img/s5_berekeningen.jpg" width="340" alt="Calculations"> | **Calculations** (*berekeningen*) — currents and voltage drop per circuit, for whoever wants to check them. |
 
-At the bottom of each sheet is a box with your details from step 2.
+At the bottom of each sheet is a box with your details from step 2, the version and two empty boxes: you and the
+inspector sign there, with the date, when the installation is in order.
+
+The symbols are those of the AREI (table 2.23). A light is a cross **×**, a switch a small open circle with a
+stroke, a socket an arc with earth and child protection.
 
 From the menu you can also export to **DXF** (for AutoCAD), **SVG** (one sheet as an image),
 **Bill of materials (CSV)** (for Excel) and **Export project (JSON)** (a backup copy).
@@ -453,6 +459,12 @@ the next month. The rest of the app keeps working as usual.
 
 - **Icons:** every device shows its symbol as on the drawing. That way you recognise it quickly.
 - **Double socket:** that is one point. Select the point on the plan and tap **+ socket**.
+- **Splash-proof socket** (outdoors, garage): open the socket and choose «splash-proof» under **Type**. The
+  drawing then shows an **h**.
+- **Fire class of the cable:** the app writes «XVB Cca 3G2,5», as the AREI does. Choose another class on the
+  breaker, under **Fire class of the cable (CPR)**.
+- **More symbols:** dimmer, push button, motion sensor, thermostat, staircase timer, time switch, wall light,
+  linear luminaire, floodlight, emergency light, doorbell and storage heater. You find them in the **+** menu.
 - **Free placement:** a point need not be on the wall, e.g. a light in the middle of the room.
 - **Outdoors:** you can also place points in the garden or on the terrace. Those circuits must be on 30 mA.
 - **Another circuit:** select the point on the plan and choose another circuit in the menu.

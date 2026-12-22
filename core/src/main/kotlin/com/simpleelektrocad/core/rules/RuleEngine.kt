@@ -275,15 +275,15 @@ object RuleEngine {
                 tr("{0}: ближе 0,60 м от раковины «{1}» — зона брызг: розетка с защитной крышкой (IP44), УЗО 30 mA; лучше отодвинуть.", what, sink.name), b.id)
             val (v, o) = WetZones.volumeAt(l, i.x, i.y) ?: continue
             val near = "${o.wet.label} «${o.name}»"
-            val switch = b.type == BlockType.SCHAKELAAR || b.type == BlockType.WISSELSCHAKELAAR || b.type == BlockType.KRUISSCHAKELAAR
+            val switch = b.type.isSwitch || b.type == BlockType.THERMOSTAAT
             val board = b.type == BlockType.VERDEELBORD || b.type == BlockType.AANSLUITING
             when {
                 v == 0 -> {}
                 (v == 1 || v == 2) && (b.type == BlockType.STOPCONTACT || switch || board) -> out += Finding("WET_VOLUME", Severity.ERROR,
                     tr("{0}: в объёме {1} ({2}) розетки, выключатели и щиты запрещены (AREI 7.01) — перенесите дальше {3} м от края.", what, v, near, fmt(WetZones.V2)), b.id)
-                v == 1 && b.type == BlockType.LICHTPUNT -> out += Finding("WET_VOLUME", Severity.WARNING,
+                v == 1 && b.type.isLight -> out += Finding("WET_VOLUME", Severity.WARNING,
                     tr("{0}: светильник в объёме 1 ({1}) — только SELV ≤ 12 V, IPX4 (AREI 7.01).", what, near), b.id)
-                v == 2 && b.type == BlockType.LICHTPUNT -> out += Finding("WET_VOLUME", Severity.INFO,
+                v == 2 && b.type.isLight -> out += Finding("WET_VOLUME", Severity.INFO,
                     tr("{0}: светильник в объёме 2 ({1}) — класс II или SELV, не ниже IPX4.", what, near), b.id)
                 v <= 2 -> out += Finding("WET_VOLUME", Severity.WARNING,
                     tr("{0}: в объёме {1} ({2}) — только стационарный аппарат, допущенный для этого объёма, IPX4, УЗО 30 mA.", what, v, near), b.id)
@@ -481,8 +481,7 @@ object RuleEngine {
         val demand = bigDemand + cons.filterNot { it.type.needsDedicatedCircuit }.sumOf {
             it.effectivePowerW * when (it.type) {
                 BlockType.STOPCONTACT -> 0.1
-                BlockType.LICHTPUNT -> 0.7
-                else -> 0.5
+                else -> if (it.type.isLight) 0.7 else 0.5
             }
         }
         val a = c.root.ampere ?: return emptyList()

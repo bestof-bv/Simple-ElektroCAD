@@ -46,7 +46,7 @@ class EplanTest {
         val second = texts(app.index)
         assertTrue(second.any { it == "Eendraadschema — APP 1" } && second.none { it == "Eendraadschema — ${p.titleOf(p.root).let { t -> t }}" })
         // every title block shows the installer's BTW and contact
-        assertTrue(texts(1).contains("BTW BE 0123.456.789") && texts(1).contains("+32 470 12 34 56 · info@peeters.be"))
+        assertTrue(texts(1).any { it.endsWith("BTW BE 0123.456.789") } && texts(1).contains("+32 470 12 34 56 · info@peeters.be"))
         // a sub-board's cover names its feeding circuit and lists only its own sheets
         val (r, subBoard) = com.simpleelektrocad.core.model.Boards.all(p).first { (r, b) -> b.id != r.id }
         val subTitle = com.simpleelektrocad.core.model.Boards.title(p, r, subBoard)

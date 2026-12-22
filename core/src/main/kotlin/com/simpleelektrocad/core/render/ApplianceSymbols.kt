@@ -10,10 +10,12 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Pictograms of the common appliances, drawn inside a square box (the usual way appliances are shown on
- * Belgian eendraad- and situatieschema's): hob with four plates, oven, microwave, washing machine with its drum,
- * dryer, dishwasher, fridge (one star), freezer (three stars), boiler, heater, heat pump, charger, fan,
- * coffee machine, sauna, pump (circle with a triangle) and solar panels (PV module with its cells).
+ * Pictograms of the appliances as in AREI tabel 2.23 (G. Verbruikstoestellen), drawn in a square box: hob
+ * (dots), oven (one dot below), microwave (waves), washing machine (circle with a dot), dryer (∞ above a dot),
+ * dishwasher (cross with a circle), fridge (snowflake), freezer (three snowflakes), heater (vertical bars),
+ * storage heater (bars in a double frame), fan (∞), charging point (column "EV"); the boiler (hatched circle) and
+ * the motor of a pump (M in a circle) have no box. Heat pump, coffee machine, sauna and solar panels are not in
+ * the table: they get their own clear pictogram, explained in the legend.
  * The same pictogram is used on the schema, on the floor plan and in the block list.
  */
 object ApplianceSymbols {
@@ -21,11 +23,14 @@ object ApplianceSymbols {
     val types: Set<BlockType> = setOf(
         BlockType.KOOKFORNUIS, BlockType.OVEN, BlockType.MICROGOLF, BlockType.WASMACHINE, BlockType.DROOGKAST,
         BlockType.VAATWASSER, BlockType.KOELKAST, BlockType.DIEPVRIES, BlockType.BOILER, BlockType.VERWARMING,
-        BlockType.WARMTEPOMP, BlockType.LAADPAAL, BlockType.VENTILATIE,
+        BlockType.ACCUVERWARMING, BlockType.WARMTEPOMP, BlockType.LAADPAAL, BlockType.VENTILATIE,
         BlockType.KOFFIEMACHINE, BlockType.SAUNA, BlockType.POMP, BlockType.ZONNEPANELEN,
     )
 
     fun has(type: BlockType) = type in types
+
+    /** Symbols that are a circle of their own in tabel 2.23 (boiler, motor): no square box around them. */
+    private val unboxed = setOf(BlockType.BOILER, BlockType.POMP)
 
     /**
      * Draws the box (side [size]) centred at ([cx], [cy]) and the pictogram of [type] inside it.
@@ -34,7 +39,7 @@ object ApplianceSymbols {
     fun draw(type: BlockType, cx: Float, cy: Float, size: Float, out: MutableList<Shape>, box: Boolean = true) {
         val h = size / 2
         val lw = (size * 0.055f).coerceIn(0.6f, 1.6f)
-        if (box) out += Rect(cx - h, cy - h, size, size, lw * 1.25f)
+        if (box && type !in unboxed) out += Rect(cx - h, cy - h, size, size, lw * 1.25f)
         val u = h * 0.78f                      // pictogram half size
         fun x(v: Float) = cx + v * u
         fun y(v: Float) = cy + v * u
@@ -47,6 +52,13 @@ object ApplianceSymbols {
                 line(vx - dx, vy - dy, vx + dx, vy + dy, lw * 0.9f)
             }
         }
+        fun infinity(vx: Float, vy: Float, a: Float) {
+            out += Polyline((0..32).map { i ->
+                val t = 2 * PI * i / 32
+                val d = 1 + sin(t) * sin(t)
+                x(vx + (a * cos(t) / d).toFloat()) to y(vy + (a * sin(t) * cos(t) / d).toFloat())
+            }, lw)
+        }
         fun wave(x0: Float, x1: Float, vy: Float, amp: Float, periods: Int) {
             out += Polyline((0..24).map { i ->
                 val t = i / 24f
@@ -54,33 +66,14 @@ object ApplianceSymbols {
             }, lw * 0.9f)
         }
         when (type) {
-            BlockType.KOOKFORNUIS -> for (vx in listOf(-0.45f, 0.45f)) for (vy in listOf(-0.45f, 0.45f)) circle(vx, vy, 0.3f)
-            BlockType.OVEN -> {
-                line(-1f, -0.55f, 1f, -0.55f)
-                out += Rect(x(-0.6f), y(-0.25f), 1.2f * u, 0.95f * u, lw)
-                line(-0.4f, -0.8f, -0.4f, -0.7f); line(0.4f, -0.8f, 0.4f, -0.7f)
-            }
-            BlockType.MICROGOLF -> {
-                out += Rect(x(-0.85f), y(-0.6f), 1.25f * u, 1.2f * u, lw)
-                line(0.62f, -0.85f, 0.62f, 0.85f)
-                circle(0.8f, -0.35f, 0.1f); circle(0.8f, 0.05f, 0.1f)
-            }
-            BlockType.WASMACHINE -> {
-                line(-1f, -0.6f, 1f, -0.6f)
-                circle(0f, 0.2f, 0.58f)
-                circle(0f, 0.2f, 0.28f)
-            }
-            BlockType.DROOGKAST -> {
-                line(-1f, -0.6f, 1f, -0.6f)
-                circle(0f, 0.2f, 0.58f)
-                wave(-0.35f, 0.35f, 0.05f, 0.1f, 2)
-                wave(-0.35f, 0.35f, 0.35f, 0.1f, 2)
-            }
+            BlockType.KOOKFORNUIS -> for (vx in listOf(-0.42f, 0.42f)) for (vy in listOf(-0.42f, 0.42f)) circle(vx, vy, 0.2f, filled = true)
+            BlockType.OVEN -> circle(0f, 0.45f, 0.22f, filled = true)
+            BlockType.MICROGOLF -> { wave(-0.7f, 0.7f, -0.25f, 0.14f, 2); wave(-0.7f, 0.7f, 0.25f, 0.14f, 2) }
+            BlockType.WASMACHINE -> { circle(0f, 0f, 0.68f); circle(0f, 0f, 0.16f, filled = true) }
+            BlockType.DROOGKAST -> { infinity(0f, -0.35f, 0.6f); circle(0f, 0.5f, 0.18f, filled = true) }
             BlockType.VAATWASSER -> {
-                line(-1f, -0.6f, 1f, -0.6f)
-                for (vx in listOf(-0.5f, 0f, 0.5f)) circle(vx, 0.05f, 0.22f)
-                line(-0.8f, 0.45f, 0.8f, 0.45f)
-                for (vx in listOf(-0.8f, -0.25f, 0.25f, 0.8f)) line(vx, 0.45f, vx, 0.3f, lw * 0.8f)
+                line(-1.28f, -1.28f, 1.28f, 1.28f, lw * 0.9f); line(-1.28f, 1.28f, 1.28f, -1.28f, lw * 0.9f)
+                circle(0f, 0f, 0.35f)
             }
             BlockType.KOELKAST -> {
                 line(-1f, -0.35f, 1f, -0.35f)
@@ -88,13 +81,24 @@ object ApplianceSymbols {
             }
             BlockType.DIEPVRIES -> for (vx in listOf(-0.58f, 0f, 0.58f)) star(vx, 0f, 0.3f)
             BlockType.BOILER -> {
-                out += Rect(x(-0.5f), y(-0.85f), 1.0f * u, 1.7f * u, lw)
-                out += Polyline(listOf(-0.3f to 0.55f, -0.15f to 0.3f, 0f to 0.55f, 0.15f to 0.3f, 0.3f to 0.55f).map { (a, b) -> x(a) to y(b) }, lw * 0.9f)
-                line(-0.5f, -0.35f, 0.5f, -0.35f, lw * 0.6f)
+                // a circle with vertical hatching
+                val rr = 1.2f
+                circle(0f, 0f, rr)
+                for (k in -3..3) {
+                    val vx = k * 0.3f
+                    val vy = kotlin.math.sqrt((rr * rr - vx * vx).coerceAtLeast(0f))
+                    line(vx, -vy, vx, vy, lw * 0.8f)
+                }
             }
             BlockType.VERWARMING -> {
                 line(-0.85f, -0.6f, 0.85f, -0.6f); line(-0.85f, 0.6f, 0.85f, 0.6f)
                 for (vx in listOf(-0.6f, -0.2f, 0.2f, 0.6f)) line(vx, -0.6f, vx, 0.6f)
+            }
+            BlockType.ACCUVERWARMING -> {
+                // the heater in a second frame: the accumulation
+                out += Rect(x(-0.95f), y(-0.75f), 1.9f * u, 1.5f * u, lw)
+                line(-0.75f, -0.5f, 0.75f, -0.5f); line(-0.75f, 0.5f, 0.75f, 0.5f)
+                for (vx in listOf(-0.5f, -0.17f, 0.17f, 0.5f)) line(vx, -0.5f, vx, 0.5f)
             }
             BlockType.WARMTEPOMP -> {
                 circle(-0.3f, 0f, 0.55f)
@@ -104,23 +108,14 @@ object ApplianceSymbols {
                 }
                 wave(0.38f, 0.92f, -0.35f, 0.08f, 2); wave(0.38f, 0.92f, 0f, 0.08f, 2); wave(0.38f, 0.92f, 0.35f, 0.08f, 2)
             }
-            BlockType.LAADPAAL -> out += Polyline(
-                listOf(0.2f to -0.85f, -0.35f to 0.1f, 0.05f to 0.1f, -0.2f to 0.85f, 0.4f to -0.15f, 0f to -0.15f, 0.2f to -0.85f)
-                    .map { (a, b) -> x(a) to y(b) }, lw,
-            )
-            BlockType.VENTILATIE -> {
-                circle(0f, 0f, 0.8f)
-                circle(0f, 0f, 0.1f, filled = true)
-                for (k in 0 until 3) {
-                    val a = k * 2 * PI / 3
-                    // a curved blade
-                    out += Polyline((0..8).map { i ->
-                        val r = 0.12f + 0.55f * i / 8f
-                        val b = a + 0.9 * i / 8.0
-                        x((r * cos(b)).toFloat()) to y((r * sin(b)).toFloat())
-                    }, lw)
-                }
+            BlockType.LAADPAAL -> {
+                // the charging column with its screen and "EV" (AREI: V E), the cable post beside it
+                out += Rect(x(-0.7f), y(-0.9f), 1.0f * u, 1.8f * u, lw)
+                out += Rect(x(-0.55f), y(-0.75f), 0.7f * u, 0.4f * u, lw * 0.8f)
+                out += Shape.Text(x(-0.2f), y(0.35f), "EV", (0.62f * u).coerceAtLeast(4f), bold = true, anchor = Shape.Anchor.MIDDLE)
+                line(0.65f, -0.9f, 0.65f, -0.1f, lw * 1.6f)
             }
+            BlockType.VENTILATIE -> infinity(0f, 0f, 0.8f)
             BlockType.KOFFIEMACHINE -> {
                 // cup on a saucer with steam
                 out += Polyline(listOf(-0.55f to -0.05f, -0.45f to 0.55f, 0.35f to 0.55f, 0.45f to -0.05f, -0.55f to -0.05f).map { (a, b) -> x(a) to y(b) }, lw)
@@ -144,8 +139,9 @@ object ApplianceSymbols {
                 }, lw * 0.9f)
             }
             BlockType.POMP -> {
-                circle(0f, 0f, 0.8f)
-                out += Polyline(listOf(-0.35f to -0.6f, 0.75f to 0f, -0.35f to 0.6f, -0.35f to -0.6f).map { (a, b) -> x(a) to y(b) }, lw)
+                // a motor: M in a circle
+                circle(0f, 0f, 1.15f)
+                out += Shape.Text(cx, cy + 0.42f * u, "M", (1.15f * u).coerceAtLeast(5f), bold = true, anchor = Shape.Anchor.MIDDLE)
             }
             BlockType.ZONNEPANELEN -> {
                 // PV module: frame with cells, the sun in the corner

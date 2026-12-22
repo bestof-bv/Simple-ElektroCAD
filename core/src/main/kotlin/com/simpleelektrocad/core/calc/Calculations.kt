@@ -122,7 +122,7 @@ object Calculations {
             val own = dropPercent(k, ibK)
             val upstream = feeders.sumOf { dropPercent(it, ib(it)) ?: 0.0 }
             val cumulative = own?.let { it + upstream }
-            val onlyLights = k.consumers().isNotEmpty() && k.consumers().all { it.type == BlockType.LICHTPUNT || it.type == BlockType.VENTILATIE }
+            val onlyLights = k.consumers().isNotEmpty() && k.consumers().all { it.type.isLight || it.type == BlockType.VENTILATIE }
             val zs = k.cableLengthM?.let { l ->
                 val s = k.cableSection ?: return@let null
                 project.networkImpedanceOhm +

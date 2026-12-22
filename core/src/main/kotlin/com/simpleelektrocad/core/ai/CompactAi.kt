@@ -33,7 +33,7 @@ object CompactAi {
     /** Result of a photo: the reconstructed tree. */
     data class PhotoResult(val root: Block, val boardName: String, val notes: String, val deviceCount: Int)
 
-    private val itemCodes = (BlockType.consumers + listOf(BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR))
+    private val itemCodes = (BlockType.consumers + listOf(BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR, BlockType.DIMMER, BlockType.DRUKKNOP, BlockType.BEWEGINGSMELDER, BlockType.THERMOSTAAT))
         .joinToString(", ") { it.name }
 
     // ------------------------------------------------------------------ description -> inventory
@@ -73,7 +73,7 @@ object CompactAi {
 
     private fun itemType(code: String): BlockType? {
         val t = runCatching { BlockType.valueOf(code.trim().uppercase()) }.getOrNull() ?: TextParser.detectItem(code)
-        return t?.takeIf { it.isConsumer || it.isSwitch }
+        return t?.takeIf { it.isConsumer || it.isSwitch || it == BlockType.THERMOSTAAT }
     }
 
     // ------------------------------------------------------------------ photo -> device list

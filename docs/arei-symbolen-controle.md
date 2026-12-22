@@ -116,3 +116,26 @@ best overal het AREI-symbool, en gebruikt ze het IEC-symbool alleen waar tabel 2
 5. Schakelaars met **open cirkel**; contactdoos als **∩ met aarde en kinderbescherming**.
 6. De ontbrekende woningsymbolen uit punt 3 toevoegen als nieuwe bloktypes.
 7. Pictogrammen van de toestellen gelijk trekken met tabel 2.23 (oven, droogkast, afwasmachine, boiler, motor…).
+
+## 7. Uitgevoerd (versie na 1.0.4)
+
+Alle zeven punten van het voorstel zijn in de app verwerkt:
+
+1. **Lichtpunt** is nu een kruis **×** op het eendraadschema, het situatieschema, in de legende en in de app.
+2. Elk blad heeft **versie** (in «Nummer / versie / datum»), **hoedanigheid** en BTW van de verantwoordelijke,
+   en twee vakken **«handtekening en datum»**: verantwoordelijke uitvoering en erkend organisme.
+   Versie en hoedanigheid vult u in bij de projecteigenschappen.
+3. Op het eendraadschema staat **«1N~230V»** (of «3~230V», «3N~400V») bij de aansluiting; het titelblad noemt
+   «Spanning en aard van de stroom: 1N~ 230 V 50 Hz» en heeft een **legende** van alle gebruikte symbolen.
+4. Kabels staan er met brandklasse: **«XVB Cca 3G2,5»**. Per automaat in te stellen (Cca, B2ca, Dca, Eca of niets).
+5. **Schakelaars** met open cirkel; **contactdoos** als boogje met aarde en kinderbescherming; spatwaterdichte
+   contactdoos met **h**; **verdeelbord** als lege rechthoek; **impulsschakelaar** met het pulsteken.
+6. Nieuwe bloktypes met hun symbool uit tabel 2.23: dimmer, drukknop, bewegingssensor, thermostaat,
+   tijdschakelaar (minuterie), schakelklok, wandlichtpunt, fluorescentie-/ledarmatuur, projector, autonome
+   veiligheidsverlichting, bel en accumulatieverwarming. Ze zitten ook in de tekstbeschrijving en de AI.
+7. Pictogrammen volgens tabel 2.23: kookplaat (stippen), oven (stip onderaan), microgolven (golven), wasmachine
+   (cirkel met stip), droogkast (∞ boven een stip), afwasmachine (kruis met cirkel), boiler (gearceerde cirkel),
+   ventilator (∞), laadpaal (zuil «EV»), motor/pomp (M in een cirkel).
+
+Niet in tabel 2.23 en dus met een eigen, in de legende verklaard pictogram: warmtepomp, koffiemachine, sauna,
+zonnepanelen.

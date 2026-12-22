@@ -41,10 +41,23 @@ enum class BlockType(
     WISSELSCHAKELAAR("Wisselschakelaar", "Проходной выключатель", Category.CONTROL, "WS"),
     KRUISSCHAKELAAR("Kruisschakelaar", "Перекрёстный выключатель", Category.CONTROL, "KS"),
     TELERUPTOR("Teleruptor", "Импульсное реле", Category.CONTROL, "TL"),
+    DIMMER("Dimmer", "Диммер", Category.CONTROL, "DIM"),
+    DRUKKNOP("Drukknop", "Кнопка", Category.CONTROL, "DR"),
+    BEWEGINGSMELDER("Bewegingsmelder", "Датчик движения", Category.CONTROL, "BM"),
+    THERMOSTAAT("Thermostaat", "Термостат", Category.CONTROL, "TH"),
+    /** Staircase timer (minuterie) on the DIN rail. */
+    TIJDSCHAKELAAR("Tijdschakelaar (minuterie)", "Таймер освещения (минутерия)", Category.CONTROL, "TS"),
+    /** Time switch with a programme (e.g. the boiler on night tariff), on the DIN rail. */
+    SCHAKELKLOK("Schakelklok", "Таймер по расписанию", Category.CONTROL, "SK"),
     /** Any other modular device on the rail (contactor, timer, surge arrester, …); its width is set by the user. */
     MODULAIR("Modulair toestel", "Компонент щита", Category.CONTROL, "MT"),
     STOPCONTACT("Stopcontact", "Розетка", Category.CONSUMER, "SC", 300),
     LICHTPUNT("Lichtpunt", "Светильник", Category.CONSUMER, "L", 60),
+    WANDLICHTPUNT("Wandlichtpunt", "Настенный светильник", Category.CONSUMER, "WL", 60),
+    TL_ARMATUUR("Fluorescentie- / ledarmatuur", "Линейный светильник (люминесцентный / LED)", Category.CONSUMER, "FL", 40),
+    PROJECTOR("Projector", "Прожектор", Category.CONSUMER, "PR", 50),
+    NOODVERLICHTING("Autonome noodverlichting", "Аварийный светильник", Category.CONSUMER, "NV", 5),
+    BEL("Bel", "Звонок", Category.CONSUMER, "BL", 10),
     KOOKFORNUIS("Kookfornuis", "Варочная панель", Category.CONSUMER, "KF", 7000),
     OVEN("Oven", "Духовка", Category.CONSUMER, "OV", 3000),
     WASMACHINE("Wasmachine", "Стиральная машина", Category.CONSUMER, "WM", 2200),
@@ -52,6 +65,7 @@ enum class BlockType(
     VAATWASSER("Vaatwasser", "Посудомоечная машина", Category.CONSUMER, "VW", 2000),
     BOILER("Elektrische boiler", "Бойлер", Category.CONSUMER, "BO", 2400),
     VERWARMING("Elektrische verwarming", "Электрообогрев", Category.CONSUMER, "VR", 2000),
+    ACCUVERWARMING("Accumulatieverwarming", "Аккумуляционный обогреватель", Category.CONSUMER, "AV", 3000),
     WARMTEPOMP("Warmtepomp", "Тепловой насос", Category.CONSUMER, "WP", 3500),
     LAADPAAL("Laadpaal", "Зарядка электромобиля", Category.CONSUMER, "LP", 7400),
     VENTILATIE("Ventilatie / dampkap", "Вентиляция / вытяжка", Category.CONSUMER, "VE", 200),
@@ -72,14 +86,20 @@ enum class BlockType(
     val isMultiWay: Boolean get() = this == WISSELSCHAKELAAR || this == KRUISSCHAKELAAR
 
     /** Switches of any kind (they control the lights hanging below them). */
-    val isSwitch: Boolean get() = this == SCHAKELAAR || isMultiWay
+    val isSwitch: Boolean get() = this == SCHAKELAAR || isMultiWay || this == DIMMER || this == DRUKKNOP || this == BEWEGINGSMELDER
+
+    /** Light points of any kind (AREI tabel 2.23: lichtpunt, wandlichtpunt, fluorescentie, projector, noodverlichting). */
+    val isLight: Boolean get() = this in lights
+
+    /** Devices on the DIN rail of the board that switch the loads hanging below them. */
+    val isRailControl: Boolean get() = this == TELERUPTOR || this == TIJDSCHAKELAAR || this == SCHAKELKLOK
 
     /**
      * Appliances that by good practice / AREI get their own circuit: a freezer so that no other fault thaws it,
      * a PV inverter because nothing else may be connected to its circuit.
      */
     val needsDedicatedCircuit: Boolean
-        get() = this in setOf(KOOKFORNUIS, OVEN, WASMACHINE, DROOGKAST, VAATWASSER, BOILER, VERWARMING, WARMTEPOMP, LAADPAAL, DIEPVRIES, SAUNA, ZONNEPANELEN, POMP)
+        get() = this in setOf(KOOKFORNUIS, OVEN, WASMACHINE, DROOGKAST, VAATWASSER, BOILER, VERWARMING, ACCUVERWARMING, WARMTEPOMP, LAADPAAL, DIEPVRIES, SAUNA, ZONNEPANELEN, POMP)
 
     /** Appliances that must be behind a 30 mA RCD (AREI art. 86 / wet appliances). */
     val needs30mA: Boolean
@@ -88,16 +108,23 @@ enum class BlockType(
     companion object {
         val consumers: List<BlockType> = entries.filter { it.isConsumer }
 
+        private val lights = setOf(LICHTPUNT, WANDLICHTPUNT, TL_ARMATUUR, PROJECTOR, NOODVERLICHTING)
+
+        /** What a light switch may switch: the lights, a fan or a switched socket. */
+        private val switched = listOf(LICHTPUNT, WANDLICHTPUNT, TL_ARMATUUR, PROJECTOR, VENTILATIE, STOPCONTACT)
+
         /** Which block types may be placed directly below a given parent type. */
         fun allowedChildren(parent: BlockType): List<BlockType> = when (parent) {
             AANSLUITING, VERDEELBORD -> listOf(HOOFDSCHAKELAAR, DIFFERENTIEEL, AUTOMAAT)
             HOOFDSCHAKELAAR -> listOf(DIFFERENTIEEL, AUTOMAAT)
             DIFFERENTIEEL -> listOf(DIFFERENTIEEL, AUTOMAAT)
-            AUTOMAAT -> listOf(SCHAKELAAR, WISSELSCHAKELAAR, TELERUPTOR, MODULAIR, VERDEELBORD) + consumers
-            MODULAIR -> consumers
-            SCHAKELAAR, TELERUPTOR -> listOf(LICHTPUNT, VENTILATIE, STOPCONTACT)
+            AUTOMAAT -> listOf(SCHAKELAAR, WISSELSCHAKELAAR, DIMMER, DRUKKNOP, BEWEGINGSMELDER, TELERUPTOR, TIJDSCHAKELAAR,
+                SCHAKELKLOK, THERMOSTAAT, MODULAIR, VERDEELBORD) + consumers
+            MODULAIR, SCHAKELKLOK -> consumers
+            SCHAKELAAR, TELERUPTOR, DIMMER, DRUKKNOP, BEWEGINGSMELDER, TIJDSCHAKELAAR -> switched
+            THERMOSTAAT -> listOf(VERWARMING, ACCUVERWARMING, WARMTEPOMP, BOILER)
             // a two-way switch continues to the next switching point (intermediate or the second two-way switch)
-            WISSELSCHAKELAAR -> listOf(KRUISSCHAKELAAR, WISSELSCHAKELAAR, LICHTPUNT, VENTILATIE, STOPCONTACT)
+            WISSELSCHAKELAAR -> listOf(KRUISSCHAKELAAR, WISSELSCHAKELAAR) + switched
             KRUISSCHAKELAAR -> listOf(KRUISSCHAKELAAR, WISSELSCHAKELAAR)
             else -> emptyList()
         }

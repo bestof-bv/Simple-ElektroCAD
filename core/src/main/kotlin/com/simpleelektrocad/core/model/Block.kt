@@ -28,6 +28,8 @@ fun newId(): String = UUID.randomUUID().toString().substring(0, 8)
  *   (a compact 1P+N breaker = 1; a [BlockType.MODULAIR] device without it has no known size yet).
  * @param outlets sockets in each point of a [BlockType.STOPCONTACT] block: 2 or 3 = a double or triple socket,
  *   which is one point (AREI: "meervoudig = 1 punt").
+ * @param cableClass fire class of the cable (CPR, AREI tabel 2.23 "XVB Cca"); null = "Cca", blank = not shown.
+ * @param splashProof a socket of a [BlockType.STOPCONTACT] block that is splash-proof or waterproof ("h" in AREI tabel 2.23).
  */
 @Serializable
 data class Block(
@@ -53,6 +55,8 @@ data class Block(
     val ambientC: Int? = null,
     val modules: Int? = null,
     val outlets: Int = 1,
+    val cableClass: String? = null,
+    val splashProof: Boolean = false,
     val children: List<Block> = emptyList(),
 ) {
     /** Compact 1P+N breaker: phase and neutral switched, one module wide. */
@@ -72,17 +76,26 @@ data class Block(
 
     val effectivePowerW: Int get() = (powerW ?: type.defaultPowerW) * count
 
-    /** e.g. "XVB 3G2,5" */
+    /** Fire class shown with the cable type: the given one, "Cca" when none is given. */
+    val effectiveCableClass: String get() = (cableClass ?: DEFAULT_CABLE_CLASS).trim()
+
+    /** e.g. "XVB Cca 3G2,5", as in AREI tabel 2.23. */
     fun cableDescription(): String? {
         val s = cableSection ?: return null
         val cores = effectiveCores
         val sec = if (s % 1.0 == 0.0) s.toInt().toString() else s.toString().replace('.', ',')
-        return "${cableType ?: "XVB"} ${cores}G$sec"
+        return listOf(cableType ?: "XVB", effectiveCableClass, "${cores}G$sec").filter { it.isNotBlank() }.joinToString(" ")
     }
 
     fun displayName(): String = label.ifBlank { type.nl }
 
     companion object {
+        /** CPR fire class of the usual installation cables (XVB, EXVB): AREI writes "XVB Cca". */
+        const val DEFAULT_CABLE_CLASS = "Cca"
+
+        /** Fire classes to choose from (CPR, EN 50575). */
+        val cableClasses = listOf("Cca", "B2ca", "Dca", "Eca", "")
+
         /** Creates a block with sensible Belgian defaults for its type. */
         fun create(type: BlockType): Block = when (type) {
             BlockType.AANSLUITING -> Block(type = type, label = "Netaansluiting", ampere = 40, poles = 2)
@@ -108,6 +121,8 @@ data class Block(
  * @param installer company that draws / installs
  * @param installerAddress, installerVat, installerPhone, installerEmail the installer's address, BTW number and contact
  * @param networkImpedanceOhm assumed loop impedance of the grid at the connection point (Zs upstream)
+ * @param version number of the version of the drawings (AREI 3.1.2: number, version and date of the version)
+ * @param installerCapacity "hoedanigheid" of the one responsible for the work (AREI 3.1.2.1): installateur, eigenaar, …
  */
 @Serializable
 data class Project(
@@ -123,6 +138,8 @@ data class Project(
     val clientAddress: String = "",
     val boardNumber: String = "",
     val drawnBy: String = "",
+    val version: String = "1",
+    val installerCapacity: String = "",
     val createdOn: String = "",
     val networkImpedanceOhm: Double = 0.3,
     /** Earthing system: "TT" (usual in Belgium), "TN-S", "TN-C-S" or "IT". */
@@ -147,6 +164,9 @@ data class Project(
     val roots: List<Block> get() = listOf(root) + extraBoards.map { it.root }
 
     val hasSeveralSupplies: Boolean get() = extraBoards.isNotEmpty()
+
+    /** Hoedanigheid shown on the sheets: the given one, "Installateur" when none is given. */
+    val capacityText: String get() = installerCapacity.ifBlank { "Installateur" }
 
     /** Contact line of the installer for the title block: "tel · e-mail". */
     val installerContact: String get() = listOf(installerPhone, installerEmail).filter { it.isNotBlank() }.joinToString(" · ")

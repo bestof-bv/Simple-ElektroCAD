@@ -45,11 +45,12 @@ object Description {
 
     /** Item types that are counted in the description (exactly those the parser understands). */
     val countedTypes: List<BlockType> = listOf(
-        BlockType.STOPCONTACT, BlockType.LICHTPUNT, BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR,
-        BlockType.KOOKFORNUIS, BlockType.OVEN, BlockType.VAATWASSER, BlockType.WASMACHINE, BlockType.DROOGKAST,
-        BlockType.BOILER, BlockType.VERWARMING, BlockType.WARMTEPOMP, BlockType.LAADPAAL, BlockType.VENTILATIE,
+        BlockType.STOPCONTACT, BlockType.LICHTPUNT, BlockType.WANDLICHTPUNT, BlockType.TL_ARMATUUR, BlockType.PROJECTOR,
+        BlockType.NOODVERLICHTING, BlockType.SCHAKELAAR, BlockType.DIMMER, BlockType.DRUKKNOP, BlockType.BEWEGINGSMELDER,
+        BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR, BlockType.KOOKFORNUIS, BlockType.OVEN, BlockType.VAATWASSER, BlockType.WASMACHINE, BlockType.DROOGKAST,
+        BlockType.BOILER, BlockType.VERWARMING, BlockType.ACCUVERWARMING, BlockType.WARMTEPOMP, BlockType.LAADPAAL, BlockType.VENTILATIE,
         BlockType.KOELKAST, BlockType.DIEPVRIES, BlockType.MICROGOLF,
-        BlockType.KOFFIEMACHINE, BlockType.SAUNA, BlockType.POMP, BlockType.ZONNEPANELEN,
+        BlockType.KOFFIEMACHINE, BlockType.SAUNA, BlockType.POMP, BlockType.ZONNEPANELEN, BlockType.BEL, BlockType.THERMOSTAAT,
     )
 
     private val ruRooms = mapOf(
@@ -83,6 +84,16 @@ object Description {
         BlockType.SAUNA to Triple("сауна", "сауны", "саун"),
         BlockType.POMP to Triple("насос", "насоса", "насосов"),
         BlockType.ZONNEPANELEN to Triple("солнечная установка", "солнечные установки", "солнечных установок"),
+        BlockType.WANDLICHTPUNT to Triple("настенный светильник", "настенных светильника", "настенных светильников"),
+        BlockType.TL_ARMATUUR to Triple("люминесцентный светильник", "люминесцентных светильника", "люминесцентных светильников"),
+        BlockType.PROJECTOR to Triple("прожектор", "прожектора", "прожекторов"),
+        BlockType.NOODVERLICHTING to Triple("аварийный светильник", "аварийных светильника", "аварийных светильников"),
+        BlockType.DIMMER to Triple("диммер", "диммера", "диммеров"),
+        BlockType.DRUKKNOP to Triple("кнопка", "кнопки", "кнопок"),
+        BlockType.BEWEGINGSMELDER to Triple("датчик движения", "датчика движения", "датчиков движения"),
+        BlockType.ACCUVERWARMING to Triple("аккумуляционный обогреватель", "аккумуляционных обогревателя", "аккумуляционных обогревателей"),
+        BlockType.BEL to Triple("звонок", "звонка", "звонков"),
+        BlockType.THERMOSTAAT to Triple("термостат", "термостата", "термостатов"),
     )
 
     /** Singular / plural words for NL, FR and EN; every form contains a keyword [TextParser] knows. */
@@ -99,6 +110,11 @@ object Description {
             BlockType.DIEPVRIES to ("diepvriezer" to "diepvriezers"), BlockType.MICROGOLF to ("microgolf" to "microgolven"),
             BlockType.KOFFIEMACHINE to ("koffiemachine" to "koffiemachines"), BlockType.SAUNA to ("sauna" to "sauna's"),
             BlockType.POMP to ("pomp" to "pompen"), BlockType.ZONNEPANELEN to ("zonnepanelen" to "zonnepanelen"),
+            BlockType.WANDLICHTPUNT to ("wandlichtpunt" to "wandlichtpunten"), BlockType.TL_ARMATUUR to ("ledstrip" to "ledstrips"),
+            BlockType.PROJECTOR to ("projector" to "projectors"), BlockType.NOODVERLICHTING to ("noodverlichting" to "noodverlichtingen"),
+            BlockType.DIMMER to ("dimmer" to "dimmers"), BlockType.DRUKKNOP to ("drukknop" to "drukknoppen"),
+            BlockType.BEWEGINGSMELDER to ("bewegingsmelder" to "bewegingsmelders"), BlockType.ACCUVERWARMING to ("accumulatiekachel" to "accumulatiekachels"),
+            BlockType.BEL to ("deurbel" to "deurbellen"), BlockType.THERMOSTAAT to ("thermostaat" to "thermostaten"),
         ),
         Lang.FR to mapOf(
             BlockType.STOPCONTACT to ("prise" to "prises"), BlockType.LICHTPUNT to ("point lumineux" to "points lumineux"),
@@ -112,6 +128,11 @@ object Description {
             BlockType.DIEPVRIES to ("congélateur" to "congélateurs"), BlockType.MICROGOLF to ("micro-ondes" to "micro-ondes"),
             BlockType.KOFFIEMACHINE to ("machine à café" to "machines à café"), BlockType.SAUNA to ("sauna" to "saunas"),
             BlockType.POMP to ("pompe" to "pompes"), BlockType.ZONNEPANELEN to ("installation solaire" to "installations solaires"),
+            BlockType.WANDLICHTPUNT to ("applique" to "appliques"), BlockType.TL_ARMATUUR to ("réglette" to "réglettes"),
+            BlockType.PROJECTOR to ("projecteur" to "projecteurs"), BlockType.NOODVERLICHTING to ("éclairage de secours" to "éclairages de secours"),
+            BlockType.DIMMER to ("variateur" to "variateurs"), BlockType.DRUKKNOP to ("bouton-poussoir" to "boutons-poussoirs"),
+            BlockType.BEWEGINGSMELDER to ("détecteur de mouvement" to "détecteurs de mouvement"), BlockType.ACCUVERWARMING to ("radiateur à accumulation" to "radiateurs à accumulation"),
+            BlockType.BEL to ("sonnette" to "sonnettes"), BlockType.THERMOSTAAT to ("thermostat" to "thermostats"),
         ),
         Lang.EN to mapOf(
             BlockType.STOPCONTACT to ("socket" to "sockets"), BlockType.LICHTPUNT to ("light" to "lights"),
@@ -125,6 +146,11 @@ object Description {
             BlockType.DIEPVRIES to ("freezer" to "freezers"), BlockType.MICROGOLF to ("microwave" to "microwaves"),
             BlockType.KOFFIEMACHINE to ("coffee machine" to "coffee machines"), BlockType.SAUNA to ("sauna" to "saunas"),
             BlockType.POMP to ("pump" to "pumps"), BlockType.ZONNEPANELEN to ("solar installation" to "solar installations"),
+            BlockType.WANDLICHTPUNT to ("wall light" to "wall lights"), BlockType.TL_ARMATUUR to ("LED strip" to "LED strips"),
+            BlockType.PROJECTOR to ("floodlight" to "floodlights"), BlockType.NOODVERLICHTING to ("emergency light" to "emergency lights"),
+            BlockType.DIMMER to ("dimmer" to "dimmers"), BlockType.DRUKKNOP to ("push button" to "push buttons"),
+            BlockType.BEWEGINGSMELDER to ("motion sensor" to "motion sensors"), BlockType.ACCUVERWARMING to ("storage heater" to "storage heaters"),
+            BlockType.BEL to ("doorbell" to "doorbells"), BlockType.THERMOSTAAT to ("thermostat" to "thermostats"),
         ),
     )
 

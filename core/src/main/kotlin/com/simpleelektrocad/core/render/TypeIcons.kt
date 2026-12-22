@@ -25,12 +25,12 @@ object TypeIcons {
         val out = mutableListOf<Shape>()
         val c = SIZE / 2
         when (type) {
-            BlockType.STOPCONTACT, BlockType.LICHTPUNT, BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR,
-            BlockType.KRUISSCHAKELAAR, BlockType.TELERUPTOR -> {
-                // the plan symbols are about 22 units wide around their point; a socket sits above its point
+            in PlanLayout.pointSymbols -> {
+                // the plan symbols (AREI tabel 2.23) are about 22 units wide around their point
                 when (type) {
-                    BlockType.STOPCONTACT -> PlanLayout.symbol(type, c, c + 3f, out)
-                    BlockType.SCHAKELAAR -> PlanLayout.symbol(type, c - 5f, c + 3f, out)
+                    BlockType.STOPCONTACT -> PlanLayout.symbol(type, c, c + 2f, out)
+                    BlockType.SCHAKELAAR, BlockType.DIMMER -> PlanLayout.symbol(type, c - 4f, c + 4f, out)
+                    BlockType.WANDLICHTPUNT -> PlanLayout.symbol(type, c, c + 2f, out)
                     else -> PlanLayout.symbol(type, c, c, out)
                 }
             }
@@ -61,16 +61,7 @@ object TypeIcons {
                 out += Rect(3f, 7f, SIZE - 6f, SIZE - 14f, 1.4f)
                 out += Text(c, c + 3f, "kWh", 8f, bold = true, anchor = Anchor.MIDDLE)
             }
-            BlockType.VERDEELBORD -> {
-                out += Rect(4f, 9f, SIZE - 8f, SIZE - 18f, 1.4f)
-                var t = -10f
-                while (t < SIZE - 8f) {
-                    val w = SIZE - 8f; val h = SIZE - 18f
-                    val x1 = maxOf(0f, t); val x2 = minOf(w, t + h)
-                    if (x2 > x1) out += Line(4f + x1, 9f + h - (x1 - t), 4f + x2, 9f + h - (x2 - t), 0.7f)
-                    t += 4f
-                }
-            }
+            BlockType.VERDEELBORD -> out += Rect(4f, 9f, SIZE - 8f, SIZE - 18f, 1.8f)
             BlockType.TRANSFORMATOR -> {
                 out += Circle(c, c - 4f, 6f, width = 1.4f)
                 out += Circle(c, c + 4f, 6f, width = 1.4f)

@@ -49,7 +49,8 @@ class ClaudeAssistant(
         """.trimIndent()
 
         private val ALLOWED_TYPES = BlockType.consumers.joinToString(", ") { "${it.name} (${it.nl})" } +
-            ", SCHAKELAAR (light switch), WISSELSCHAKELAAR (two-way switch), KRUISSCHAKELAAR (intermediate switch)"
+            ", SCHAKELAAR (light switch), WISSELSCHAKELAAR (two-way switch), KRUISSCHAKELAAR (intermediate switch), " +
+            "DIMMER (dimmer), DRUKKNOP (push button), BEWEGINGSMELDER (motion sensor), THERMOSTAAT (thermostat)"
     }
 
     private val client: AnthropicClient = AnthropicOkHttpClient.builder().apiKey(apiKey).apply { if (baseUrl != null) baseUrl(baseUrl) }.build()
@@ -271,7 +272,7 @@ class ClaudeAssistant(
                 items = r.items.mapNotNull { i ->
                     val t = runCatching { BlockType.valueOf(i.type.trim().uppercase()) }.getOrNull()
                         ?: TextParser.detectItem(i.type)
-                    t?.takeIf { it.isConsumer || it.isSwitch }?.let { ItemSpec(it, i.count.coerceIn(1, 100)) }
+                    t?.takeIf { it.isConsumer || it.isSwitch || it == BlockType.THERMOSTAAT }?.let { ItemSpec(it, i.count.coerceIn(1, 100)) }
                 },
             )
         }

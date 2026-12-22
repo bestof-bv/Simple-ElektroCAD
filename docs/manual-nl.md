@@ -139,8 +139,10 @@ Bent u ergens niet tevreden over? Tik op **↶**. Zo maakt u elke stap ongedaan.
    - de **naam** van het bord, bv. «ALGEMEEN BORD»;
    - het **adres van de installatie**, de **klant** en diens adres;
    - het **bordnummer**;
-   - uw gegevens als **installateur**: firma, adres, **btw-nummer**, telefoon en e-mail;
-   - bij **Getekend** uw initialen, en de **datum**.
+   - uw gegevens als **installateur**: firma, **hoedanigheid** (bv. installateur of eigenaar), adres,
+     **btw-nummer**, telefoon en e-mail;
+   - bij **Getekend** uw initialen, de **datum** en de **versie** van de tekeningen (1, 2, …).
+   Het AREI vraagt dat die gegevens op elk blad staan.
 3. Scroll naar beneden. Daar staan de gegevens van de aansluiting op het net.
    Weet u ze niet? Laat ze dan gewoon staan. De standaardwaarden passen voor de meeste Belgische woningen.
 4. Tik op **Opslaan**.
@@ -321,14 +323,18 @@ In de PDF zitten deze bladen:
 
 | | |
 |---|---|
-| <img src="img/s1_titelblad.jpg" width="340" alt="Titelblad"> | **Titelblad** — vóór elk bord: adres, klant, installateur, gegevens van de aansluiting en de lijst van de bladen. |
+| <img src="img/s1_titelblad.jpg" width="340" alt="Titelblad"> | **Titelblad** — vóór elk bord: adres, klant, installateur, spanning en aard van de stroom (bv. 1N~ 230 V), de lijst van de bladen en de **legende** van de symbolen. |
 | <img src="img/s2_eendraadschema.jpg" width="340" alt="Eendraadschema"> | **Eendraadschema** — met de namen van de toestellen (-Q0, -FD1, -F1…), de kabels en de nummers van de punten. |
 | <img src="img/s3_situatieschema.jpg" width="340" alt="Situatieschema"> | **Situatieschema** — het grondplan met de punten, de natte zones, een overzicht van de punten en een legende. |
 | <img src="img/s4_bordaanzicht.jpg" width="340" alt="Bordaanzicht"> | **Bordaanzicht** — het bord van voren, met vrije plaatsen. |
 | <img src="img/s6_stuklijst.jpg" width="340" alt="Stuklijst"> | **Stuklijst** — alles wat u moet kopen: toestellen, punten, meters kabel en de kast. |
 | <img src="img/s5_berekeningen.jpg" width="340" alt="Berekeningen"> | **Berekeningen** — per kring de stromen en het spanningsverlies, voor wie het wil nakijken. |
 
-Onderaan elk blad staat een kader met uw gegevens uit stap 2.
+Onderaan elk blad staat een kader met uw gegevens uit stap 2, de versie en twee lege vakken: daar tekenen u en
+de keurder, met de datum, als de installatie in orde is.
+
+De symbolen zijn die van het AREI (tabel 2.23). Een lichtpunt is een kruis **×**, een schakelaar een open
+cirkeltje met een streepje, een stopcontact een boogje met aarding en kinderbescherming.
 
 Via het menu kunt u ook nog exporteren naar **DXF** (voor AutoCAD), **SVG** (één blad als afbeelding),
 **Materiaallijst (CSV)** (voor Excel) en **Project exporteren (JSON)** (een reservekopie).
@@ -453,6 +459,12 @@ de volgende maand pauzeren. De rest van de app werkt dan gewoon verder.
 
 - **Pictogrammen:** bij elk toestel staat het symbool zoals op de tekening. Zo herkent u het snel.
 - **Dubbel stopcontact:** dat is één punt. Selecteer het punt op het plan en tik op **+ stopcontact**.
+- **Spatwaterdicht stopcontact** (buiten, garage): open het stopcontact en kies bij **Uitvoering** «spatwaterdicht».
+  Op de tekening staat er dan een **h** bij.
+- **Brandklasse van de kabel:** de app schrijft «XVB Cca 3G2,5», zoals het AREI. Een andere klasse kiest u bij de
+  automaat, onder **Brandklasse van de kabel (CPR)**.
+- **Meer symbolen:** dimmer, drukknop, bewegingsmelder, thermostaat, minuterie, schakelklok, wandlichtpunt,
+  ledarmatuur, projector, noodverlichting, bel en accumulatieverwarming. U vindt ze in het menu **+**.
 - **Vrij plaatsen:** een punt hoeft niet tegen de muur, bv. een lichtpunt midden in de kamer.
 - **Buiten:** u kunt ook punten in de tuin of op het terras zetten. Die kringen moeten op 30 mA.
 - **Ander kring kiezen:** selecteer het punt op het plan en kies in het menu een andere kring.
