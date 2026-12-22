@@ -15,9 +15,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Lays out an eendraadschema in the usual Belgian style: the supply and RCDs at the top,
- * each RCD feeds a horizontal collector bar, every circuit (kring) hangs down vertically
+ * Lays out a compact eendraadschema overview: the supply (netaansluiting) at the bottom,
+ * each RCD feeds a horizontal collector bar above it, every circuit (kring) rises vertically
  * from its bar with its consumers drawn in series along the circuit line.
+ * Built top-down and then mirrored vertically (texts keep their place inside each slot).
  */
 class SchemaLayout(
     private val colW: Float = 150f,
@@ -47,7 +48,29 @@ class SchemaLayout(
         drawNode(root, margin, top)
         val width = margin * 2 + w
         val height = maxY + margin
-        return Drawing(width, height, shapes.toList(), hits.toList())
+        val axis = top + maxY
+        val slots = hits.toList()
+        fun fy(y: Float) = axis - y
+        val flipped = shapes.map { sh ->
+            when (sh) {
+                is Line -> sh.copy(y1 = fy(sh.y1), y2 = fy(sh.y2))
+                is Polyline -> sh.copy(points = sh.points.map { it.first to fy(it.second) })
+                is Circle -> sh.copy(cy = fy(sh.cy))
+                is Rect -> {
+                    // a selection frame belongs to a slot: keep its offset inside the slot
+                    val slot = slots.firstOrNull { sh.color == Color.ACCENT && it.contains(sh.x + 1, sh.y + 1) }
+                    if (slot != null) sh.copy(y = axis - slot.y - slot.h + (sh.y - slot.y)) else sh.copy(y = fy(sh.y) - sh.h)
+                }
+                // text centred inside a symbol (kWh, KF…) mirrors with the symbol
+                is Text -> if (sh.anchor == Anchor.MIDDLE) sh.copy(y = fy(sh.y) + sh.size * 0.8f) else {
+                    val slot = slots.firstOrNull { it.contains(sh.x, sh.y) }
+                    if (slot != null) sh.copy(y = axis - slot.y - slot.h + (sh.y - slot.y))
+                    else if (sh.y < top) sh else sh.copy(y = fy(sh.y))
+                }
+            }
+        }
+        val flippedHits = slots.map { it.copy(y = axis - it.y - it.h) }
+        return Drawing(width, height, flipped, flippedHits)
     }
 
     private fun isDistribution(b: Block) =
@@ -80,7 +103,7 @@ class SchemaLayout(
         shapes += Text(tx, y + 18, b.displayName(), 10f, bold = true, color = color(b))
         val info = buildList {
             b.ampere?.let { add("${it}A") }
-            add(if (b.poles == 4) "4P" else "2P")
+            add("${b.poles}P")
             b.sensitivityMa?.let { add("${it}mA") }
             b.rcdType?.let { add("type $it") }
         }.joinToString(" ")
@@ -114,7 +137,7 @@ class SchemaLayout(
         val tx = cx + 20
         val name = names[k.id] ?: "?"
         shapes += Text(cx - 22, y + 36, name, 16f, bold = true, anchor = Anchor.END, color = color(k))
-        shapes += Text(tx, y + 22, "${k.ampere ?: "?"}A ${if (k.poles == 4) "4P" else "2P"}", 10f, bold = true, color = color(k))
+        shapes += Text(tx, y + 22, "${k.ampere ?: "?"}A ${k.poles}P ${k.effectiveCurve}", 10f, bold = true, color = color(k))
         k.cableDescription()?.let { shapes += Text(tx, y + 35, it, 10f, color = Color.MUTED) }
         if (k.label.isNotBlank()) shapes += Text(tx, y + 48, k.label, 9f, color = Color.MUTED)
         hit(k, x, y, colW, rowH)

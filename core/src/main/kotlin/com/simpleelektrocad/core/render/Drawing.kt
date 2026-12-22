@@ -10,6 +10,9 @@ sealed interface Shape {
         val x: Float, val y: Float, val text: String,
         val size: Float = 11f, val bold: Boolean = false, val anchor: Anchor = Anchor.START,
         val color: Color = Color.INK,
+        /** Rotation in degrees around (x, y); -90 = text reads upwards. */
+        val rotation: Float = 0f,
+        val underline: Boolean = false,
     ) : Shape
 
     enum class Anchor { START, MIDDLE, END }
@@ -25,6 +28,7 @@ data class Drawing(
     val height: Float,
     val shapes: List<Shape>,
     val hitBoxes: List<HitBox>,
+    val title: String = "",
 ) {
     fun hit(px: Float, py: Float): String? = hitBoxes.lastOrNull { it.contains(px, py) }?.blockId
 }

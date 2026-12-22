@@ -51,7 +51,7 @@ object SchemaGenerator {
                     item.type.needsDedicatedCircuit -> repeat(item.count) {
                         val app = Block.create(item.type).copy(room = room.name, poles = if (item.type == BlockType.KOOKFORNUIS && spec.threePhase) 4 else 2)
                         val k = Block.dedicatedCircuit(app).let {
-                            if (app.poles == 4) it.copy(ampere = 16, cableSection = 2.5, poles = 4) else it
+                            if (app.poles >= 3) it.copy(ampere = 16, cableSection = 2.5, poles = app.poles) else it
                         }
                         addCircuit(k, isWet || item.type.needs30mA)
                     }

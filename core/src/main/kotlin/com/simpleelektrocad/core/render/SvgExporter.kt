@@ -24,7 +24,7 @@ object SvgExporter {
                 is Shape.Rect -> append("""<rect x="${f(s.x)}" y="${f(s.y)}" width="${f(s.w)}" height="${f(s.h)}" stroke-width="${f(s.width)}" stroke="${color(s.color)}"/>""")
                 is Shape.Text -> {
                     val anchor = when (s.anchor) { Shape.Anchor.START -> "start"; Shape.Anchor.MIDDLE -> "middle"; Shape.Anchor.END -> "end" }
-                    append("""<text x="${f(s.x)}" y="${f(s.y)}" font-size="${f(s.size)}" text-anchor="$anchor" stroke="none" fill="${color(s.color)}"${if (s.bold) " font-weight=\"bold\"" else ""}>${esc(s.text)}</text>""")
+                    append("""<text x="${f(s.x)}" y="${f(s.y)}" font-size="${f(s.size)}" text-anchor="$anchor" stroke="none" fill="${color(s.color)}"${if (s.bold) " font-weight=\"bold\"" else ""}${if (s.underline) " text-decoration=\"underline\"" else ""}${if (s.rotation != 0f) " transform=\"rotate(${f(s.rotation)} ${f(s.x)} ${f(s.y)})\"" else ""}>${esc(s.text)}</text>""")
                 }
             }
             append('\n')
