@@ -1,6 +1,6 @@
 # Simple ElektroCAD — handleiding voor beginners
 
-*Versie 1.0.3 en hoger · Android en Windows 10/11 · [Русская версия](manual-ru.md)*
+*Versie 1.0.3 en hoger · Android en Windows 10/11 · [Français](manual-fr.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
 
 Simple ElektroCAD helpt u het Belgische **eendraadschema** en het **situatieschema** van een woning of
 appartement te tekenen, controleert ze zelf op de regels van het AREI en drukt een volledige set A3-bladen
@@ -396,6 +396,7 @@ maand weigeren; al de rest van het programma werkt gewoon verder.
 | Keuringsprofiel | Grenzen van de controle (ΔU, stopcontacten per kring, reserve…), presets AREI en Streng. Kan het AREI enkel strenger maken. |
 | PRO | Aanmelden met een code per e-mail, abonnement nemen of opzeggen, status en AI-tokens van deze maand. |
 | Язык · Taal · Langue · Language | Taal van de app: Nederlands, Français, English, Русский. |
+| Handleiding (PDF) | Opent deze handleiding in de taal van de app. |
 | Controleren op updates | Vergelijkt met de nieuwste versie op GitHub en geeft de link naar het juiste bestand (APK of Windows-installatie). Dat gebeurt ook vanzelf, één keer per dag bij het starten. |
 
 ### Wat het programma controleert

@@ -3,8 +3,11 @@
 Android-приложение на Kotlin (Jetpack Compose) для сборки бельгийской однолинейной схемы
 (**eendraadschema**, AREI/RGIE) из простых блоков, со встроенной ИИ-логикой.
 
-**Руководство пользователя:** [на русском](docs/manual-ru.md) ([PDF](docs/manual-ru.pdf)) ·
-[Gebruikershandleiding in het Nederlands](docs/manual-nl.md) ([PDF](docs/manual-nl.pdf)).
+**Руководство пользователя / User manual:**
+[Русский](docs/manual-ru.md) ([PDF](https://bestof-bv.github.io/Simple-ElektroCAD/manual/manual-ru.pdf)) ·
+[Nederlands](docs/manual-nl.md) ([PDF](https://bestof-bv.github.io/Simple-ElektroCAD/manual/manual-nl.pdf)) ·
+[Français](docs/manual-fr.md) ([PDF](https://bestof-bv.github.io/Simple-ElektroCAD/manual/manual-fr.pdf)) ·
+[English](docs/manual-en.md) ([PDF](https://bestof-bv.github.io/Simple-ElektroCAD/manual/manual-en.pdf)).
 
 ## Возможности
 
