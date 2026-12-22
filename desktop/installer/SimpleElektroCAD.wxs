@@ -7,6 +7,8 @@
            UpgradeCode="6b1d4f0e-5c43-4b9e-9a77-2f3e8c1d7a51" Scope="perMachine">
     <MajorUpgrade DowngradeErrorMessage="Er is al een nieuwere versie van Simple ElektroCAD geïnstalleerd." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="AppIcon" SourceFile="app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/bestof-bv/Simple-ElektroCAD" />
 
     <StandardDirectory Id="ProgramFiles64Folder">

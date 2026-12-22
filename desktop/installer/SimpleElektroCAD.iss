@@ -21,6 +21,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutDir}
 OutputBaseFilename=SimpleElektroCAD-Setup-{#AppVersion}
+SetupIconFile=app.ico
 UninstallDisplayIcon={app}\SimpleElektroCAD.exe
 Compression=lzma2
 SolidCompression=yes

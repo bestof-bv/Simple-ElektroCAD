@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -25,6 +26,7 @@ fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
         title = "Simple ElektroCAD",
+        icon = painterResource("icon.png"),
         state = rememberWindowState(size = DpSize(1280.dp, 860.dp)),
     ) {
         val snackbar = remember { SnackbarHostState() }

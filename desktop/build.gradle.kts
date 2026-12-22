@@ -82,6 +82,8 @@ launch4j {
     mainClassName.set("com.simpleelektrocad.app.MainDesktopKt")
     outfile.set("SimpleElektroCAD.exe")
     headerType.set("gui")
+    // the website logo: the exe, its desktop and Start-menu shortcuts and the taskbar show it
+    icon.set(file("installer/app.ico").absolutePath)
     jreMinVersion.set("17")
     requires64Bit.set(true)
     downloadUrl.set(javaDownloadUrl)
