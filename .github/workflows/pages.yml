@@ -1,11 +1,11 @@
 name: Website
 
-# Publishes site/ (product page with download links) to GitHub Pages.
+# Publishes site/ (product page with download links) and the PDF manuals (site/manual) to GitHub Pages.
 # Needs Settings → Pages → Source: "GitHub Actions".
 on:
   push:
     branches: [claude/zealous-pascal-wu3w9h, claude/zealous-knuth-ey1d1e]
-    paths: [site/**, .github/workflows/pages.yml]
+    paths: [site/**, docs/manual-*.pdf, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -26,6 +26,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Manuals (direct links site/manual/manual-<lang>.pdf, used by the site and the app)
+        run: mkdir -p site/manual && cp docs/manual-*.pdf site/manual/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

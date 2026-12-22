@@ -487,7 +487,7 @@ Ik,max {0} кА / Icn {1}	Ik,max {0} kA / Icn {1}	Ik,max {0} kA / Icn {1}	Ik,max
 в месяц	per maand	par mois	per month
 в год	per jaar	par an	per year
 PRO добавляет ИИ: сборку схемы из описания, схему щита по фото и анализ схемы. 	PRO voegt AI toe: schema uit een beschrijving, bordschema uit een foto en analyse van het schema. 	PRO ajoute l'IA : schéma à partir d'une description, schéma du tableau à partir d'une photo et analyse du schéma. 	PRO adds AI: schema from a description, board schema from a photo and schema review. 
-Ключ API не нужен — ИИ работает через сервер Simple ElektroCAD, пока подписка активна. 	Geen API-sleutel nodig — de AI werkt via de server van Simple ElektroCAD zolang het abonnement loopt. 	Pas besoin de clé API — l'IA passe par le serveur de Simple ElektroCAD tant que l'abonnement est actif. 	No API key needed — AI runs through the Simple ElektroCAD server while the subscription is active. 
+ИИ работает через сервер Simple ElektroCAD, пока подписка активна. 	De AI werkt via de server van Simple ElektroCAD zolang het abonnement loopt. 	L'IA passe par le serveur de Simple ElektroCAD tant que l'abonnement est actif. 	AI runs through the Simple ElektroCAD server while the subscription is active. 
 Схема, план, щит, проверка AREI и печать остаются бесплатными.	Schema, plan, bord, AREI-controle en afdrukken blijven gratis.	Schéma, plan, tableau, contrôle RGIE et impression restent gratuits.	Schema, plan, board, AREI check and printing stay free.
 PRO пока недоступна в этой версии программы.	PRO is nog niet beschikbaar in deze versie van het programma.	PRO n'est pas encore disponible dans cette version du programme.	PRO is not yet available in this version of the program.
 Войдите по e-mail: мы пришлём код из 6 цифр. Пароль не нужен.	Meld je aan met je e-mail: we sturen een code van 6 cijfers. Geen wachtwoord nodig.	Connectez-vous par e-mail : nous envoyons un code à 6 chiffres. Pas de mot de passe.	Sign in with your e-mail: we send a 6-digit code. No password needed.
@@ -511,3 +511,4 @@ PRO не активна.	PRO is niet actief.	PRO n'est pas actif.	PRO is not act
 {0} без BTW {1}	{0} excl. btw {1}	{0} HTVA {1}	{0} excl. VAT {1}
 к оплате {0} с BTW {1}%	te betalen {0} incl. {1}% btw	à payer {0} TVAC ({1} %)	you pay {0} incl. {1}% VAT
 ИИ в этом месяце: {0} токенов	AI deze maand: {0} tokens	IA ce mois-ci : {0} jetons	AI this month: {0} tokens
+Руководство пользователя (PDF)	Handleiding (PDF)	Manuel d'utilisation (PDF)	User manual (PDF)

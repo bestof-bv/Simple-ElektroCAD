@@ -52,7 +52,7 @@ fun isoDate(iso: String?): String = iso?.take(10)?.split('-')?.takeIf { it.size 
 /** What PRO adds, for the dialog and the AI tab. */
 fun proPitch(): String =
     tr("PRO добавляет ИИ: сборку схемы из описания, схему щита по фото и анализ схемы. ") +
-        tr("Ключ API не нужен — ИИ работает через сервер Simple ElektroCAD, пока подписка активна. ") +
+        tr("ИИ работает через сервер Simple ElektroCAD, пока подписка активна. ") +
         tr("Схема, план, щит, проверка AREI и печать остаются бесплатными.")
 
 @Composable

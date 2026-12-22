@@ -98,6 +98,8 @@ jobs:
         run: |
           cp src/docs/manual-ru.pdf "out/SimpleElektroCAD-Handleiding-RU-${{ needs.version.outputs.name }}.pdf"
           cp src/docs/manual-nl.pdf "out/SimpleElektroCAD-Handleiding-NL-${{ needs.version.outputs.name }}.pdf"
+          cp src/docs/manual-fr.pdf "out/SimpleElektroCAD-Manuel-FR-${{ needs.version.outputs.name }}.pdf"
+          cp src/docs/manual-en.pdf "out/SimpleElektroCAD-Manual-EN-${{ needs.version.outputs.name }}.pdf"
       - name: Draft, upload, publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -107,8 +109,9 @@ jobs:
         run: |
           ls -la out
           gh release create "$TAG" out/* --draft --target "${{ github.sha }}" --title "Simple ElektroCAD $NAME" --notes \
-            "Android (8.0+): SimpleElektroCAD-$NAME.apk — AI via Claude (API key); SimpleElektroCAD-Nano-$NAME.apk — Gemini Nano on supported phones.
+            "Android (8.0+): SimpleElektroCAD-$NAME.apk — AI with the PRO subscription; SimpleElektroCAD-Nano-$NAME.apk — Gemini Nano on supported phones.
           Windows 10/11 (64-bit): SimpleElektroCAD-$NAME.msi or SimpleElektroCAD-Setup-$NAME.exe. The installer is not signed: SmartScreen -> More info -> Run anyway.
           Windows needs Java 17 or newer (free, not included): https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21 (JRE, .msi). Without it the app opens that page itself.
-          User manual with screenshots: SimpleElektroCAD-Handleiding-NL-$NAME.pdf (Nederlands), SimpleElektroCAD-Handleiding-RU-$NAME.pdf (русский)."
+          User manual with screenshots: SimpleElektroCAD-Handleiding-NL-$NAME.pdf (Nederlands), SimpleElektroCAD-Manuel-FR-$NAME.pdf (français), SimpleElektroCAD-Manual-EN-$NAME.pdf (English), SimpleElektroCAD-Handleiding-RU-$NAME.pdf (русский).
+          Always the latest manual: https://bestof-bv.github.io/Simple-ElektroCAD/manual/manual-nl.pdf (also -fr, -en, -ru)."
           gh release edit "$TAG" --draft=false

@@ -126,6 +126,9 @@ private fun AppContent(vm: AppViewModel) {
                             DropdownMenuItem(text = { Text(tr("Профиль проверки ({0})", project.checks.name)) }, onClick = { menu = false; showProfile = true })
                             DropdownMenuItem(text = { Text("PRO") }, onClick = { menu = false; showSettings = true })
                             DropdownMenuItem(text = { Text("Язык · Taal · Langue · Language") }, onClick = { menu = false; showLang = true })
+                            DropdownMenuItem(text = { Text(tr("Руководство пользователя (PDF)")) }, onClick = {
+                                menu = false; ui.openUrl(com.simpleelektrocad.core.Manual.pdfUrl(com.simpleelektrocad.core.i18n.I18n.lang))
+                            })
                             DropdownMenuItem(text = { Text(tr("Проверить обновления")) }, onClick = {
                                 menu = false; vm.checkUpdates(ui.version, manual = true) { ui.toast(it, long = true) }
                             })

@@ -271,8 +271,7 @@ differentiëlen en kabels volgens het AREI.
   aanpassen en opnieuw toepassen.
 - **Voorbeeld** — voorbeeldtekst invullen.
 - **Met Claude** — begrijpt vrije tekst («in de keuken bij het raam twee dubbele
-  stopcontacten…»). Dit is een functie van [PRO](#pro-ai-met-een-abonnement); een eigen
-  sleutel is niet nodig. In de Nano-versie: **Met Gemini Nano**, ook met PRO.
+  stopcontacten…»). Dit is een functie van [PRO](#pro-ai-met-een-abonnement). In de Nano-versie: **Met Gemini Nano**, ook met PRO.
 
 Lager op dit tabblad: **Bordschema van foto**, **Kringberekening**, **Verdeling over de fasen**,
 **Borden en materiaal**.
@@ -328,8 +327,7 @@ Met **PRO** komt de AI erbij:
 - **Bordschema van foto**: een schema uit een foto van een bestaand bord;
 - **Analyse** van het schema door de AI.
 
-U hebt **geen eigen API-sleutel** nodig: de AI werkt via de server van Simple ElektroCAD zolang uw
-abonnement loopt.
+De AI werkt via de server van Simple ElektroCAD zolang uw abonnement loopt.
 
 | | |
 |---|---|
