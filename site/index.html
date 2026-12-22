@@ -79,12 +79,13 @@ header p{font-size:var(--fs-body-lg);color:var(--on-frame-muted)}
 .list li:nth-child(odd){margin-right:var(--s6)}
 .list li::before{content:"";position:absolute;left:var(--s1);top:calc(var(--s3) + .5em);width:12px;height:2px;background:var(--primary)}
 .dl .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:var(--s6);border:2px solid light-dark(var(--frame),var(--rule-strong))}
-.box{padding:var(--s5);display:flex;flex-direction:column;gap:var(--s3);background:var(--paper)}
+.dl .grid{grid-template-rows:repeat(5,auto)}
+.box{padding:var(--s5);display:grid;grid-row:span 5;grid-template-rows:subgrid;row-gap:var(--s3);align-items:start;background:var(--paper)}
 .box+.box{border-left:1px solid var(--rule)}
 .box .cap{font:500 var(--fs-label) var(--font-mono);color:var(--muted);border-bottom:1px solid var(--rule);margin:calc(-1*var(--s5)) calc(-1*var(--s5)) 0;padding:var(--s2) var(--s5);background:var(--table)}
 .box h3{margin:0}
 .box p{color:var(--muted);font-size:15px;margin:0}
-.box .btn{margin-top:auto;align-self:flex-start}
+.box .btn{justify-self:start}
 .ver{margin-top:var(--s4);color:var(--muted);font-size:15px}
 .steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:var(--s5);padding:0;list-style:none;border:1px solid var(--rule);background:var(--paper)}
 .steps li{counter-increment:s;padding:var(--s5) var(--s5) var(--s5) 72px;position:relative}
@@ -207,7 +208,6 @@ footer a{color:var(--on-frame)}
         <a id="dl-msi" href="https://github.com/bestof-bv/Simple-ElektroCAD/releases/latest" data-i="dMsi">of het .msi-pakket</a>
       </div>
     </div>
-    <p class="ver"><span id="ver-line" data-i="dAll">Alle bestanden:</span> <a href="https://github.com/bestof-bv/Simple-ElektroCAD/releases/latest">GitHub Releases</a></p>
     <p class="ver" id="manuals"><span data-i="dMan">Handleiding met schermafbeeldingen (PDF):</span>
       <a href="manual/manual-nl.pdf" hreflang="nl">Nederlands</a> ·
       <a href="manual/manual-fr.pdf" hreflang="fr">Français</a> ·
@@ -230,7 +230,6 @@ footer a{color:var(--on-frame)}
 <footer class="band">
   <div class="wrap">
     <span data-i="disc">De controle is een vereenvoudigd model van het AREI voor woningen: een hulp voor de ontwerper, geen vervanging van het reglement of de keuring.</span>
-    <a href="https://github.com/bestof-bv/Simple-ElektroCAD">GitHub</a>
   </div>
 </footer>
 
@@ -257,7 +256,7 @@ footer a{color:var(--on-frame)}
       dA: "Android 8.0 ou plus récent. IA avec Claude via l'abonnement PRO.", dApk: "Télécharger l'APK",
       dN: "Pour les appareils avec Gemini Nano (Pixel 9/10, Galaxy S25/S26…) : l'IA sur le téléphone même (avec PRO).", dNano: "Télécharger l'APK Nano",
       dW: "64 bits. Nécessite Java 17 ou plus récent (gratuit) ; l'installateur vous aide à le trouver.", dExe: "Installation (.exe)", dMsi: "ou le paquet .msi",
-      dAll: "Tous les fichiers :", dMan: "Manuel avec captures d'écran (PDF) :",
+      dMan: "Manuel avec captures d'écran (PDF) :",
       iTitle: "Installer", i1: "Téléchargez ci-dessus le fichier pour votre appareil.",
       i2: "Android : autorisez l'installation depuis cette source. Windows : dans SmartScreen « Informations complémentaires → Exécuter quand même » (le programme n'est pas signé).",
       i3: "Ouvrez un exemple via le menu et suivez le manuel : en 20 minutes vous connaissez l'app.",
@@ -285,7 +284,7 @@ footer a{color:var(--on-frame)}
       dA: "Android 8.0 or newer. AI with Claude through the PRO subscription.", dApk: "Download APK",
       dN: "For devices with Gemini Nano (Pixel 9/10, Galaxy S25/S26…): AI on the phone itself (with PRO).", dNano: "Download Nano APK",
       dW: "64-bit. Needs Java 17 or newer (free); the installer helps you find it.", dExe: "Installer (.exe)", dMsi: "or the .msi package",
-      dAll: "All files:", dMan: "User manual with screenshots (PDF):",
+      dMan: "User manual with screenshots (PDF):",
       iTitle: "Install", i1: "Download the file for your device above.",
       i2: "Android: allow installing from this source. Windows: in SmartScreen \"More info → Run anyway\" (the program is not signed).",
       i3: "Open an example from the menu and follow the manual: in 20 minutes you know the app.",
