@@ -33,7 +33,7 @@ class I18nTest {
     }
 
     private fun enumKeys(): List<String> =
-        BlockType.entries.map { it.ru } + Standards.InstallMethod.entries.map { it.ru } + WetKind.entries.map { it.ru } +
+        BlockType.entries.map { it.ru } + com.simpleelektrocad.core.model.SmartControl.entries.map { it.ru } + Standards.InstallMethod.entries.map { it.ru } + WetKind.entries.map { it.ru } +
             ObjectPreset.entries.map { it.ru } + WallSide.entries.map { it.ru } + OpeningKind.entries.map { it.ru } + Bom.Group.entries.map { it.ru }
 
     private val placeholder = Regex("""\{\d+}""")

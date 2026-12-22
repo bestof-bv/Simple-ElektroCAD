@@ -13,6 +13,7 @@ import com.simpleelektrocad.core.calc.Calculations
 import com.simpleelektrocad.core.model.descendants
 import com.simpleelektrocad.core.model.find
 import com.simpleelektrocad.core.model.insert
+import com.simpleelektrocad.core.model.isKitRcd
 import com.simpleelektrocad.core.model.insertAfter
 import com.simpleelektrocad.core.model.move
 import com.simpleelektrocad.core.model.newId
@@ -71,6 +72,7 @@ object RuleEngine {
         out += wet30mA(ctx)
         out += wetZones(ctx)
         out += evCharger(ctx)
+        out += sources(ctx)
         out += cableVsBreaker(ctx)
         out += socketCircuits(ctx)
         out += dedicated(ctx)
@@ -143,7 +145,7 @@ object RuleEngine {
 
     private fun mainRcdOf(root: Block): Block? {
         val top = topOf(root)
-        return top.children.firstOrNull { it.type == BlockType.DIFFERENTIEEL && (it.sensitivityMa ?: 0) >= 100 }
+        return top.children.firstOrNull { it.type == BlockType.DIFFERENTIEEL && (it.sensitivityMa ?: 0) >= 100 && !it.isKitRcd() }
             ?: root.walk().firstOrNull { it.type == BlockType.DIFFERENTIEEL && (it.sensitivityMa ?: 0) >= 100 }
     }
 
@@ -158,7 +160,7 @@ object RuleEngine {
 
     /** Finds or creates a 30 mA RCD; returns (root, rcdId). */
     private fun ensure30mA(root: Block, preferTypeA: Boolean = true): Pair<Block, String> {
-        val existing = root.walk().filter { it.type == BlockType.DIFFERENTIEEL && (it.sensitivityMa ?: 1000) <= 30 }.toList()
+        val existing = root.walk().filter { it.type == BlockType.DIFFERENTIEEL && (it.sensitivityMa ?: 1000) <= 30 && !it.isKitRcd() }.toList()
         val pick = if (preferTypeA) existing.firstOrNull { it.rcdType == "A" || it.rcdType == "B" } else existing.firstOrNull()
         pick?.let { return root to it.id }
         val (r1, mainId) = ensureMainRcd(root)
@@ -304,18 +306,71 @@ object RuleEngine {
                 Finding(
                     "EV_RCD", Severity.ERROR,
                     tr("Зарядная станция (laadpaal) в {0} должна быть защищена УЗО 30 mA типа A (с детекцией 6 mA DC) или B.", c.name(k)),
-                    k.id, moveIntoNew30(k.id),
+                    k.id, ownEvRcd(k.id),
                 )
             )
             rcds.all { it.rcdType == "AC" } -> listOf(
                 Finding(
                     "EV_RCD_TYPE", Severity.WARNING,
-                    tr("Для laadpaal УЗО типа AC недостаточно — нужен тип A (или B)."), rcds.first().id,
-                    Fix(tr("Сменить тип УЗО на A")) { r -> r.update(rcds.first().id) { it.copy(rcdType = "A") } },
+                    tr("Для laadpaal УЗО типа AC недостаточно — нужен тип B (или A, если станция сама отключается при 6 mA DC)."), rcds.first().id,
+                    ownEvRcd(k.id),
                 )
+            )
+            // one RCD per charging point (7.22.4.1)
+            rcds.last().allConsumers().size > 1 -> listOf(
+                Finding("EV_RCD_SHARED", Severity.WARNING,
+                    tr("УЗО зарядной станции защищает и другие линии — по AREI 7.22.4 у каждой точки зарядки своё УЗО 30 mA."), rcds.last().id, ownEvRcd(k.id))
+            )
+            rcds.any { it.rcdType == "B" } && c.rcdAncestors(k).any { it.rcdType != "B" } -> listOf(
+                Finding("EV_RCD_UPSTREAM", Severity.WARNING,
+                    tr("УЗО типа B стоит за УЗО типа A: постоянный ток утечки может вывести УЗО типа A из строя. Поставьте УЗО типа B рядом с главным, как на рисунке 3.1 AREI."),
+                    rcds.first { it.rcdType == "B" }.id, ownEvRcd(k.id))
             )
             else -> emptyList()
         }
+    }
+
+    /** Puts the circuit of a charging point behind an RCD 30 mA type B of its own, beside the main RCD. */
+    private fun ownEvRcd(kringId: String) = Fix(tr("Своё УЗО 30 mA тип B рядом с главным")) { root ->
+        val k = root.find(kringId) ?: return@Fix root
+        val host = com.simpleelektrocad.core.model.Macros.kitHost(root, kringId)
+        val rcd = Block.create(BlockType.DIFFERENTIEEL).copy(label = "Differentieel laadpaal", ampere = maxOf(40, k.ampere ?: 0).let { a -> Standards.standardRcdAmpere.first { it >= a } },
+            sensitivityMa = 30, rcdType = "B", poles = if (k.poles >= 3) 4 else 2, children = listOf(k))
+        // the RCD that only served this circuit goes with it
+        var r = root.remove(kringId)
+        root.ancestorsOf(kringId).lastOrNull { it.type == BlockType.DIFFERENTIEEL }?.let { old -> if (r.find(old.id)?.children?.isEmpty() == true) r = r.remove(old.id) }
+        r.insert(host.id, rcd)
+    }
+
+    /** Solar panels, inverter and battery (AREI 7.112 and tabel 2.23, H). */
+    private fun sources(c: Ctx): List<Finding> {
+        val out = mutableListOf<Finding>()
+        val inverters = c.root.walk().filter { it.type == BlockType.OMVORMER }.toList()
+        for (b in c.root.walk().filter { it.type.isDcSource }) {
+            if (c.ancestors(b).none { it.type == BlockType.OMVORMER }) out += Finding("PV_NO_INVERTER", Severity.ERROR,
+                tr("«{0}» подключается к сети только через инвертор.", b.type.label), b.id,
+                Fix(tr("Добавить инвертор")) { r ->
+                    val node = r.find(b.id) ?: return@Fix r
+                    r.update(b.id) { Block.create(BlockType.OMVORMER).copy(room = node.room, poles = node.poles, children = listOf(node)) }
+                })
+            val missing = if (b.type == BlockType.ZONNEPANELEN) b.peakPowerW == null else b.capacityKwh == null
+            if (missing) out += Finding("PV_DATA", Severity.INFO,
+                if (b.type == BlockType.ZONNEPANELEN) tr("Солнечные панели: укажите число панелей и мощность одной (Wp) — AREI требует их на схеме и в протоколе.")
+                else tr("Домашняя батарея: укажите ёмкость в kWh."), b.id)
+        }
+        if (inverters.isEmpty()) return out
+        val kva = inverters.sumOf { it.effectivePowerW } / 1000.0
+        if (kva > 10) out += Finding("PV_10KVA", Severity.WARNING,
+            tr("Инверторы вместе {0} kVA: правила AREI 7.112 для жилья действуют до 10 kVA, выше нужна защита развязки (Synergrid C10/11).", fmt(kva)), inverters.first().id)
+        for (i in inverters) {
+            if (i.children.isEmpty()) out += Finding("PV_EMPTY", Severity.WARNING, tr("К инвертору не подключены ни панели, ни батарея."), i.id)
+            if (i.descendants().any { it.type == BlockType.ZONNEPANELEN } && i.descendants().none { it.type == BlockType.DC_SCHEIDER })
+                out += Finding("PV_DC_SWITCH", Severity.INFO, tr("Инвертор: не показан выключатель постоянного тока (DC). Если он встроен в инвертор, это нормально."), i.id)
+        }
+        out += Finding("PV_SIGNS", Severity.INFO,
+            tr("Солнечная установка (AREI 7.112): заземлите рамы панелей (от 2,5 мм² с защитой, от 4 мм² без неё), промаркируйте провода DC и AC, повесьте таблички «Niet onderbreken bij belasting» и «Elektrische installatie altijd onder spanning»."),
+            inverters.first().id)
+        return out
     }
 
     private fun cableVsBreaker(c: Ctx): List<Finding> = c.root.circuits().mapNotNull { k ->
@@ -397,7 +452,8 @@ object RuleEngine {
     }
 
     private fun dedicated(c: Ctx): List<Finding> = c.root.circuits().flatMap { k ->
-        val cons = k.consumers()
+        // an inverter with its panels and battery counts as one appliance
+        val cons = k.consumers().filter { b -> !b.type.isDcSource || c.ancestors(b).none { it.type == BlockType.OMVORMER } }
         if (cons.size <= 1) return@flatMap emptyList()
         cons.filter { it.type.needsDedicatedCircuit }.map { app ->
             Finding(
@@ -471,7 +527,7 @@ object RuleEngine {
     }.toList()
 
     private fun load(c: Ctx): List<Finding> {
-        val cons = c.root.allConsumers()
+        val cons = c.root.allConsumers().filter { !it.type.isSource }
         if (cons.isEmpty()) return emptyList()
         val installed = cons.sumOf { it.effectivePowerW }
         // Simultaneity: the largest appliance 100 %, the second 50 %, other big appliances 25 %,
@@ -677,7 +733,7 @@ object RuleEngine {
     private fun derated(c: Ctx): List<Finding> = Calculations.analyze(c.settings).mapNotNull { r ->
         if (r.deratedOk) return@mapNotNull null
         val k = c.root.find(r.circuitId) ?: return@mapNotNull null
-        val method = Standards.InstallMethod.of(k.installMethod) ?: Standards.InstallMethod.BUIS
+        val method = Standards.InstallMethod.of(k.installMethod) ?: Standards.InstallMethod.DEFAULT
         val conditions = listOfNotNull(
             method.label,
             (k.bundled ?: 1).takeIf { it > 1 }?.let { tr("в пучке: {0}", it) },

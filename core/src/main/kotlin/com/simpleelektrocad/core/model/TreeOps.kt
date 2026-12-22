@@ -105,3 +105,7 @@ fun Block.rooms(): List<String> = (listOf(room) + localDescendants().map { it.ro
 
 /** True if this circuit feeds a sub-board. */
 fun Block.feedsBoard(): Boolean = children.any { it.type == BlockType.VERDEELBORD }
+
+/** An RCD that serves only a charging point or a source: nothing else belongs behind it, and it is not the main RCD. */
+fun Block.isKitRcd(): Boolean = type == BlockType.DIFFERENTIEEL &&
+    allConsumers().let { l -> l.isNotEmpty() && l.all { it.type == BlockType.LAADPAAL || it.type.isSource } }

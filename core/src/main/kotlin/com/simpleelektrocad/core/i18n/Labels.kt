@@ -12,6 +12,7 @@ import com.simpleelektrocad.core.report.Bom
 val BlockType.label: String get() = tr(ru)
 val Standards.InstallMethod.label: String get() = tr(ru)
 val WetKind.label: String get() = tr(ru)
+val com.simpleelektrocad.core.model.SmartControl.label: String get() = tr(ru)
 val ObjectPreset.label: String get() = tr(ru)
 val WallSide.label: String get() = tr(ru)
 val OpeningKind.label: String get() = tr(ru)

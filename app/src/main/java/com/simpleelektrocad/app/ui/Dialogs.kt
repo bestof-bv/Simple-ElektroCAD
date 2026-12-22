@@ -62,7 +62,7 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
                 if (t.category == Category.CONSUMER || t.category == Category.CONTROL || t == BlockType.AUTOMAAT) {
                     OutlinedTextField(b.room, { b = b.copy(room = it) }, label = { Text(tr("Помещение (Keuken, Badkamer…)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 }
-                if (t.category == Category.CONSUMER || t == BlockType.SCHAKELAAR) {
+                if ((t.category == Category.CONSUMER && !t.isSource) || t == BlockType.SCHAKELAAR) {
                     OutlinedTextField(
                         countText, { countText = it; it.toIntOrNull()?.let { n -> b = b.copy(count = n.coerceIn(1, 99)) } },
                         label = { Text(tr("Количество")) }, singleLine = true,
@@ -70,10 +70,35 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
                     )
                 }
                 if (t == BlockType.STOPCONTACT) {
+                    ChoiceField(tr("Розеток в точке (это одна точка)"), (1..4).toList(), b.outlets, { "$it×" }) { b = b.copy(outlets = it) }
                     ChoiceField(tr("Исполнение"), listOf(false, true), b.splashProof,
                         { if (it) tr("брызгозащищённая / влагозащищённая (h)") else tr("обычная, с защитой от детей") }) { b = b.copy(splashProof = it) }
                 }
-                if (t.category == Category.CONSUMER) {
+                if (t.canBeSmart) {
+                    Text(tr("Домотика: чем управляется (пусто = обычный аппарат)"), style = MaterialTheme.typography.labelLarge)
+                    com.simpleelektrocad.core.model.SmartControl.entries.forEach { sc ->
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            androidx.compose.material3.Checkbox(sc in b.smart, { on -> b = b.copy(smart = if (on) (b.smart + sc).sorted() else b.smart - sc) })
+                            Text(sc.label)
+                        }
+                    }
+                }
+                @Composable
+                fun number(label: String, value: Double?, set: (Double?) -> Unit) {
+                    var text by remember(block.id, label) { mutableStateOf(value?.let { fmtNum(it) } ?: "") }
+                    OutlinedTextField(text, { text = it; set(it.replace(',', '.').toDoubleOrNull()?.takeIf { v -> v > 0 }) }, label = { Text(label) }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                }
+                if (t == BlockType.OMVORMER) ChoiceField(tr("Подключение к сети"), listOf(2, 4), if (b.poles >= 4) 4 else 2, { if (it == 4) "3N~400V" else "1N~230V" }) { b = b.copy(poles = it) }
+                if (t == BlockType.ZONNEPANELEN) {
+                    number(tr("Число панелей в цепочке"), b.panels?.toDouble()) { b = b.copy(panels = it?.toInt()) }
+                    number(tr("Мощность одной панели, Wp"), b.panelWp?.toDouble()) { b = b.copy(panelWp = it?.toInt()) }
+                }
+                if (t == BlockType.THUISBATTERIJ) number(tr("Ёмкость, kWh"), b.capacityKwh) { b = b.copy(capacityKwh = it) }
+                if (t.isSource) number(tr("Наибольшее напряжение постоянного тока, V"), b.dcVolt?.toDouble()) { b = b.copy(dcVolt = it?.toInt()) }
+                if (t.isDcSource) number(tr("Сечение кабеля постоянного тока, мм²"), b.cableSection) { b = b.copy(cableSection = it) }
+                if (t == BlockType.DC_SCHEIDER || t == BlockType.DC_ZEKERING) number(tr("Номинал"), b.ampere?.toDouble()) { b = b.copy(ampere = it?.toInt()) }
+                if (t.category == Category.CONSUMER && !t.isDcSource) {
                     OutlinedTextField(
                         powerText, { powerText = it; b = b.copy(powerW = it.toIntOrNull()) },
                         label = { Text(tr("Мощность, Вт (пусто = {0})", t.defaultPowerW)) }, singleLine = true,
@@ -82,7 +107,7 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
                 }
                 if (t.category == Category.SUPPLY || t.category == Category.PROTECTION || t == BlockType.AUTOMAAT) {
                     val options = if (t == BlockType.DIFFERENTIEEL) Standards.standardRcdAmpere else Standards.standardBreakers
-                    ChoiceField(tr("Номинал"), (options + listOfNotNull(b.ampere)).distinct().sorted(), b.ampere ?: options.first(), { "${it} A" }) {
+                    ChoiceField(if (t == BlockType.AANSLUITING) tr("Номинал главного автомата (hoofdautomaat)") else tr("Номинал"), (options + listOfNotNull(b.ampere)).distinct().sorted(), b.ampere ?: options.first(), { "${it} A" }) {
                         b = b.copy(ampere = it)
                     }
                     if (t == BlockType.AUTOMAAT) {
@@ -127,6 +152,8 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
                     ChoiceField(tr("Класс кабеля по пожаростойкости (CPR)"), Block.cableClasses, b.effectiveCableClass,
                         { if (it.isBlank()) tr("не указывать") else it }) { b = b.copy(cableClass = it) }
                     ChoiceField(tr("Жилы"), listOf(2, 3, 4, 5), b.effectiveCores, { "${it}G" }) { b = b.copy(cableCores = it) }
+                    ChoiceField(tr("Способ прокладки"), listOf<String?>(null) + Standards.InstallMethod.entries.map { it.name }, b.installMethod,
+                        { m -> Standards.InstallMethod.of(m)?.let { "${it.label} · ${it.nl}" } ?: tr("{0} (по умолчанию)", Standards.InstallMethod.DEFAULT.label) }) { b = b.copy(installMethod = it) }
                 }
                 if (t == BlockType.AUTOMAAT) {
                     ChoiceField(tr("Сечение кабеля"), Standards.maxAmpereForSection.keys.toList(), b.cableSection ?: 2.5,
@@ -145,7 +172,7 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
                     )
                     Text(tr("Условия прокладки (поправки к Iz, IEC 60364-5-52)"), style = MaterialTheme.typography.labelLarge)
                     ChoiceField(tr("Способ прокладки"), listOf<String?>(null) + Standards.InstallMethod.entries.map { it.name }, b.installMethod,
-                        { m -> Standards.InstallMethod.of(m)?.let { "${it.label} (${it.iec})" } ?: tr("не указан (без поправок)") }) { b = b.copy(installMethod = it) }
+                        { m -> Standards.InstallMethod.of(m)?.let { "${it.label} · ${it.nl}" } ?: tr("{0} (по умолчанию)", Standards.InstallMethod.DEFAULT.label) }) { b = b.copy(installMethod = it) }
                     ChoiceField(tr("Линий в одном пучке / трубе"), (1..12).toList(), b.bundled ?: 1, { if (it == 1) tr("1 (отдельно)") else "${it}" }) {
                         b = b.copy(bundled = it.takeIf { n -> n > 1 })
                     }

@@ -86,8 +86,11 @@ fun Block.summary(): String = buildList {
     modules?.let { add(tr("{0} мод.", it)) }
     sensitivityMa?.let { add("${it} mA") }
     rcdType?.let { add(tr("тип {0}", it)) }
-    cableDescription()?.let { add(it) }
+    if (type.isDcSource) cableSection?.let { add("DC 2×${fmtNum(it)} mm²") } else cableDescription()?.let { add(it) }
+    if (outlets > 1) add(tr("{0}× розетка = 1 точка", outlets))
     if (count > 1) add("×${count}")
+    if (type.isSource) addAll(sourceLines())
+    if (smart.isNotEmpty()) add(tr("домотика: {0}", smart.joinToString(", ") { it.label }))
     if (room.isNotBlank()) add(room)
 }.joinToString(" · ")
 
@@ -249,7 +252,7 @@ private fun BlockRow(
     severity: Severity?,
     isRoot: Boolean,
     onClick: () -> Unit,
-    onAdd: (com.simpleelektrocad.core.model.BlockType) -> Unit,
+    onAdd: (com.simpleelektrocad.core.model.Variant) -> Unit,
     onUp: () -> Unit,
     onDown: () -> Unit,
     onDuplicate: () -> Unit,
@@ -282,7 +285,7 @@ private fun BlockRow(
             Spacer(Modifier.width(6.dp))
         }
         Box(Modifier.size(34.dp).background(categoryColor(b.type.category), RoundedCornerShape(6.dp)).padding(2.dp)) {
-            BlockIcon(b.type, 30.dp)
+            VariantIcon(com.simpleelektrocad.core.model.Variant.of(b), 30.dp)
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {

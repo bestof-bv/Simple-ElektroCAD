@@ -1,6 +1,8 @@
 package com.simpleelektrocad.core.ai
 
 import com.simpleelektrocad.core.model.Block
+import com.simpleelektrocad.core.model.walk
+import com.simpleelektrocad.core.model.Macros
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.Standards
 import com.simpleelektrocad.core.rules.RuleEngine
@@ -16,6 +18,13 @@ import com.simpleelektrocad.core.rules.RuleEngine
  */
 object SchemaGenerator {
 
+    /** A kit without the values nobody described, and without the branches whose source is [unwanted]. */
+    private fun Block.withoutSources(unwanted: (BlockType) -> Boolean): Block = copy(
+        panels = null, panelWp = null, capacityKwh = null,
+        label = if (type == BlockType.ZONNEPANELEN) "" else label,
+        children = children.filter { c -> c.walk().none { unwanted(it.type) } || c.walk().any { it.type == BlockType.OMVORMER } }.map { it.withoutSources(unwanted) },
+    )
+
     fun generate(spec: HouseSpec): Block {
         val poles = if (spec.threePhase) 4 else 2
         val main = Block.create(BlockType.DIFFERENTIEEL).copy(
@@ -24,6 +33,7 @@ object SchemaGenerator {
         val wet = Block.create(BlockType.DIFFERENTIEEL).copy(
             label = "Differentieel 30mA (natte ruimtes)", ampere = 40, sensitivityMa = 30, rcdType = "A",
         )
+        val sources = mutableSetOf<BlockType>()
         val mainCircuits = mutableListOf<Block>()
         val wetCircuits = mutableListOf<Block>()
 
@@ -66,6 +76,7 @@ object SchemaGenerator {
                     item.type == BlockType.SCHAKELAAR -> { switches += item.count; repeat(item.count) { switchTypes += item.type } }
                     item.type == BlockType.WISSELSCHAKELAAR -> twoWay += item.count
                     item.type == BlockType.KRUISSCHAKELAAR -> intermediate += item.count
+                    item.type.isSource -> sources += item.type
                     item.type.needsDedicatedCircuit -> repeat(item.count) {
                         val app = Block.create(item.type).copy(room = room.name, poles = if ((item.type == BlockType.KOOKFORNUIS || item.type == BlockType.SAUNA) && spec.threePhase) 4 else 2)
                         val k = Block.dedicatedCircuit(app).let {
@@ -168,22 +179,30 @@ object SchemaGenerator {
         packSockets(wetGroups, true)
         packLights(wetLights, true)
 
-        // laadpaal: give it its own 30 mA type A RCD as is common practice
+        // laadpaal: an RCD 30 mA type B of its own for every charging point (AREI 7.22.4)
         val ev = wetCircuits.filter { k -> k.children.any { it.type == BlockType.LAADPAAL } }
         wetCircuits.removeAll(ev)
-        val evRcds = ev.map {
-            Block.create(BlockType.DIFFERENTIEEL).copy(label = "Differentieel laadpaal", ampere = 40, sensitivityMa = 30, rcdType = "A", children = listOf(it))
+        val evRcds = ev.map { k ->
+            val charger = k.children.first { it.type == BlockType.LAADPAAL }
+            val kit = Macros.kit(Macros.Kit.EV, poles)
+            kit.copy(children = listOf(Macros.chargerCircuit(charger, poles)))
+        }
+        // panels, battery and inverter of the description form one source with its own RCD
+        val pvRcds = if (sources.isEmpty()) emptyList() else {
+            val battery = BlockType.THUISBATTERIJ in sources; val panels = BlockType.ZONNEPANELEN in sources
+            val kit = Macros.kit(if (battery) Macros.Kit.PV_BATTERY else Macros.Kit.PV, poles)
+            // only what was described, and no invented number of panels or capacity
+            listOf(kit.withoutSources { t -> (t == BlockType.ZONNEPANELEN && !panels && battery) })
         }
 
         val mainChildren = mutableListOf<Block>()
         if (wetCircuits.isNotEmpty()) mainChildren += wet.copy(children = wetCircuits)
-        mainChildren += evRcds
         mainChildren += mainCircuits
 
         val root = Block.create(BlockType.AANSLUITING).copy(
             label = if (spec.threePhase) "Netaansluiting 3N400V" else "Netaansluiting 2x230V",
             ampere = spec.mainAmpere, poles = poles,
-            children = listOf(main.copy(children = mainChildren)),
+            children = listOf(main.copy(children = mainChildren)) + evRcds + pvRcds,
         )
         return RuleEngine.autoFix(root)
     }

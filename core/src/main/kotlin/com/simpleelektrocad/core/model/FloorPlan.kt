@@ -33,6 +33,10 @@ data class PlanObject(
     val round: Boolean = false,
     /** A bath or shower makes the bathroom volumes around it, a washbasin a splash zone. */
     val wet: WetKind = WetKind.NONE,
+    /** Fixed in place: it cannot be dragged (it can still be edited). */
+    val locked: Boolean = false,
+    /** Furniture (drawn dashed), or a part of the connection and the earthing with its AREI symbol. */
+    val kind: ObjectKind = ObjectKind.FURNITURE,
 ) {
     fun contains(px: Double, py: Double) = px >= x && px <= x + w && py >= y && py <= y + h
 
@@ -83,7 +87,8 @@ object WetZones {
 }
 
 /** Usual objects with their size in metres. */
-enum class ObjectPreset(val nl: String, val ru: String, val w: Double, val h: Double, val round: Boolean = false, val wet: WetKind = WetKind.NONE) {
+enum class ObjectPreset(val nl: String, val ru: String, val w: Double, val h: Double, val round: Boolean = false, val wet: WetKind = WetKind.NONE,
+    val kind: ObjectKind = ObjectKind.FURNITURE) {
     BED("Bed", "Кровать", 1.6, 2.0), BED1("Bed 1p", "Кровать 1-сп.", 0.9, 2.0),
     TABLE("Tafel", "Стол", 1.6, 0.9), ROUND_TABLE("Ronde tafel", "Круглый стол", 1.1, 1.1, true),
     SOFA("Zetel", "Диван", 2.2, 0.9), WARDROBE("Kast", "Шкаф", 1.2, 0.6),
@@ -93,7 +98,21 @@ enum class ObjectPreset(val nl: String, val ru: String, val w: Double, val h: Do
     DOUBLE_SINK("Dubbele lavabo", "Двойная раковина", 1.2, 0.5, wet = WetKind.SINK),
     DESK("Bureau", "Письм. стол", 1.4, 0.7), TV("TV-meubel", "ТВ-тумба", 1.8, 0.45),
     CAR("Auto", "Авто", 1.9, 4.5), OTHER("Object", "Объект", 1.0, 1.0),
+    METER("Teller", "Счётчик (ввод сети)", 0.6, 0.4, kind = ObjectKind.METER),
+    EARTH_SWITCH("Aardingsonderbreker", "Разъединитель заземления", 0.6, 0.4, kind = ObjectKind.EARTH_SWITCH),
+    EARTH("Aardelektrode", "Заземлитель", 0.6, 0.4, kind = ObjectKind.EARTH_ELECTRODE),
+    ;
+
+    companion object {
+        val furniture: List<ObjectPreset> get() = entries.filter { it.kind == ObjectKind.FURNITURE }
+        /** The connection to the grid and the earthing: drawn with their symbol, not part of a circuit. */
+        val supply: List<ObjectPreset> get() = entries.filter { it.kind != ObjectKind.FURNITURE }
+    }
 }
+
+/** What a free object of the plan is. */
+@Serializable
+enum class ObjectKind { FURNITURE, METER, EARTH_SWITCH, EARTH_ELECTRODE }
 
 @Serializable
 data class PlanRoom(
@@ -105,6 +124,8 @@ data class PlanRoom(
     val h: Double,
     /** Doors and windows in the walls of the room. */
     val openings: List<PlanOpening> = emptyList(),
+    /** Fixed in place: the room, its doors and windows and the furniture in it cannot be dragged. */
+    val locked: Boolean = false,
 ) {
     fun contains(px: Double, py: Double) = px >= x && px <= x + w && py >= y && py <= y + h
 
@@ -293,6 +314,9 @@ object Plans {
                     s.type.isSwitch && s.room == room && type in BlockType.allowedChildren(s.type) &&
                         (s.type != BlockType.WISSELSCHAKELAAR || root.parentOf(s.id)?.type?.isMultiWay == true ||
                             s.descendants().none { it.type == BlockType.WISSELSCHAKELAAR })
+                } else if (type.isDcSource) {
+                    // panels and a battery hang on the inverter of the circuit; without one it comes along
+                    local.lastOrNull { it.type == BlockType.OMVORMER } ?: Block.create(BlockType.OMVORMER).copy(room = room).also { newRoot = newRoot.insert(circuit.id, it) }
                 } else null
                 newRoot = newRoot.insert(host?.id ?: circuit.id, b)
                 blockId = b.id
@@ -481,6 +505,18 @@ object Plans {
         val parent = p.findBlock(parentId) ?: return Triple(p, null, null)
         if (parent.type == BlockType.AUTOMAAT) { val (n, i) = place(p, levelId, parentId, type, x, y, free); return Triple(n, i, parentId) }
         if (BlockType.AUTOMAAT !in BlockType.allowedChildren(parent.type) || type == BlockType.VERDEELBORD) return Triple(p, null, null)
+        if (type == BlockType.LAADPAAL) {
+            // a charging point gets its own RCD type B beside the main one
+            val root = p.rootOf(parentId) ?: return Triple(p, null, null)
+            val lvl = level(p, levelId) ?: return Triple(p, null, null)
+            val (n, kit) = Macros.insertKit(root, parentId, Macros.Kit.EV)
+            val (sx, sy) = if (free) x to y else snap(lvl, type, x, y)
+            val charger = kit.walk().first { it.type == BlockType.LAADPAAL }
+            val room = roomName(lvl, sx, sy) ?: ""
+            val item = PlanItem(blockId = charger.id, x = sx, y = sy, free = free)
+            val placed = p.mapRoot(root.id) { n.update(charger.id) { it.copy(room = room) } }.withLevel(lvl.id) { it.copy(items = it.items + item) }
+            return Triple(placed, item, kit.children.first().id)
+        }
         val k = Macros.circuitFor(type)
         val withCircuit = p.mapRoots { it.insert(parentId, k) }
         val (n, i) = place(withCircuit, levelId, k.id, type, x, y, free)
@@ -578,7 +614,10 @@ object Plans {
     fun hit(p: Project, level: PlanLevel, x: Double, y: Double, tol: Double, selectedRoom: String?, selectedObject: String? = null): PlanTarget? {
         level.items.filter { p.findBlock(it.blockId) != null }.minByOrNull { (it.x - x) * (it.x - x) + (it.y - y) * (it.y - y) }
             ?.takeIf { abs(it.x - x) < tol * 1.3 && abs(it.y - y) < tol * 1.3 }?.let { return PlanTarget.Item(it.id) }
+        val lockedRooms = level.rooms.filter { it.locked }
+        fun objectLocked(o: PlanObject) = o.locked || lockedRooms.any { it.contains(o.x + o.w / 2, o.y + o.h / 2) }
         for (r in level.rooms) for (o0 in r.openings) {
+            if (r.locked) continue
             val o = o0.fitted(r)
             val (a, across) = when (o.side) {
                 WallSide.N -> x - r.x to y - r.y; WallSide.S -> x - r.x to y - r.y - r.h
@@ -593,23 +632,34 @@ object Plans {
             return PlanTarget.Opening(r.id, o.id, part)
         }
         // the selected object resizes at its edges; any object moves from its inside
-        level.objects.firstOrNull { it.id == selectedObject }?.let { o ->
-            val e = edgesAt(x, y, o.x, o.y, o.w, o.h, tol)
+        level.objects.firstOrNull { it.id == selectedObject && !objectLocked(it) }?.let { o ->
+            // a symbol has no size of its own: it only moves
+            val e = if (o.kind == ObjectKind.FURNITURE) edgesAt(x, y, o.x, o.y, o.w, o.h, tol) else emptySet()
             if (e.isNotEmpty()) return PlanTarget.Obj(o.id, e)
         }
-        level.objects.lastOrNull { it.contains(x, y) }?.let { return PlanTarget.Obj(it.id, WallSide.entries.toSet()) }
-        val r = level.rooms.firstOrNull { it.id == selectedRoom } ?: return null
+        level.objects.lastOrNull { it.contains(x, y) }?.let { return if (objectLocked(it)) null else PlanTarget.Obj(it.id, WallSide.entries.toSet()) }
+        val r = level.rooms.firstOrNull { it.id == selectedRoom && !it.locked } ?: return null
         val edges = edgesAt(x, y, r.x, r.y, r.w, r.h, tol)
         if (edges.isNotEmpty()) return PlanTarget.Room(r.id, edges)
         return if (r.contains(x, y)) PlanTarget.Room(r.id, WallSide.entries.toSet()) else null
     }
+
+    /** Fixes ([locked] = true) or frees a room; with [roomId] null every room and every object of the level. */
+    fun setLocked(p: Project, levelId: String, roomId: String?, locked: Boolean): Project = p.withLevel(levelId) { l ->
+        if (roomId == null) l.copy(rooms = l.rooms.map { it.copy(locked = locked) }, objects = l.objects.map { it.copy(locked = locked) })
+        else l.copy(rooms = l.rooms.map { if (it.id == roomId) it.copy(locked = locked) else it })
+    }
+
+    /** Fixes or frees one object (furniture). */
+    fun setObjectLocked(p: Project, levelId: String, objectId: String, locked: Boolean): Project =
+        p.withLevel(levelId) { l -> l.copy(objects = l.objects.map { if (it.id == objectId) it.copy(locked = locked) else it }) }
 
     // ------------------------------------------------------------------ free objects (furniture)
 
     /** Adds an object of [preset] centred at ([cx], [cy]). */
     fun addObject(p: Project, levelId: String, preset: ObjectPreset, cx: Double, cy: Double, name: String = preset.nl): Pair<Project, PlanObject?> {
         val lvl = level(p, levelId) ?: return p to null
-        val o = PlanObject(name = name, x = grid(cx - preset.w / 2), y = grid(cy - preset.h / 2), w = preset.w, h = preset.h, round = preset.round, wet = preset.wet)
+        val o = PlanObject(name = name, x = grid(cx - preset.w / 2), y = grid(cy - preset.h / 2), w = preset.w, h = preset.h, round = preset.round, wet = preset.wet, kind = preset.kind)
         return p.withLevel(lvl.id) { it.copy(objects = it.objects + o) } to o
     }
 

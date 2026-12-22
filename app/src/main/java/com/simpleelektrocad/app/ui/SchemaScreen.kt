@@ -185,7 +185,7 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
             Card(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        BlockIcon(block.type, 36.dp)
+                        VariantIcon(com.simpleelektrocad.core.model.Variant.of(block), 36.dp)
                         Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
                             Text(listOfNotNull(names[block.id], tags[block.id], block.displayName()).joinToString("  "), style = MaterialTheme.typography.titleMedium)

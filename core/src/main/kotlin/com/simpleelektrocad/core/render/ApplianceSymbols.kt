@@ -14,8 +14,8 @@ import kotlin.math.sin
  * (dots), oven (one dot below), microwave (waves), washing machine (circle with a dot), dryer (∞ above a dot),
  * dishwasher (cross with a circle), fridge (snowflake), freezer (three snowflakes), heater (vertical bars),
  * storage heater (bars in a double frame), fan (∞), charging point (column "EV"); the boiler (hatched circle) and
- * the motor of a pump (M in a circle) have no box. Heat pump, coffee machine, sauna and solar panels are not in
- * the table: they get their own clear pictogram, explained in the legend.
+ * the motor of a pump (M in a circle) have no box. Inverter (DC -> AC or AC <-> DC) and PV module as in
+ * part H. Heat pump, coffee machine, sauna and home battery are not in the table: they get their own clear pictogram, explained in the legend.
  * The same pictogram is used on the schema, on the floor plan and in the block list.
  */
 object ApplianceSymbols {
@@ -24,7 +24,7 @@ object ApplianceSymbols {
         BlockType.KOOKFORNUIS, BlockType.OVEN, BlockType.MICROGOLF, BlockType.WASMACHINE, BlockType.DROOGKAST,
         BlockType.VAATWASSER, BlockType.KOELKAST, BlockType.DIEPVRIES, BlockType.BOILER, BlockType.VERWARMING,
         BlockType.ACCUVERWARMING, BlockType.WARMTEPOMP, BlockType.LAADPAAL, BlockType.VENTILATIE,
-        BlockType.KOFFIEMACHINE, BlockType.SAUNA, BlockType.POMP, BlockType.ZONNEPANELEN,
+        BlockType.KOFFIEMACHINE, BlockType.SAUNA, BlockType.POMP, BlockType.ZONNEPANELEN, BlockType.OMVORMER, BlockType.THUISBATTERIJ,
     )
 
     fun has(type: BlockType) = type in types
@@ -36,7 +36,7 @@ object ApplianceSymbols {
      * Draws the box (side [size]) centred at ([cx], [cy]) and the pictogram of [type] inside it.
      * @param box false = only the pictogram (the caller draws its own frame)
      */
-    fun draw(type: BlockType, cx: Float, cy: Float, size: Float, out: MutableList<Shape>, box: Boolean = true) {
+    fun draw(type: BlockType, cx: Float, cy: Float, size: Float, out: MutableList<Shape>, box: Boolean = true, bidirectional: Boolean = false) {
         val h = size / 2
         val lw = (size * 0.055f).coerceIn(0.6f, 1.6f)
         if (box && type !in unboxed) out += Rect(cx - h, cy - h, size, size, lw * 1.25f)
@@ -143,16 +143,25 @@ object ApplianceSymbols {
                 circle(0f, 0f, 1.15f)
                 out += Shape.Text(cx, cy + 0.42f * u, "M", (1.15f * u).coerceAtLeast(5f), bold = true, anchor = Shape.Anchor.MIDDLE)
             }
-            BlockType.ZONNEPANELEN -> {
-                // PV module: frame with cells, the sun in the corner
-                out += Rect(x(-0.85f), y(-0.35f), 1.7f * u, 1.15f * u, lw)
-                for (vx in listOf(-0.28f, 0.28f)) line(vx, -0.35f, vx, 0.8f, lw * 0.7f)
-                line(-0.85f, 0.22f, 0.85f, 0.22f, lw * 0.7f)
-                circle(0.62f, -0.68f, 0.14f, filled = true)
-                for (k in 0 until 6) {
-                    val a = k * PI / 3
-                    line(0.62f + (0.22f * cos(a)).toFloat(), -0.68f + (0.22f * sin(a)).toFloat(), 0.62f + (0.3f * cos(a)).toFloat(), -0.68f + (0.3f * sin(a)).toFloat(), lw * 0.7f)
+            // the module with its V (tabel 2.23, H)
+            BlockType.ZONNEPANELEN -> out += Polyline(listOf(-1.28f to -1.28f, 0f to 0.15f, 1.28f to -1.28f).map { (a, b) -> x(a) to y(b) }, lw)
+            BlockType.OMVORMER -> {
+                // a diagonal between the two kinds of current: DC -> AC, or AC <-> DC with the double arrow
+                fun dc(vx: Float, vy: Float) {
+                    line(vx - 0.4f, vy - 0.12f, vx + 0.4f, vy - 0.12f)
+                    for (d in listOf(-0.4f, -0.1f, 0.2f)) line(vx + d, vy + 0.12f, vx + d + 0.2f, vy + 0.12f)
                 }
+                line(-1.28f, 1.28f, 1.28f, -1.28f)
+                if (bidirectional) {
+                    wave(-1.0f, -0.2f, -0.65f, 0.18f, 1); dc(0.62f, 0.45f)
+                    line(-0.75f, 1.0f, 0.75f, 1.0f, lw * 0.8f)
+                    for (s in listOf(-1f, 1f)) { line(0.75f * s, 1.0f, 0.5f * s, 0.85f, lw * 0.8f); line(0.75f * s, 1.0f, 0.5f * s, 1.15f, lw * 0.8f) }
+                } else { dc(-0.6f, -0.65f); wave(0.2f, 1.0f, 0.65f, 0.18f, 1) }
+            }
+            BlockType.THUISBATTERIJ -> {
+                // two cells: the long thin plate + and the short thick plate -
+                line(-1.0f, 0f, -0.5f, 0f); line(0.55f, 0f, 1.0f, 0f); line(-0.2f, 0f, 0.2f, 0f)
+                for (vx in listOf(-0.5f, 0.2f)) { line(vx, -0.6f, vx, 0.6f); line(vx + 0.3f, -0.3f, vx + 0.3f, 0.3f, lw * 2.2f) }
             }
             else -> Unit
         }

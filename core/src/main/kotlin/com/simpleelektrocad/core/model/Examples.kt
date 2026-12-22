@@ -16,7 +16,45 @@ object Examples {
             Example(tr("Частный дом (сгенерирован ИИ)"), tr("Кухня, ванная, гостиная, спальни, гараж с зарядкой")) { house() },
             Example(tr("Ошибки для проверки"), tr("Схема с типичными ошибками: 10 розеток, тонкий кабель, нет 30 mA, длинная линия")) { withErrors() },
             Example(tr("Дом с планом помещений"), tr("Situatieschema этажа: комнаты, розетки, свет, проходные выключатели в коридоре; заземление TT 22 Ω")) { houseWithPlan() },
+            Example(tr("Дом с солнечными панелями, батареей и зарядкой"), tr("3N~400 V: гибридный инвертор 8 kVA, две цепочки панелей, батарея 10 kWh, зарядная станция 11 kW за своим УЗО типа B, домотика")) { solarHouse() },
         )
+    }
+
+    /** Solar panels, a hybrid inverter with a battery and a charging point, each with its own RCD beside the main one. */
+    fun solarHouse(): Project {
+        fun dev(t: BlockType, room: String) = Block.create(t).copy(room = room)
+        fun circuit(a: Int, s: Double, len: Double, label: String, vararg c: Block) = k(a, 2, "XVB", s, 3, len, label, *c)
+        val pv = Macros.kit(Macros.Kit.PV_BATTERY, 4)
+        val ac = pv.children.single()
+        val inverter = ac.children.single()
+        // two strings, east and west, each with its DC switch and surge protection
+        fun string(name: String, n: Int) = inverter.children.first().let { sw ->
+            fun copyOf(b: Block): Block = b.copy(id = newId(), children = b.children.map(::copyOf),
+                label = if (b.type == BlockType.ZONNEPANELEN) name else b.label, room = if (b.type == BlockType.ZONNEPANELEN) "Dak" else "",
+                panels = if (b.type == BlockType.ZONNEPANELEN) n else null, dcVolt = if (b.type == BlockType.ZONNEPANELEN) n * 40 else null)
+            copyOf(sw)
+        }
+        val solar = pv.copy(children = listOf(ac.copy(cableLengthM = 8.0, children = listOf(
+            inverter.copy(room = "Garage", children = listOf(string("Oost", 10), string("West", 8), inverter.children.last())),
+        ))))
+        val ev = Macros.kit(Macros.Kit.EV, 4).let { r -> r.copy(children = r.children.map { it.copy(cableLengthM = 14.0, installMethod = "OPBOUW", children = it.children.map { l -> l.copy(room = "Oprit") }) }) }
+        val smart = Block.create(BlockType.SCHAKELAAR).copy(room = "Living", smart = listOf(SmartControl.LOCAL, SmartControl.WIRELESS), children = listOf(lp(3, "Living")))
+        val outside = Block.create(BlockType.SCHAKELAAR).copy(room = "Oprit", smart = listOf(SmartControl.PROGRAMMED, SmartControl.DETECTION), children = listOf(Block.create(BlockType.WANDLICHTPUNT).copy(room = "Oprit", count = 2)))
+        val wet = Block.create(BlockType.DIFFERENTIEEL).copy(label = "Differentieel 30mA", ampere = 40, sensitivityMa = 30, rcdType = "A", poles = 2, children = listOf(
+            circuit(20, 2.5, 12.0, "Badkamer", sc(2, "Badkamer"), sw(lp(2, "Badkamer"))),
+            circuit(20, 2.5, 10.0, "Wasmachine", dev(BlockType.WASMACHINE, "Berging")),
+            circuit(16, 1.5, 16.0, "Buiten", outside),
+        ))
+        val main = Block.create(BlockType.DIFFERENTIEEL).copy(label = "Hoofddifferentieel", ampere = 40, sensitivityMa = 300, rcdType = "A", poles = 4, children = listOf(
+            circuit(20, 2.5, 14.0, "Keuken", sc(6, "Keuken")),
+            circuit(20, 2.5, 18.0, "Living", sc(6, "Living"), Block.create(BlockType.STOPCONTACT).copy(room = "Living", smart = listOf(SmartControl.WIRELESS, SmartControl.PROGRAMMED))),
+            circuit(16, 1.5, 20.0, "Verlichting", smart, sw(lp(1, "Hal")), sw(lp(2, "Slaapkamer"))),
+            k(16, 4, "XVB", 2.5, 5, 9.0, "Kookplaat", dev(BlockType.KOOKFORNUIS, "Keuken").copy(poles = 4)),
+            wet,
+        ))
+        val root = Block.create(BlockType.AANSLUITING).copy(label = "TELLER", ampere = 40, poles = 4, cableType = "EXVB", cableSection = 10.0, cableLengthM = 6.0,
+            children = listOf(main, solar, ev))
+        return Project(name = "Woning met zonnepanelen", address = "Voorbeeldstraat 2, 9000 Gent", client = "Fictieve klant", root = root, earthResistanceOhm = 18.0, ikMaxKa = 3.0)
     }
 
     private fun k(a: Int, poles: Int, cable: String, sec: Double, cores: Int, len: Double? = null, label: String = "", vararg c: Block) =
@@ -115,6 +153,8 @@ object Examples {
         obj(ObjectPreset.SOFA, 7.0, 3.9); obj(ObjectPreset.TV, 7.0, 0.25); obj(ObjectPreset.ROUND_TABLE, 5.2, 2.0)
         obj(ObjectPreset.BED, 2.0, 5.95); obj(ObjectPreset.WARDROBE, 3.2, 3.85)
         obj(ObjectPreset.BATH, 12.85, 0.4); obj(ObjectPreset.SINK, 14.5, 2.2)
+        // the connection and the earthing: meter and disconnector by the board, the electrode outside the front wall
+        obj(ObjectPreset.METER, 12.8, 3.1); obj(ObjectPreset.EARTH_SWITCH, 12.8, 4.1); obj(ObjectPreset.EARTH, 12.8, 5.2)
         return p
     }
 

@@ -213,47 +213,45 @@ class SchemaLayout(
         Polyline((0..32).map { i -> val a = 2 * PI * i / 32; (cx + rx * cos(a)).toFloat() to (cy + ry * sin(a)).toFloat() })
 
     /** Draws a consumer symbol and returns the y where an outgoing wire would start. */
-    private fun symConsumer(b: Block, cx: Float, y: Float): Float = when (b.type) {
-        BlockType.STOPCONTACT -> {
-            val cy = y + 30
-            shapes += Line(cx, y, cx, cy - 10)
-            // earth bar + half circle opening downwards
-            shapes += Line(cx - 12, cy - 10, cx + 12, cy - 10)
-            shapes += Line(cx - 12, cy - 4, cx + 12, cy - 4, width = 1f)
-            shapes += Polyline((0..16).map { i -> val a = PI * i / 16; (cx + 12 * cos(a)).toFloat() to (cy - 4 + 12 * sin(a)).toFloat() })
-            cy + 8
-        }
-        BlockType.LICHTPUNT -> {
+    private fun symConsumer(b: Block, cx: Float, y: Float): Float { return when (b.type) {
+        in PlanLayout.pointSymbols -> {
+            // the same symbol as on the plan and the EPLAN sheets (AREI tabel 2.23), a third larger
             val cy = y + 28
-            shapes += Line(cx, y, cx, cy - 11)
-            shapes += Circle(cx, cy, 11f)
-            val d = 7.8f
-            shapes += Line(cx - d, cy - d, cx + d, cy + d)
-            shapes += Line(cx - d, cy + d, cx + d, cy - d)
-            cy + 11
-        }
-        BlockType.SCHAKELAAR -> {
-            val cy = y + 30
-            shapes += Line(cx, y, cx, cy - 5)
-            shapes += Circle(cx, cy, 5f)
-            shapes += Line(cx + 3.5f, cy - 3.5f, cx + 14, cy - 14)
-            shapes += Line(cx + 14, cy - 14, cx + 18, cy - 10)
-            cy + 5
-        }
-        BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR -> {
-            val cy = y + 30
-            shapes += Line(cx, y, cx, cy - 5)
-            shapes += Circle(cx, cy, 5f)
-            val strokes = if (b.type == BlockType.WISSELSCHAKELAAR) listOf(1f to -1f, -1f to 1f) else listOf(1f to -1f, -1f to 1f, 1f to 1f, -1f to -1f)
-            for ((dx, dy) in strokes) {
-                shapes += Line(cx + 3.5f * dx, cy + 3.5f * dy, cx + 14 * dx, cy + 14 * dy)
-                shapes += Line(cx + 14 * dx, cy + 14 * dy, cx + 14 * dx + 4 * dy, cy + 14 * dy - 4 * dx)
+            val own = mutableListOf<Shape>()
+            val k = 1.35f
+            if (b.smart.isNotEmpty()) {
+                PlanLayout.smartSymbol(b, 0f, 0f, own)
+                own.forEach { shapes += it.scaled(k, cx, cy + 6f) }
+                shapes += Line(cx, y, cx, cy + 6f - 16f * k)
+                return cy + 6f + 8f * k
             }
-            cy + 5
+            PlanLayout.symbol(b.type, 0f, 0f, own, splashProof = b.splashProof)
+            val n = PlanLayout.outletsOf(b)
+            val step = 10f * k
+            for (i in 0 until n) own.forEach { shapes += it.scaled(k, cx, cy + i * step) }
+            // the wire up to the symbol: the stem of a socket, the edge of the others
+            val top = when (b.type) {
+                BlockType.STOPCONTACT -> 9f
+                BlockType.LICHTPUNT, BlockType.TL_ARMATUUR -> 0f
+                BlockType.WANDLICHTPUNT -> 8.5f
+                BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR, BlockType.DIMMER -> 3.5f
+                BlockType.PROJECTOR -> 5f
+                BlockType.DRUKKNOP -> 6f
+                BlockType.NOODVERLICHTING, BlockType.BEL -> 7f
+                BlockType.BEWEGINGSMELDER -> 7.5f
+                else -> 4.5f
+            }
+            shapes += Line(cx, y, cx, cy - top * k)
+            // where the next wire starts: below the symbol
+            cy + (n - 1) * step + when (b.type) {
+                BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR, BlockType.DIMMER -> 3.5f * k
+                BlockType.STOPCONTACT, BlockType.LICHTPUNT, BlockType.WANDLICHTPUNT, BlockType.TL_ARMATUUR -> 0f
+                else -> top * k
+            }
         }
         else -> if (ApplianceSymbols.has(b.type)) {
             shapes += Line(cx, y, cx, y + 12)
-            ApplianceSymbols.draw(b.type, cx, y + 27, 30f, shapes)
+            ApplianceSymbols.draw(b.type, cx, y + 27, 30f, shapes, bidirectional = b.isBidirectional)
             y + 42
         } else {
             shapes += Line(cx, y, cx, y + 16)
@@ -261,5 +259,5 @@ class SchemaLayout(
             shapes += Text(cx, y + 32, b.type.short, 10f, bold = true, anchor = Anchor.MIDDLE)
             y + 40
         }
-    }
+    } }
 }

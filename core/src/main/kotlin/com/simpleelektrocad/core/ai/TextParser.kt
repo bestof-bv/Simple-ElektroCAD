@@ -27,7 +27,9 @@ object TextParser {
     )
 
     /** One fragment of the description: [type] is null when it was not recognised. */
-    data class Part(val text: String, val room: String, val type: BlockType? = null, val count: Int = 0, val mode: Mode = Mode.SET) {
+    data class Part(val text: String, val room: String, val type: BlockType? = null, val count: Int = 0, val mode: Mode = Mode.SET,
+        /** Sockets in each point: "2 двойные розетки" = 2 points of 2 outlets (AREI: a multiple socket is one point). */
+        val outlets: Int = 1) {
         val recognized: Boolean get() = type != null
     }
 
@@ -58,7 +60,9 @@ object TextParser {
         BlockType.WASMACHINE to listOf("wasmachine", "washing", "washer", "стиральн", "стиралк", "lave-linge", "machine à laver", "machines à laver"),
         BlockType.DROOGKAST to listOf("droogkast", "droger", "dryer", "сушильн", "сушилк", "sèche-linge", "seche-linge", "séchoir", "sechoir"),
         BlockType.KOOKFORNUIS to listOf("kookplaat", "kookfornuis", "fornuis", "inductie", "kookvuur", "hob", "stove", "cooktop", "плит", "варочн", "индукц", "kookplat", "cuisson", "taque", "cuisinière", "cuisiniere"),
-        BlockType.ZONNEPANELEN to listOf("zonnepane", "zonnepaneel", "omvormer", "solar", "inverter", " pv ", "pv-", "солнечн", "инвертор", "solaire", "onduleur"),
+        BlockType.THUISBATTERIJ to listOf("batterij", "battery", "batteries", "батаре", "аккумулятор", "batterie"),
+        BlockType.ZONNEPANELEN to listOf("zonnepane", "zonnepaneel", "solar", " pv ", "pv-", "солнечн", "solaire"),
+        BlockType.OMVORMER to listOf("omvormer", "inverter", "инвертор", "onduleur"),
         BlockType.KOFFIEMACHINE to listOf("koffie", "coffee", "espresso", "кофе", "café", "cafetière"),
         BlockType.SAUNA to listOf("sauna", "саун"),
         BlockType.POMP to listOf("pomp", "pump", "насос"),
@@ -138,8 +142,17 @@ object TextParser {
 
     private val stems = setOf("dubbel", "double", "двойн")
 
-    private fun detectCount(text: String): Int {
-        val t = text.lowercase()
+    /** Words for a multiple socket; the longer ones first ("driedubbel" holds "dubbel"). */
+    private val outletWords = listOf(
+        "driedubbel" to 3, "drievoudig" to 3, "triple" to 3, "тройн" to 3, "viervoudig" to 4, "quadruple" to 4, "четверн" to 4,
+        "dubbel" to 2, "tweevoudig" to 2, "double" to 2, "двойн" to 2,
+    )
+
+    private fun detectOutlets(text: String): Int = text.lowercase().let { t -> outletWords.firstOrNull { t.contains(it.first) }?.second ?: 1 }
+
+    private fun detectCount(text0: String, multiple: Boolean = false): Int {
+        // for a socket "double" is its kind, not a number of points
+        val t = text0.lowercase().let { if (multiple) outletWords.fold(it) { s, (w, _) -> s.replace(w, "") } else it }
         Regex("(\\d+)\\s*[x×]?").find(t)?.let { return it.groupValues[1].toInt().coerceIn(1, 100) }
         for ((w, n) in numberWords) {
             // whole words ("un" must not match "une"/"unit"); "dubbel"/"double"/"двойн" are stems ("dubbelstopcontact")
@@ -195,10 +208,11 @@ object TextParser {
                     }
                     continue
                 }
-                val n = detectCount(p)
+                val outlets = if (type == BlockType.STOPCONTACT) detectOutlets(p) else 1
+                val n = detectCount(p, multiple = outlets > 1)
                 val mode = modeOf(p)
                 (if (mode == Mode.REMOVE) removedRooms else rooms).getOrPut(currentRoom) { LinkedHashMap() }.merge(type, n, Int::plus)
-                allParts += Part(p, currentRoom, type, n, mode)
+                allParts += Part(p, currentRoom, type, n, mode, outlets)
             }
         }
         val spec = HouseSpec(

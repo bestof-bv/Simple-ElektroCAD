@@ -3,7 +3,9 @@ package com.simpleelektrocad.core.render
 import com.simpleelektrocad.core.model.Block
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.Numbering
+import com.simpleelektrocad.core.model.ObjectKind
 import com.simpleelektrocad.core.model.Project
+import com.simpleelektrocad.core.model.SmartControl
 import com.simpleelektrocad.core.model.ancestorsOf
 import com.simpleelektrocad.core.model.parentOf
 import com.simpleelektrocad.core.model.descendants
@@ -48,7 +50,11 @@ class EplanLayout {
     private val areaT = SheetFrame.AREA_T
     private val areaB = SheetFrame.AREA_B
 
+    private var inLegend = false
     private val tapGap = 30f
+    private val DC_ROW = 1.3f       // the strings and the battery of an inverter stand further apart
+    private val FEED_ARROW = 58f    // arrow to or from another sheet, long enough for its reference
+    private val SOCKET_STEP = 10f   // distance between the sockets of one multiple socket
     private val breakerTop = 78f    // breaker occupies busY-18 … busY-74
     private val firstTapAbove = 168f
 
@@ -132,6 +138,7 @@ class EplanLayout {
         var x0 = 0f                    // where the band's feed arrives
         var busStartX = 0f             // first point of the bus (children are fed from here)
         var page: Page? = null
+        var arrows = 0                 // places taken at the start of the bus: the riser, references to other sheets
     }
 
     private fun isDistribution(b: Block) = b.type == BlockType.HOOFDSCHAKELAAR || b.type == BlockType.DIFFERENTIEEL
@@ -160,7 +167,15 @@ class EplanLayout {
         return maxOf(92f, 30f + longest + 18f)
     }
 
-    private fun circuitHeight(k: Block): Float = firstTapAbove + maxOf(0, k.children.size - 1) * tapGap + 24f
+    private fun circuitHeight(k: Block): Float = firstTapAbove + maxOf(0f, rows(k.children) - 1) * tapGap + 24f
+
+    /** Rows a branch takes: the strings and the battery of an inverter stand above each other, the rest is one line. */
+    private fun rows(b: Block): Float = when {
+        b.children.isEmpty() || b.type == BlockType.VERDEELBORD -> 1f
+        b.type == BlockType.OMVORMER -> b.children.map { rows(it) }.sum() * DC_ROW
+        else -> b.children.maxOf { rows(it) }
+    }
+    private fun rows(l: List<Block>): Float = l.map { rows(it) }.sum()
 
     private fun supplyTextW(b: Block) = b.label.ifBlank { "TELLER" }.length * 7f + 8f
 
@@ -208,7 +223,10 @@ class EplanLayout {
     }
 
     /** Height of the vertical incoming stack below the main bus: supply + main switch + RCDs. */
-    private fun stackHeight(band: Band): Float = 70f + band.header.count { isDistribution(it) } * 86f
+    private fun stackHeight(band: Band): Float = supplyHeight(band) + band.header.count { isDistribution(it) } * 86f
+
+    /** The grid connection takes the main breaker of the grid operator and the meter; a sub-board only its feeder. */
+    private fun supplyHeight(band: Band): Float = if (band.header.first().type == BlockType.AANSLUITING) 172f else 70f
 
     private val stackColumn = 130f
 
@@ -246,30 +264,34 @@ class EplanLayout {
             }
             for ((ri, row) in rows.withIndex()) {
                 val h = if (row.isEmpty()) 72f else maxOf(row.maxOf { circuitHeight(it) }, if (ri == 0) 100f else 60f) + 10f
-                val below = if (vertical && ri == 0) stackHeight(band) + 4f else 10f
-                if (bottom - below - h < areaT && bottom < areaB - 20f) {
-                    // a bus fed from another sheet needs room below it for the "van …" reference
-                    page = newPage(board); bottom = areaB - if (ri == 0 && band.parent != null) 44f else 0f
+                // a bus fed from another sheet needs room below it for its arrow with the "van …" reference
+                fun below() = if (vertical && ri == 0) stackHeight(band) + 4f else if (ri == 0 && band.parent?.page !== page) FEED_ARROW + 12f else 10f
+                if (bottom - below() - h < areaT && bottom < areaB - 20f) {
+                    page = newPage(board); bottom = areaB
                 }
-                val busY = bottom - below
+                val busY = bottom - below()
                 if (ri == 0) {
                     band.busY = busY; band.page = page
                     // vertical feed from the parent bus below (same sheet) or an incoming line from below
                     band.parent?.let { pb ->
                         if (pb.page === page) {
                             page.shapes += Line(pb.busStartX, pb.busY, pb.busStartX, busY)
+                            if (pb.arrows == 0) pb.arrows = 1
                             page.shapes += Circle(pb.busStartX, pb.busY, 2.5f, filled = true)
                         } else {
                             // feed comes from another sheet: short stub from below here, arrow up on the parent's sheet
                             val px = band.x0
-                            page.shapes += Line(px, busY + 34f, px, busY)
-                            page.shapes += arrowUp(px, busY + 34f - 0f)
-                            page.shapes += Text(px, busY + 46f, "van ${tags[pb.owner.id] ?: ""} /${pages.indexOf(pb.page) + 1}", 8f, anchor = Anchor.MIDDLE, color = Color.MUTED)
+                            // the references read along their arrow
+                            page.shapes += Line(px, busY + FEED_ARROW, px, busY)
+                            page.shapes += arrowUp(px, busY + FEED_ARROW - 7f)
+                            page.shapes += Text(px - 5f, busY + FEED_ARROW - 2f, "van ${tags[pb.owner.id]?.ifBlank { null } ?: pb.owner.label.ifBlank { "TELLER" }} /${pages.indexOf(pb.page) + 1}", 8f, color = Color.MUTED, rotation = -90f)
                             pb.page?.let { pp ->
-                                val ppx = pb.busStartX
-                                pp.shapes += Line(ppx, pb.busY, ppx, pb.busY - 40f)
-                                pp.shapes += arrowUp(ppx, pb.busY - 40f)
-                                pp.shapes += Text(ppx - 6, pb.busY - 32f, "=${tags[band.owner.id] ?: ""} → /${pages.indexOf(page) + 1}", 8f, anchor = Anchor.END, color = Color.MUTED)
+                                // one arrow per reference, side by side; beside the riser of a band on the same sheet
+                                val ppx = pb.busStartX - pb.arrows++ * if (pb.parent == null) 20f else 12f
+                                if (ppx < pb.busStartX) { pp.shapes += Line(ppx, pb.busY, pb.busStartX, pb.busY); pp.shapes += Circle(ppx, pb.busY, 2f, filled = true) }
+                                pp.shapes += Line(ppx, pb.busY, ppx, pb.busY - FEED_ARROW)
+                                pp.shapes += arrowUp(ppx, pb.busY - FEED_ARROW)
+                                pp.shapes += Text(ppx - 5f, pb.busY - 5f, "=${tags[band.owner.id] ?: ""} → /${pages.indexOf(page) + 1}", 8f, color = Color.MUTED, rotation = -90f)
                             }
                         }
                     }
@@ -319,6 +341,7 @@ class EplanLayout {
                     val lx = x + supplyTextW(d)
                     page.shapes += Line(lx, busY, x + w, busY)
                     hatch(page, lx + 26f, busY, d.effectiveCores, horizontal = true)
+                    layingMarks(page, Mapper.right(lx + 40f, busY), Standards.InstallMethod.of(d.installMethod) ?: Standards.InstallMethod.DEFAULT)
                     d.cableDescription()?.let { page.shapes += Text(lx + 14f, busY + 16, it, 8f) }
                     page.shapes += Text(lx + 14f, busY - 12, when { d.poles >= 4 -> "3N~400V"; d.poles == 3 -> "3~230V"; else -> "1N~230V" }, 7f, color = Color.MUTED)
                     page.shapes += Text(lx + 14f, busY + 26, "${d.ampere ?: "?"} A", 7f, color = Color.MUTED)
@@ -372,22 +395,45 @@ class EplanLayout {
         // supply: label at the bottom, arrow up, cable with hatch marks
         if (d0.type == BlockType.VERDEELBORD) {
             val feeder = tree.parentOf(d0.id)
-            page.shapes += Text(cx, yb + 5f, "van ${feeder?.let { tags[it.id] } ?: ""} /${feederPage(feeder)}", 9f, bold = true, anchor = Anchor.MIDDLE)
+            page.shapes += Text(cx + 11f, yb - 10f, "van ${feeder?.let { tags[it.id] } ?: ""} /${feederPage(feeder)}", 9f, bold = true, rotation = -90f)
             feeder?.cableDescription()?.let { page.shapes += Text(lx, yb - 34f, it, 8f, anchor = Anchor.END) }
-            feeder?.let { hatch(page, cx, yb - 40f, it.effectiveCores, horizontal = false) }
+            feeder?.let {
+                hatch(page, cx, yb - 24f, it.effectiveCores, horizontal = false)
+                layingMarks(page, Mapper.up(cx, yb - 32f), Standards.InstallMethod.of(it.installMethod) ?: Standards.InstallMethod.DEFAULT)
+            }
+            page.shapes += Line(cx, yb - 12f, cx, yb - 70f)
+            page.shapes += arrowUp(cx, yb - 12f - 0f)
+            hit(page, d0, cx - 70f, yb - 66f, 140f, 74f)
         } else {
-            page.shapes += Text(cx, yb + 5f, d0.label.ifBlank { "TELLER" }, 11f, bold = true, anchor = Anchor.MIDDLE)
-            hatch(page, cx, yb - 40f, d0.effectiveCores, horizontal = false)
-            d0.cableDescription()?.let { page.shapes += Text(lx, yb - 34f, it, 8f, anchor = Anchor.END) }
+            // the connection from the bottom up: grid -> main breaker of the grid operator -> kWh meter -> cable to the board
+            page.shapes += Text(cx, yb + 8f, "NET", 11f, bold = true, anchor = Anchor.MIDDLE)
+            page.shapes += Text(cx + 17f, yb + 8f, "distributienetbeheerder", 7f, color = Color.MUTED)
+            page.shapes += Line(cx, yb - 9f, cx, yb - 14f)
+            page.shapes += arrowUp(cx, yb - 10f)
+            symBreaker(page, Mapper.up(cx, yb - 14f))
+            val col = if (d0.id in highlight) Color.ERROR else Color.INK
+            page.shapes += Text(lx, yb - 52f, "Hoofdautomaat", 9f, bold = true, anchor = Anchor.END, color = col)
+            page.shapes += Text(lx, yb - 42.5f, "${d0.polesText} · In = ${d0.ampere ?: "?"}A", 7.5f, anchor = Anchor.END, color = col)
+            page.shapes += Text(lx, yb - 33f, "(netbeheerder)", 7f, anchor = Anchor.END, color = Color.MUTED)
+            // the meter: a box with kWh (AREI tabel 2.23)
+            page.shapes += Line(cx, yb - 70f, cx, yb - 78f)
+            page.shapes += Rect(cx - 15f, yb - 100f, 30f, 22f, 1.3f)
+            page.shapes += Line(cx - 15f, yb - 95f, cx + 15f, yb - 95f, 1f)
+            page.shapes += Text(cx, yb - 83.5f, "kWh", 8f, bold = true, anchor = Anchor.MIDDLE)
+            page.shapes += Text(cx - 19f, yb - 85f, d0.label.ifBlank { "TELLER" }, 11f, bold = true, anchor = Anchor.END)
+            // the cable from the meter to the board, with its voltage and kind of current
+            page.shapes += Line(cx, yb - 100f, cx, yb - 172f)
+            hatch(page, cx, yb - 110f, d0.effectiveCores, horizontal = false)
+            layingMarks(page, Mapper.up(cx, yb - 118f), Standards.InstallMethod.of(d0.installMethod) ?: Standards.InstallMethod.DEFAULT)
+            d0.cableDescription()?.let { page.shapes += Text(lx, yb - 130f, it, 8f, anchor = Anchor.END) }
             val net = when { d0.poles >= 4 -> "3N~400V"; d0.poles == 3 -> "3~230V"; else -> "1N~230V" }
-            page.shapes += Text(cx + 10f, yb - 40f, net, 7f, color = Color.MUTED)
-            page.shapes += Text(cx + 10f, yb - 31f, "${d0.ampere ?: "?"} A", 7f, color = Color.MUTED)
+            page.shapes += Text(cx + 14f, yb - 131f, net, 7f, color = Color.MUTED)
+            page.shapes += Text(cx + 14f, yb - 122f, "${d0.ampere ?: "?"} A", 7f, color = Color.MUTED)
+            earthing(page, cx, yb)
+            hit(page, d0, cx - 90f, yb - 104f, 160f, 124f)
         }
-        page.shapes += Line(cx, yb - 12f, cx, yb - 70f)
-        page.shapes += arrowUp(cx, yb - 12f - 0f)
-        hit(page, d0, cx - 70f, yb - 66f, 140f, 74f)
         // main switch / RCDs, each rising from the one below
-        var y = yb - 70f
+        var y = yb - supplyHeight(band)
         for (d in band.header.drop(1)) {
             page.shapes += Line(cx, y, cx, y - 15f)
             val m = Mapper.up(cx, y - 15f)
@@ -425,17 +471,21 @@ class EplanLayout {
             page.shapes += Text(tx, busY - 58f + i * 9.5f, t, if (i == 0) 9f else 7.5f, bold = i == 0, anchor = Anchor.END,
                 color = if (err) Color.ERROR else Color.INK)
         }
-        val top = busY - firstTapAbove - maxOf(0, k.children.size - 1) * tapGap
+        val top = busY - firstTapAbove - rows(k.children.dropLast(1)) * tapGap
         page.shapes += Line(cx, busY - breakerTop + 4f, cx, if (k.children.isEmpty()) busY - firstTapAbove + 20f else top)
         hatch(page, cx, busY - 82f, k.effectiveCores, horizontal = false)
         val cable = listOfNotNull(k.cableDescription(), k.cableLengthM?.let { "${it.toInt()} m" }).joinToString("  ")
-        page.shapes += Text(cx - 5f, busY - 92f, cable, 7.5f, rotation = -90f, color = if (err) Color.ERROR else Color.INK)
+        // how it is laid (AREI tabel 2.23, C): marks on the side of the wall, the cable type on the other side
+        val method = Standards.InstallMethod.of(k.installMethod) ?: Standards.InstallMethod.DEFAULT
+        layingMarks(page, Mapper.up(cx, busY - 96f), method)
+        val onWall = method.onWall
+        page.shapes += Text(if (onWall) cx - 5f else cx + 10.5f, busY - 92f, cable, 7.5f, rotation = -90f, color = if (err) Color.ERROR else Color.INK)
         if (k.label.isNotBlank() && k.children.none { it.type == BlockType.VERDEELBORD }) {
-            page.shapes += Text(cx + 9f, busY - 92f, k.label, 7f, rotation = -90f, color = Color.MUTED)
+            page.shapes += Text(if (onWall) cx - 14f else cx - 15f, busY - 92f, k.label, 7f, rotation = -90f, color = Color.MUTED)
         }
         // taps
         for ((i, c) in k.children.withIndex()) {
-            val ty = busY - firstTapAbove - i * tapGap
+            val ty = busY - firstTapAbove - rows(k.children.take(i)) * tapGap
             page.shapes += Circle(cx, ty, 2f, filled = true)
             // the point numbers of this tap, as on the situatieschema ("3", "4–7")
             val r = points[c.id]?.second
@@ -450,10 +500,16 @@ class EplanLayout {
     /** Width of a branch chain (control + what it switches, or one load). */
     private fun chainWidth(b: Block): Float =
         if (b.type == BlockType.VERDEELBORD) 40f + 6.2f * (b.label.ifBlank { "Onderverdeelbord" }.length + 3)
+        else if (b.type == BlockType.OMVORMER) symWidth(b) + 14f + (b.children.maxOfOrNull { chainWidth(it) } ?: 0f)
         else symWidth(b) + b.children.sumOf { chainWidth(it).toDouble() + 6 }.toFloat()
 
-    private fun symWidth(b: Block): Float = when (b.type) {
-        BlockType.STOPCONTACT -> 32f + 6f * (PlanLayout.outletsOf(b) - 1) + if (b.splashProof) 6f else 0f
+    /** Width of the text beside a source. */
+    private fun sourceTextW(b: Block): Float = (b.sourceLines().maxOfOrNull { it.length } ?: 0) * 3.5f + 4f
+
+    private fun symWidth(b: Block): Float = if (b.smart.isNotEmpty()) 8f + PlanLayout.smartWidth(b) + (if (SmartControl.EXTENSION in b.smart) 14f else 6f) else when (b.type) {
+        BlockType.OMVORMER, BlockType.ZONNEPANELEN, BlockType.THUISBATTERIJ -> 33f + sourceTextW(b) + if (b.type.isDcSource && b.cableSection != null) 40f else 0f
+        BlockType.DC_SCHEIDER, BlockType.DC_ZEKERING, BlockType.DC_OVERSPANNING -> 34f
+        BlockType.STOPCONTACT -> 26f + SOCKET_STEP * (PlanLayout.outletsOf(b) - 1) + if (b.splashProof) 6f else 0f
         BlockType.LICHTPUNT -> 22f
         BlockType.SCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR, BlockType.DIMMER -> 26f
         BlockType.TELERUPTOR, BlockType.TIJDSCHAKELAAR, BlockType.SCHAKELKLOK, BlockType.THERMOSTAAT -> 36f
@@ -468,6 +524,19 @@ class EplanLayout {
     private fun drawChain(page: Page, b: Block, x: Float, y: Float): Float {
         var cx = drawLoad(page, b, x, y)
         if (b.type == BlockType.VERDEELBORD) return cx
+        if (b.type == BlockType.OMVORMER) {
+            // the DC side: one row per string or battery, from a common riser
+            var end = cx; var row = 0f; var lastRows = 0f
+            for (c in b.children) {
+                val ry = y - row * tapGap
+                page.shapes += Line(cx, ry, cx + 8f, ry)
+                if (row > 0) page.shapes += Line(cx, y - (row - lastRows) * tapGap, cx, ry)
+                val e = drawChain(page, c, cx + 8f, ry)
+                hit(page, c, cx + 4f, ry - 12f, maxOf(30f, e - cx), 24f)
+                end = maxOf(end, e); lastRows = rows(c) * DC_ROW; row += lastRows
+            }
+            return end
+        }
         for (c in b.children) {
             page.shapes += Line(cx, y, cx + 6f, y)
             cx = drawChain(page, c, cx + 6f, y)
@@ -478,21 +547,68 @@ class EplanLayout {
     private fun drawLoad(page: Page, b: Block, x: Float, y: Float): Float {
         val col = if (b.id in highlight) Color.ERROR else Color.INK
         val w = symWidth(b)
-        when (b.type) {
-            BlockType.STOPCONTACT -> {
-                // AREI tabel 2.23 turned a quarter: the lead, the earth bar, the dome and the feet of the child protection
-                page.shapes += Line(x, y, x + 11f, y)
-                page.shapes += Line(x + 11f, y - 8f, x + 11f, y + 8f) // earth
-                // a double or triple socket (one point): one dome per socket
-                val n = PlanLayout.outletsOf(b)
-                for (k in 0 until n) {
-                    val cx = x + 18f + 6f * k
-                    page.shapes += Polyline((0..16).map { i -> val a = PI / 2 + PI * i / 16; (cx + 6f + 6f * cos(a)).toFloat() to (y + 6f * sin(a)).toFloat() })
-                    page.shapes += Line(cx + 6f, y - 6f, cx + 6f, y - 8.5f)
-                    page.shapes += Line(cx + 6f, y + 6f, cx + 6f, y + 8.5f)
+        if (b.smart.isNotEmpty()) {
+            val sw = PlanLayout.smartWidth(b)
+            page.shapes += Line(x, y, x + 8f, y)
+            PlanLayout.smartSymbol(b, x + 8f + sw / 2, y, page.shapes)
+            if (b.children.isNotEmpty()) page.shapes += Line(x + 8f + sw, y, x + w, y)
+            if (b.count > 1) page.shapes += Text(x + 10f + sw, y + 12f, "${b.count}", 7f, bold = true, color = col)
+        } else when (b.type) {
+            BlockType.OMVORMER, BlockType.ZONNEPANELEN, BlockType.THUISBATTERIJ -> {
+                var sx = x
+                if (b.type.isDcSource && b.cableSection != null) {
+                    page.shapes += Line(x, y, x + 40f, y)
+                    page.shapes += Text(x + 2f, y - 3f, "2×${fmt(b.cableSection).replace('.', ',')} mm²", 6.5f)
+                    sx += 40f
                 }
-                if (b.splashProof) page.shapes += Text(x + 26f + 6f * (n - 1), y - 2f, "h", 8f, bold = true, color = col)
-                if (b.count > 1) page.shapes += Text(x + 24f + 6f * (n - 1), y + 14f, "${b.count}", 7f, bold = true, color = col)
+                page.shapes += Line(sx, y, sx + 8f, y)
+                ApplianceSymbols.draw(b.type, sx + 19f, y, 22f, page.shapes, bidirectional = b.isBidirectional)
+                b.sourceLines().forEachIndexed { i, t -> page.shapes += Text(sx + 32.5f, y - 3f + i * 10f, t, 6.8f, color = col) }
+                if (b.type == BlockType.ZONNEPANELEN && !inLegend) {
+                    // the metal frame of the modules is earthed (AREI 7.112.2)
+                    page.shapes += Line(sx + 14f, y + 11f, sx + 14f, y + 14f, 0.9f)
+                    for ((k, h) in listOf(4f, 2.6f, 1.2f).withIndex()) page.shapes += Line(sx + 14f - h, y + 14f + k * 1.8f, sx + 14f + h, y + 14f + k * 1.8f, 0.9f)
+                }
+                if (b.type == BlockType.OMVORMER && b.children.isNotEmpty()) page.shapes += Line(sx + 30f, y, x + w, y)
+            }
+            BlockType.DC_SCHEIDER -> {
+                page.shapes += Line(x, y, x + 8f, y); page.shapes += Line(x + 8f, y - 3.5f, x + 8f, y + 3.5f)
+                page.shapes += Line(x + 10f, y - 8f, x + 25f, y, 1.6f); page.shapes += Line(x + 25f, y, x + w, y)
+                b.ampere?.let { page.shapes += Text(x + 8f, y + 10f, "$it A", 6.5f, color = col) }
+            }
+            BlockType.DC_ZEKERING -> {
+                page.shapes += Line(x, y, x + w, y); page.shapes += Rect(x + 8f, y - 4f, 18f, 8f, 1.2f)
+                b.ampere?.let { page.shapes += Text(x + 8f, y + 12f, "$it A", 6.5f, color = col) }
+            }
+            BlockType.DC_OVERSPANNING -> {
+                // on a branch to earth: a box with an arrow
+                page.shapes += Line(x, y, x + w, y); page.shapes += Circle(x + 14f, y, 1.8f, filled = true)
+                page.shapes += Line(x + 14f, y, x + 14f, y + 4f, 1f); page.shapes += Rect(x + 10.5f, y + 4f, 7f, 8f, 1f)
+                page.shapes += Polyline(listOf(x + 12f to y + 7.5f, x + 14f to y + 10.5f, x + 16f to y + 7.5f), 1f)
+                page.shapes += Line(x + 14f, y + 12f, x + 14f, y + 14f, 1f)
+                for ((k, h) in listOf(4f, 2.6f, 1.2f).withIndex()) page.shapes += Line(x + 14f - h, y + 14f + k * 1.8f, x + 14f + h, y + 14f + k * 1.8f, 0.9f)
+                page.shapes += Text(x + 19f, y + 10f, "SPD", 6f, color = Color.MUTED)
+            }
+            BlockType.STOPCONTACT -> {
+                // the plan symbol of AREI tabel 2.23 (stem, earth bar, dome, feet of the child protection), turned so
+                // that its stem is the lead; a multiple socket (one point) is repeated along the lead, as in AREI figuur 3.1
+                val n = PlanLayout.outletsOf(b)
+                val cx = x + 12f
+                // local (u, v) of the plan symbol, its back up, to the sheet with the back to the left
+                fun px(u: Float, v: Float) = cx + v
+                fun py(u: Float, v: Float) = y - u
+                fun seg(u1: Float, v1: Float, u2: Float, v2: Float) { page.shapes += Line(px(u1, v1), py(u1, v1), px(u2, v2), py(u2, v2), 1.3f) }
+                page.shapes += Line(x, y, px(0f, -9f), y)
+                for (k in 0 until n) {
+                    val d = SOCKET_STEP * k
+                    seg(0f, d - if (k == 0) 9f else SOCKET_STEP + 3.5f, 0f, d - 3.5f)
+                    seg(-7f, d - 3.5f, 7f, d - 3.5f)
+                    page.shapes += Polyline((0..16).map { i -> val a = PI + PI * i / 16; val u = (6f * cos(a)).toFloat(); val v = d + 2.5f + (6f * sin(a)).toFloat(); px(u, v) to py(u, v) }, 1.3f)
+                    seg(-6f, d + 2.5f, -8.5f, d + 2.5f); seg(6f, d + 2.5f, 8.5f, d + 2.5f)
+                }
+                val end = cx + 2.5f + SOCKET_STEP * (n - 1)
+                if (b.splashProof) page.shapes += Text(end + 4f, y - 4f, "h", 8f, bold = true, color = col)
+                if (b.count > 1) page.shapes += Text(end + 4f, y + 14f, "${b.count}", 7f, bold = true, color = col)
             }
             BlockType.LICHTPUNT -> {
                 // AREI: the cross at the end of the lead
@@ -524,6 +640,15 @@ class EplanLayout {
                 page.shapes += Line(x, y, x + 9f, y)
                 PlanLayout.symbol(b.type, x + 18f, y, page.shapes, col)
                 page.shapes += Line(x + 27f, y, x + w, y)
+            }
+            BlockType.WANDLICHTPUNT -> {
+                // the cross against the wall, which stands at its far side (AREI figuur 3.1)
+                val c = x + 14f; val d = 5.5f
+                page.shapes += Line(x, y, c, y)
+                page.shapes += Line(c - d, y - d, c + d, y + d, width = 1.3f)
+                page.shapes += Line(c - d, y + d, c + d, y - d, width = 1.3f)
+                page.shapes += Line(c + d + 1f, y - 7.5f, c + d + 1f, y + 7.5f, width = 1.5f)
+                if (b.count > 1) page.shapes += Text(c + d + 3f, y + 13f, "${b.count}", 7f, bold = true, color = col)
             }
             in PlanLayout.pointSymbols -> {
                 // the other point symbols of AREI tabel 2.23 at the end of the lead
@@ -559,7 +684,7 @@ class EplanLayout {
         }
         val label = listOf(b.label, b.room).filter { it.isNotBlank() }.joinToString(" · ")
         if (label.isNotBlank() && b.type.category != com.simpleelektrocad.core.model.Category.CONTROL) {
-            page.shapes += Text(x + 2f, y - if (ApplianceSymbols.has(b.type)) 14f else 10f, label, 6.5f, color = Color.MUTED)
+            page.shapes += Text(x + 2f, y - if (b.smart.isNotEmpty()) 19f else if (ApplianceSymbols.has(b.type)) 14f else 10f, label, 6.5f, color = Color.MUTED)
         }
         return x + w
     }
@@ -610,6 +735,55 @@ class EplanLayout {
         page.shapes += Polyline(pts, 1f)
         page.line(m, 48f, 10f, 48f, 16f, 1f); page.line(m, 48f, 16f, 28f, 16f, 1f); page.line(m, 28f, 16f, 28f, -6f, 1f)
         page.shapes += Rect(m.x(44f, 18f) - 5f, m.y(44f, 18f) - 5f, 10f, 10f, 1f)
+    }
+
+    /**
+     * The earthing of the installation beside the connection (AREI tabel 2.23): the protective conductor from the
+     * main earth terminal through the earthing disconnector (aardingsonderbreker) to the earth electrode, with Ra.
+     */
+    private fun earthing(page: Page, cx: Float, yb: Float) {
+        val ex = cx + 70f
+        val top = yb - 164f
+        page.shapes += Line(cx, top, ex, top, 0.9f)
+        page.shapes += Circle(cx, top, 2f, filled = true)
+        page.shapes += Text(cx + 14f, top + 8.5f, "PE", 7f, color = Color.MUTED)
+        page.shapes += Line(ex, top, ex, yb - 88f, 0.9f)
+        // aardingsonderbreker: two pairs of short bars across the conductor
+        for (dy in listOf(88f, 85f, 73f, 70f)) page.shapes += Line(ex - 6f, yb - dy, ex + 6f, yb - dy, 1.3f)
+        page.shapes += Line(ex, yb - 85f, ex, yb - 73f, 0.9f)
+        page.shapes += Line(ex, yb - 70f, ex, yb - 26f, 0.9f)
+        // aardelektrode: three bars getting shorter
+        page.shapes += Line(ex - 9f, yb - 26f, ex + 9f, yb - 26f, 1.5f)
+        page.shapes += Line(ex - 6f, yb - 22f, ex + 6f, yb - 22f, 1.5f)
+        page.shapes += Line(ex - 3f, yb - 18f, ex + 3f, yb - 18f, 1.5f)
+        page.shapes += Text(ex + 13f, yb - 76.5f, "Aardingsonderbreker", 7f)
+        page.shapes += Text(ex + 13f, yb - 26f, "Aardelektrode", 7f)
+        page.shapes += Text(ex + 13f, yb - 17f, listOfNotNull("Net ${project.earthing}", project.earthResistanceOhm?.let { "Ra = ${fmt(it)} Ω" }).joinToString(" · "), 7f, color = Color.MUTED)
+    }
+
+    /** On the wall: the marks and the wall stand on the other side of the line. */
+    private val Standards.InstallMethod.onWall: Boolean
+        get() = this == Standards.InstallMethod.OPBOUW || this == Standards.InstallMethod.BUIS_OPBOUW
+
+    /**
+     * How a cable is laid, by the marks of AREI tabel 2.23 (C. Elektrische leidingen) along the line from the origin of
+     * [m]: the comb is a wall (in the wall its teeth point to the line, on the wall away from it), the circle a
+     * conduit, the shrinking bars the ground. The marks take 34 units.
+     */
+    private fun layingMarks(page: Page, m: Mapper, method: Standards.InstallMethod) {
+        val side = if (method.onWall) 1f else -1f
+        fun comb(a: Float) {
+            // spine far from the line for a cable in the wall, next to it for one on the wall
+            val spine = if (method.onWall) 4.5f else -11.5f
+            page.line(m, a - 4.5f, spine, a + 4.5f, spine, 1f)
+            for (d in listOf(-4.5f, 0f, 4.5f)) page.line(m, a + d, spine, a + d, spine + 7f, 1f)
+        }
+        fun conduit(a: Float) { page.shapes += Circle(m.x(a, side * 8f), m.y(a, side * 8f), 2.8f, width = 1f) }
+        when (method) {
+            Standards.InstallMethod.BUIS, Standards.InstallMethod.BUIS_OPBOUW -> { comb(5f); conduit(16.5f); comb(28f) }
+            Standards.InstallMethod.WAND, Standards.InstallMethod.OPBOUW -> { comb(5f); comb(28f) }
+            Standards.InstallMethod.GROND -> for ((p, h) in listOf(-11f to 7f, -8f to 4.5f, -5f to 2f)) page.line(m, 16.5f - h, p, 16.5f + h, p, 1f)
+        }
     }
 
     private fun hatch(page: Page, x: Float, y: Float, n: Int, horizontal: Boolean) {
@@ -698,10 +872,11 @@ class EplanLayout {
         }
         var y = boxT + boxH + 34
         s += Text(areaL, y, "Inhoud", 13f, bold = true, underline = true)
-        legend(p, if (sub) board else r, areaL + (areaR - areaL) / 2 + gap, y)
         y += 22
         val colW = (areaR - areaL) / 4
         val perCol = ((areaB - y) / 14f).toInt().coerceAtLeast(1)
+        legend(p, if (sub) board else r, areaL + (areaR - areaL) / 2 + gap, y - 22, 
+            wideFrom = if (list.size <= perCol) areaL + 74f + 5f * (list.maxOfOrNull { (_, q) -> q.kind.length + q.title.length + 3 + if (q.info.isNotBlank() && q.kind != "Eendraadschema") q.info.length + 4 else 0 } ?: 0) else null)
         val shown = if (list.size > 2 * perCol) list.take(2 * perCol - 1) else list
         shown.forEachIndexed { k, (i, q) ->
             val x = areaL + (k / perCol) * colW
@@ -718,18 +893,47 @@ class EplanLayout {
 
     /**
      * Legend of the symbols used on the schema sheets of [board] (AREI 3.1.2.1: a symbol outside tabel 2.23 must be
-     * in the legend), drawn from ([x], [y]) to the right edge of the drawing area.
+     * in the legend), drawn from ([x0], [y]) to the right edge of the drawing area; with [wideFrom] it may start there and take
+     * three columns.
      */
-    private fun legend(p: Page, board: Block, x: Float, y: Float) {
+    private fun legend(p: Page, board: Block, x0: Float, y: Float, wideFrom: Float?) {
         val s = p.shapes
-        s += Text(x, y, "Legende (AREI tabel 2.23)", 13f, bold = true, underline = true)
+        val title = s.size
+        s += Text(x0, y, "Legende (AREI tabel 2.23)", 13f, bold = true, underline = true)
         val used = board.descendants().filter { it.type != BlockType.VERDEELBORD && !it.type.let { t -> t.category == com.simpleelektrocad.core.model.Category.PROTECTION || t == BlockType.AUTOMAAT || t == BlockType.AANSLUITING } }
         val entries = mutableListOf<Pair<Block, String>>()
+        val special = mutableListOf<Pair<String, (Float, Float) -> Unit>>()
         for (t in BlockType.entries) {
             val blocks = used.filter { it.type == t }.toList()
             if (blocks.isEmpty()) continue
+            if (t == BlockType.OMVORMER) {
+                // each kind with its own symbol: DC -> AC and AC <-> DC
+                for (two in blocks.map { it.isBidirectional }.distinct()) special += (if (two) "Omvormer AC <-> DC (met batterij)" else "Omvormer DC -> AC") to { lx, ly ->
+                    s += Line(lx, ly, lx + 8f, ly); ApplianceSymbols.draw(t, lx + 19f, ly, 22f, s, bidirectional = two) }
+                continue
+            }
+            if (blocks.any { it.smart.isNotEmpty() }) special += "Sturingseenheid domotica: ${legendName(t).substringBefore(" met").lowercase()}" to { lx, ly ->
+                drawLoad(p, Block(type = t, smart = blocks.first { it.smart.isNotEmpty() }.smart), lx, ly + 4f) }
+            if (blocks.all { it.smart.isNotEmpty() }) continue
             entries += Block(type = t) to legendName(t)
             if (t == BlockType.STOPCONTACT && blocks.any { it.splashProof }) entries += Block(type = t, splashProof = true) to "Contactdoos spatwaterdicht / waterdicht (h)"
+        }
+        // the ways the cables of this board are laid, and on the main board the connection and the earthing
+        val own = listOf(board) + board.descendants().filter { it.type == BlockType.AUTOMAAT }
+        val methods = own.filter { it.type != BlockType.VERDEELBORD }.map { Standards.InstallMethod.of(it.installMethod) ?: Standards.InstallMethod.DEFAULT }.distinct().sorted()
+        val drawn = buildList<Pair<String, (Float, Float) -> Unit>> {
+            addAll(special)
+            for (c in used.flatMap { it.smart }.distinct().sorted()) add(c.nl.replaceFirstChar { it.uppercase() } to { lx, ly -> PlanLayout.controlSign(c, lx + 18f, ly, s) })
+            if (board.type == BlockType.AANSLUITING) {
+                add("kWh-teller" to { lx, ly -> PlanLayout.supplySymbol(ObjectKind.METER, lx + 18f, ly, s) })
+                add("Aardingsonderbreker" to { lx, ly -> PlanLayout.supplySymbol(ObjectKind.EARTH_SWITCH, lx + 18f, ly, s) })
+                add("Aardelektrode" to { lx, ly -> PlanLayout.supplySymbol(ObjectKind.EARTH_ELECTRODE, lx + 18f, ly, s) })
+            }
+            for (w in methods) add("Leiding ${w.nl}" to { lx, ly ->
+                val yy = if (w.onWall) ly - 5f else ly + 5f
+                s += Line(lx, yy, lx + 38f, yy)
+                layingMarks(p, Mapper.right(lx + 2f, yy), w)
+            })
         }
         val texts = listOf(
             "XVB Cca 3G2,5" to "kabel: type, brandklasse, geleiders × mm²",
@@ -740,19 +944,32 @@ class EplanLayout {
             "A.3" to "kringletter + puntnummer",
         )
         val rowH = 26f
-        val colW = (areaR - x) / 2
+        val two = (areaR - x0) / 2
         val perCol = ((areaB - y - 22f) / rowH).toInt().coerceAtLeast(1)
+        val columns = if (wideFrom != null && entries.size + drawn.size + texts.size > 2 * perCol) 3 else 2
+        val colW = if (columns == 3) minOf(two, (areaR - wideFrom!!) / 3) else two
+        val x = areaR - columns * colW
+        s[title] = (s[title] as Text).copy(x = x)
         var k = 0
         fun pos(): Pair<Float, Float> = (x + (k / perCol) * colW) to (y + 22f + (k % perCol) * rowH)
         for ((b, name) in entries) {
-            if (k >= 2 * perCol) break
+            if (k >= columns * perCol) break
             val (lx, ly) = pos()
-            drawLoad(p, b, lx, ly - 3f)
+            inLegend = true
+            drawLoad(p, b, lx, ly - if (b.type == BlockType.DC_OVERSPANNING) 11f else 3f)
+            inLegend = false
+            s += Text(lx + 74f, ly, name, 8.5f)
+            k++
+        }
+        for ((name, draw) in drawn) {
+            if (k >= columns * perCol) break
+            val (lx, ly) = pos()
+            draw(lx, ly - 3f)
             s += Text(lx + 74f, ly, name, 8.5f)
             k++
         }
         for ((sym, name) in texts) {
-            if (k >= 2 * perCol) break
+            if (k >= columns * perCol) break
             val (lx, ly) = pos()
             s += Text(lx, ly, sym, 8f, bold = true, color = if (sym == "A.3") Color.ACCENT else Color.INK)
             s += Text(lx + 74f, ly, name, 8.5f)

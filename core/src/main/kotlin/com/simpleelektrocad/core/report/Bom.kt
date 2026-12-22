@@ -43,6 +43,11 @@ object Bom {
         BlockType.SCHAKELAAR -> Group.STURING to "Schakelaar enkelpolig"
         BlockType.WISSELSCHAKELAAR -> Group.STURING to "Wisselschakelaar"
         BlockType.KRUISSCHAKELAAR -> Group.STURING to "Kruisschakelaar"
+        BlockType.OMVORMER -> Group.TOESTELLEN to (if (b.isBidirectional) "Omvormer AC/DC met batterijlader" else "Omvormer DC/AC") + b.sourceLines().joinToString("") { ", $it" }
+        BlockType.ZONNEPANELEN -> Group.TOESTELLEN to ("Zonnepanelen, string " + b.sourceLines().joinToString(", ")).trim().removeSuffix(", string")
+        BlockType.THUISBATTERIJ -> Group.TOESTELLEN to ("Thuisbatterij " + b.sourceLines().joinToString(", ")).trim()
+        BlockType.DC_SCHEIDER, BlockType.DC_ZEKERING -> Group.BEVEILIGING to b.type.nl + (b.ampere?.let { " $it A" } ?: "")
+        BlockType.DC_OVERSPANNING -> Group.BEVEILIGING to b.type.nl
         BlockType.TELERUPTOR -> Group.STURING to "Teleruptor"
         BlockType.DIMMER, BlockType.DRUKKNOP, BlockType.BEWEGINGSMELDER, BlockType.THERMOSTAAT,
         BlockType.TIJDSCHAKELAAR, BlockType.SCHAKELKLOK -> Group.STURING to b.type.nl

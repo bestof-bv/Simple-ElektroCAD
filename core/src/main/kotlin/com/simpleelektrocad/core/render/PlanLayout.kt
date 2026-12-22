@@ -3,12 +3,14 @@ package com.simpleelektrocad.core.render
 import com.simpleelektrocad.core.model.Block
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.Numbering
+import com.simpleelektrocad.core.model.ObjectKind
 import com.simpleelektrocad.core.model.OpeningKind
 import com.simpleelektrocad.core.model.PlanItem
 import com.simpleelektrocad.core.model.PlanLevel
 import com.simpleelektrocad.core.model.PlanRoom
 import com.simpleelektrocad.core.model.Plans
 import com.simpleelektrocad.core.model.Project
+import com.simpleelektrocad.core.model.SmartControl
 import com.simpleelektrocad.core.model.WallSide
 import com.simpleelektrocad.core.model.WetKind
 import com.simpleelektrocad.core.model.WetZones
@@ -200,6 +202,64 @@ class PlanLayout {
             for (i in 0 until n) symbol(type, x + (i - (n - 1) / 2f) * 16f, y, out, splashProof = splashProof && i == n - 1)
         }
 
+        /** Width of the unit of [smartSymbol] for this block. */
+        fun smartWidth(b: Block): Float = maxOf(20f, b.smart.count { it != SmartControl.EXTENSION } * 9f + 3f)
+
+        /** The sign of one way of control (AREI tabel 2.23, J), about 7 units wide around (x, y). */
+        fun controlSign(c: SmartControl, x: Float, y: Float, out: MutableList<Shape>) {
+            fun arc(r: Float, x0: Float) { out += Polyline((0..6).map { i -> val a = -PI / 3 + 2 * PI / 3 * i / 6; (x0 + r * cos(a)).toFloat() to (y + r * sin(a)).toFloat() }, 0.9f) }
+            when (c) {
+                SmartControl.LOCAL, SmartControl.EXTENSION -> { out += Circle(x, y, 3f, width = 0.9f); out += Circle(x, y, 1.4f, width = 0.9f) }
+                SmartControl.WIRELESS -> { arc(1.2f, x - 2.4f); arc(2.4f, x - 2f); arc(3.6f, x - 1.4f) }
+                SmartControl.DETECTION -> { arc(3f, x - 3.4f); arc(3f, x - 0.6f) }
+                SmartControl.PROGRAMMED -> { out += Circle(x, y, 3f, width = 0.9f); out += Line(x, y, x, y - 2.2f, 0.9f); out += Line(x, y, x - 1.8f, y, 0.9f) }
+            }
+        }
+
+        /**
+         * A control unit of a home automation system (AREI tabel 2.23, J): a box with the ordinary symbol below, centred
+         * at (x, y), and the ways it is controlled above; an extension push button stands beside it.
+         */
+        fun smartSymbol(b: Block, x: Float, y: Float, out: MutableList<Shape>) {
+            val w = smartWidth(b)
+            out += Rect(x - w / 2, y - 8f, w, 16f, 1.2f)
+            out += Rect(x - w / 2, y - 16f, w, 8f, 1.2f)
+            val base = mutableListOf<Shape>()
+            symbol(b.type, 0f, 0f, base)
+            val (k, dx, dy) = when (b.type) {
+                BlockType.SCHAKELAAR, BlockType.DIMMER -> Triple(0.72f, -3f, 3f)
+                BlockType.STOPCONTACT -> Triple(0.85f, 0f, 2f)
+                else -> Triple(0.65f, 0f, 0f)
+            }
+            base.forEach { out += it.scaled(k, x + dx, y + dy) }
+            val signs = b.smart.filter { it != SmartControl.EXTENSION }.sorted()
+            signs.forEachIndexed { i, c -> controlSign(c, x + (i - (signs.size - 1) / 2f) * 9f, y - 12f, out) }
+            if (SmartControl.EXTENSION in b.smart) { out += Line(x + w / 2, y - 12f, x + w / 2 + 5f, y - 12f, 1f); controlSign(SmartControl.EXTENSION, x + w / 2 + 8f, y - 12f, out) }
+        }
+
+        /** The symbols of the connection and the earthing (AREI tabel 2.23): kWh meter, aardingsonderbreker, aardelektrode. */
+        fun supplySymbol(kind: ObjectKind, x: Float, y: Float, out: MutableList<Shape>) {
+            when (kind) {
+                ObjectKind.METER -> {
+                    out += Rect(x - 12f, y - 10f, 24f, 20f, 1.4f)
+                    out += Line(x - 12f, y - 5f, x + 12f, y - 5f, 1.1f)
+                    out += Text(x, y + 5.5f, "kWh", 7.5f, bold = true, anchor = Anchor.MIDDLE)
+                }
+                ObjectKind.EARTH_SWITCH -> {
+                    // two pairs of bars across the conductor
+                    out += Line(x - 14f, y, x - 6.5f, y, 1.3f); out += Line(x - 4f, y, x + 4f, y, 1.3f); out += Line(x + 6.5f, y, x + 14f, y, 1.3f)
+                    for (dx in listOf(-6.5f, -4f, 4f, 6.5f)) out += Line(x + dx, y - 6f, x + dx, y + 6f, 1.3f)
+                }
+                ObjectKind.EARTH_ELECTRODE -> {
+                    out += Line(x, y - 11f, x, y - 1f, 1.4f)
+                    out += Line(x - 10f, y - 1f, x + 10f, y - 1f, 1.5f)
+                    out += Line(x - 6.5f, y + 3f, x + 6.5f, y + 3f, 1.5f)
+                    out += Line(x - 3f, y + 7f, x + 3f, y + 7f, 1.5f)
+                }
+                ObjectKind.FURNITURE -> Unit
+            }
+        }
+
         /** Distribution board: a plain rectangle along a wall (AREI tabel 2.23, general symbol). */
         private fun boardSymbol(x: Float, y: Float, horizontal: Boolean, out: MutableList<Shape>) {
             val w = if (horizontal) 30f else 10f
@@ -293,6 +353,16 @@ class PlanLayout {
         // furniture and other free objects: dashed, with their name
         for (o in level.objects) {
             val l = sx(o.x); val t = sy(o.y); val w = (o.w * scale).toFloat(); val h = (o.h * scale).toFloat()
+            if (o.kind != ObjectKind.FURNITURE) {
+                // the connection and the earthing: a symbol of fixed size with its name
+                val cx = l + w / 2; val cy = t + h / 2
+                supplySymbol(o.kind, cx, cy, shapes)
+                val ra = project.earthResistanceOhm?.takeIf { o.kind == ObjectKind.EARTH_ELECTRODE }?.let { v -> " Ra = ${if (v % 1.0 == 0.0) v.toInt().toString() else v.toString().replace('.', ',')} Ω" } ?: ""
+                shapes += Text(cx + 17f, cy + 2.5f, o.name + ra, 7f, bold = true)
+                if (selected == OBJECT_PREFIX + o.id) shapes += Rect(cx - 16f, cy - 13f, 32f, 26f, 1.4f, Color.ACCENT)
+                if (roomHits) hits += HitBox(OBJECT_PREFIX + o.id, cx - 16f, cy - 13f, 32f, 26f)
+                continue
+            }
             if (o.round) {
                 val pts = (0..48).map { i -> val a = 2 * PI * i / 48; (l + w / 2 + w / 2 * cos(a)).toFloat() to (t + h / 2 + h / 2 * sin(a)).toFloat() }
                 for (i in 0 until 48 step 2) shapes += Line(pts[i].first, pts[i].second, pts[i + 1].first, pts[i + 1].second, 0.8f)
@@ -338,9 +408,11 @@ class PlanLayout {
         for (pl in placed) {
             val type = pl.block.type
             val sym = mutableListOf<Shape>()
-            if (Plans.isBoard(pl.block)) boardSymbol(pl.x, pl.y, pl.ny != 0f || !pl.onWall, sym)
+            if (pl.block.smart.isNotEmpty()) smartSymbol(pl.block, pl.x, pl.y + 4f, sym)
+            else if (pl.block.type == BlockType.OMVORMER) ApplianceSymbols.draw(type, pl.x, pl.y, 17f, sym, bidirectional = pl.block.isBidirectional)
+            else if (Plans.isBoard(pl.block)) boardSymbol(pl.x, pl.y, pl.ny != 0f || !pl.onWall, sym)
             else multiSymbol(type, pl.block.outlets, pl.x, pl.y, sym, pl.block.splashProof)
-            shapes += if (type in wallMounted) sym.map { it.turn(pl.quarter, pl.x, pl.y) } else sym
+            shapes += if (type in wallMounted && pl.block.smart.isEmpty()) sym.map { it.turn(pl.quarter, pl.x, pl.y) } else sym
             val sel = selected != null && (selected == pl.item.blockId || selected == ITEM_PREFIX + pl.item.id)
             val half = 13f + (outletsOf(pl.block) - 1) * 7f
             // a multiple socket runs along its wall
@@ -379,6 +451,7 @@ class PlanLayout {
         // names of the objects where no symbol is: in the middle, else near an end
         for (o in level.objects) {
             val l = sx(o.x); val t = sy(o.y); val w = (o.w * scale).toFloat(); val h = (o.h * scale).toFloat()
+            if (o.kind != ObjectKind.FURNITURE) continue
             val size = minOf(7f, (w - 4f) / maxOf(1, o.name.length) / 0.55f, h * 0.6f)
             if (size < 4f) continue
             val tw = o.name.length * size * 0.55f; val th = size + 2f
@@ -387,7 +460,8 @@ class PlanLayout {
             if (cost(l + w / 2 - tw / 2, best - th / 2, tw, th, boxes, null) > 0f) continue
             shapes += Text(l + w / 2, best + size * 0.35f, o.name, size, anchor = Anchor.MIDDLE, color = Color.MUTED)
         }
-        for (o in level.objects) boxes += floatArrayOf(sx(o.x), sy(o.y), (o.w * scale).toFloat(), (o.h * scale).toFloat())
+        for (o in level.objects) boxes += if (o.kind == ObjectKind.FURNITURE) floatArrayOf(sx(o.x), sy(o.y), (o.w * scale).toFloat(), (o.h * scale).toFloat())
+        else floatArrayOf(sx(o.x + o.w / 2) - 16f, sy(o.y + o.h / 2) - 13f, 36f + 4.2f * o.name.length, 26f)
 
         // room names in the free middle of each room, with the floor area
         for (r in level.rooms) {
@@ -637,7 +711,7 @@ class PlanLayout {
         val free = Placed(item, block, sx(item.x), sy(item.y), 0, 0f, 0f, false)
         val board = Plans.isBoard(block)
         if (item.free || (block.type !in wallMounted && !board)) return free
-        val back = when (block.type) { BlockType.STOPCONTACT -> 9.5f; else -> if (board) 5f else 4.5f } + OUTER_WALL / 2
+        val back = if (block.smart.isNotEmpty()) 14f + OUTER_WALL / 2 else when (block.type) { BlockType.STOPCONTACT -> 9.5f; else -> if (board) 5f else 4.5f } + OUTER_WALL / 2
         val room = Plans.roomAt(level, item.x, item.y) ?: run {
             // outside: on the facade of the nearest room (within 0,4 m), facing out; else free-standing
             val (r, side) = Plans.facade(level, item.x, item.y, 0.4) ?: return free
@@ -810,6 +884,28 @@ class PlanLayout {
             out += Text(l + 46f, y + 3f, "Raam", 8f)
             y += 22f
         }
+        if (placed.any { it.block.smart.isNotEmpty() } && y < b - remarksH - 60f) {
+            smartSymbol(placed.first { it.block.smart.isNotEmpty() }.block, l + 22f, y + 4f, out)
+            out += Text(l + 46f, y + 3f, "Sturingseenheid domotica, bediend:", 8f)
+            y += 24f
+            for (c in placed.flatMap { it.block.smart }.distinct().sorted()) {
+                if (y > b - remarksH - 30f) break
+                controlSign(c, l + 22f, y - 2f, out)
+                out += Text(l + 46f, y + 1f, c.nl, 8f)
+                y += 13f
+            }
+            y += 6f
+        }
+        for (kind in level.objects.map { it.kind }.distinct().filter { it != ObjectKind.FURNITURE }.sorted()) {
+            if (y > b - remarksH - 30f) break
+            supplySymbol(kind, l + 22f, y, out)
+            out += Text(l + 46f, y + 3f, when (kind) {
+                ObjectKind.METER -> "kWh-teller (aansluiting op het net)"
+                ObjectKind.EARTH_SWITCH -> "Aardingsonderbreker"
+                else -> "Aardelektrode"
+            }, 8f)
+            y += 24f
+        }
         val wetKinds = level.objects.map { it.wet }.toSet()
         if ((WetKind.BATH in wetKinds || WetKind.SHOWER in wetKinds) && y < b - remarksH - 30f) {
             // the bath (volume 1) and the dotted line of volume 2 around it
@@ -875,6 +971,7 @@ class PlanLayout {
         BlockType.TELERUPTOR -> "Impulsschakelaar (teleruptor)"
         BlockType.TIJDSCHAKELAAR -> "Tijdschakelaar (minuterie)"
         BlockType.SCHAKELKLOK -> "Schakelklok"
+        BlockType.OMVORMER, BlockType.ZONNEPANELEN, BlockType.THUISBATTERIJ -> type.nl
         BlockType.KOELKAST -> "Koelkast"
         BlockType.DIEPVRIES -> "Diepvriezer"
         else -> "Aansluitpunt ${type.nl.lowercase()}"

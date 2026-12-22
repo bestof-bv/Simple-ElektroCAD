@@ -211,8 +211,20 @@ class AppViewModel(
 
     fun selectedBlock(): Block? = _selected.value?.let { _project.value.findBlock(it) }
 
-    fun addChild(parentId: String, type: BlockType) {
-        val b = Block.create(type)
+    fun addChild(parentId: String, type: BlockType) = addChild(parentId, com.simpleelektrocad.core.model.Variant(type))
+
+    /** Adds a new block for a picker choice (a socket with its outlets, …) below [parentId]. */
+    fun addChild(parentId: String, variant: com.simpleelektrocad.core.model.Variant) {
+        val kit = variant.kit
+        if (kit != null) {
+            // a ready-made group with its own RCD goes beside the main RCD of the board, wherever it was asked for
+            val root = _project.value.rootOf(parentId) ?: return
+            val (n, added) = com.simpleelektrocad.core.model.Macros.insertKit(root, parentId, kit)
+            commit(_project.value.mapRoot(root.id) { n })
+            _selected.value = added.id
+            return
+        }
+        val b = variant.create()
         editRoot { it.insert(parentId, b) }
         _selected.value = b.id
     }
@@ -390,9 +402,14 @@ class AppViewModel(
      * Places a device on a circuit, or on a group (RCD) with a new circuit for it (macro). Returns the circuit the
      * device is on, null when it could not be placed.
      */
-    fun placeOn(levelId: String, parentId: String, type: BlockType, x: Double, y: Double, free: Boolean = false): String? {
-        val (n, item, circuit) = Plans.placeOn(_project.value, levelId, parentId, type, x, y, free)
+    fun placeOn(levelId: String, parentId: String, type: BlockType, x: Double, y: Double, free: Boolean = false): String? =
+        placeOn(levelId, parentId, com.simpleelektrocad.core.model.Variant(type), x, y, free)
+
+    /** Places a new point for a picker choice; a double socket is one point with two outlets. */
+    fun placeOn(levelId: String, parentId: String, variant: com.simpleelektrocad.core.model.Variant, x: Double, y: Double, free: Boolean = false): String? {
+        val (n0, item, circuit) = Plans.placeOn(_project.value, levelId, parentId, variant.type, x, y, free)
         if (item == null) return null
+        val n = n0.mapRoots { r -> if (r.find(item.blockId) != null) r.update(item.blockId) { variant.apply(it) } else r }
         commit(n)
         return circuit
     }
@@ -424,6 +441,11 @@ class AppViewModel(
     fun rotateObject(levelId: String, id: String) = commit(Plans.rotateObject(_project.value, levelId, id), record = false)
 
     fun removeObject(levelId: String, id: String) = commit(Plans.removeObject(_project.value, levelId, id), record = false)
+
+    /** Fixes or frees a room ([roomId]) or, with null, every room and object of the level: locked ones do not move under the finger. */
+    fun setLocked(levelId: String, roomId: String?, locked: Boolean) = commit(Plans.setLocked(_project.value, levelId, roomId, locked), record = false)
+
+    fun setObjectLocked(levelId: String, id: String, locked: Boolean) = commit(Plans.setObjectLocked(_project.value, levelId, id, locked), record = false)
 
     /** Project when the current drag began: every step is applied to it, the whole drag is one undo step. */
     private var dragBase: Project? = null

@@ -8,6 +8,7 @@ import com.simpleelektrocad.core.model.Standards
 import com.simpleelektrocad.core.model.ancestorsOf
 import com.simpleelektrocad.core.model.circuits
 import com.simpleelektrocad.core.model.consumers
+import com.simpleelektrocad.core.model.find
 import com.simpleelektrocad.core.model.localDescendants
 import kotlin.math.sqrt
 
@@ -185,6 +186,8 @@ object Calculations {
         if (root.poles < 3) return null
         // only circuits of the board itself: sub-board circuits are already inside their feeder's Ib
         val own = analyze(project, root).filter { c -> root.ancestorsOf(c.circuitId).none { it.type == BlockType.VERDEELBORD } }
+            // an inverter feeds the board: it is no load on the phases
+            .filter { c -> root.find(c.circuitId)?.consumers()?.any { it.type == BlockType.OMVORMER } != true }
         val calcs = own.filter { !it.threePhase }.sortedByDescending { it.ib }
         val load = linkedMapOf("L1" to 0.0, "L2" to 0.0, "L3" to 0.0)
         val names = linkedMapOf<String, MutableList<String>>("L1" to mutableListOf(), "L2" to mutableListOf(), "L3" to mutableListOf())

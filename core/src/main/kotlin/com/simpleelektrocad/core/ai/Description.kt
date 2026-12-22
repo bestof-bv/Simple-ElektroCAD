@@ -4,7 +4,10 @@ import com.simpleelektrocad.core.model.Block
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.model.Standards
+import com.simpleelektrocad.core.model.find
 import com.simpleelektrocad.core.model.insert
+import com.simpleelektrocad.core.model.isKitRcd
+import com.simpleelektrocad.core.model.newId
 import com.simpleelektrocad.core.model.parentOf
 import com.simpleelektrocad.core.model.remove
 import com.simpleelektrocad.core.model.update
@@ -50,7 +53,7 @@ object Description {
         BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR, BlockType.KOOKFORNUIS, BlockType.OVEN, BlockType.VAATWASSER, BlockType.WASMACHINE, BlockType.DROOGKAST,
         BlockType.BOILER, BlockType.VERWARMING, BlockType.ACCUVERWARMING, BlockType.WARMTEPOMP, BlockType.LAADPAAL, BlockType.VENTILATIE,
         BlockType.KOELKAST, BlockType.DIEPVRIES, BlockType.MICROGOLF,
-        BlockType.KOFFIEMACHINE, BlockType.SAUNA, BlockType.POMP, BlockType.ZONNEPANELEN, BlockType.BEL, BlockType.THERMOSTAAT,
+        BlockType.KOFFIEMACHINE, BlockType.SAUNA, BlockType.POMP, BlockType.ZONNEPANELEN, BlockType.THUISBATTERIJ, BlockType.BEL, BlockType.THERMOSTAAT,
     )
 
     private val ruRooms = mapOf(
@@ -84,6 +87,7 @@ object Description {
         BlockType.SAUNA to Triple("сауна", "сауны", "саун"),
         BlockType.POMP to Triple("насос", "насоса", "насосов"),
         BlockType.ZONNEPANELEN to Triple("солнечная установка", "солнечные установки", "солнечных установок"),
+        BlockType.THUISBATTERIJ to Triple("домашняя батарея", "домашние батареи", "домашних батарей"),
         BlockType.WANDLICHTPUNT to Triple("настенный светильник", "настенных светильника", "настенных светильников"),
         BlockType.TL_ARMATUUR to Triple("люминесцентный светильник", "люминесцентных светильника", "люминесцентных светильников"),
         BlockType.PROJECTOR to Triple("прожектор", "прожектора", "прожекторов"),
@@ -110,6 +114,7 @@ object Description {
             BlockType.DIEPVRIES to ("diepvriezer" to "diepvriezers"), BlockType.MICROGOLF to ("microgolf" to "microgolven"),
             BlockType.KOFFIEMACHINE to ("koffiemachine" to "koffiemachines"), BlockType.SAUNA to ("sauna" to "sauna's"),
             BlockType.POMP to ("pomp" to "pompen"), BlockType.ZONNEPANELEN to ("zonnepanelen" to "zonnepanelen"),
+            BlockType.THUISBATTERIJ to ("thuisbatterij" to "thuisbatterijen"),
             BlockType.WANDLICHTPUNT to ("wandlichtpunt" to "wandlichtpunten"), BlockType.TL_ARMATUUR to ("ledstrip" to "ledstrips"),
             BlockType.PROJECTOR to ("projector" to "projectors"), BlockType.NOODVERLICHTING to ("noodverlichting" to "noodverlichtingen"),
             BlockType.DIMMER to ("dimmer" to "dimmers"), BlockType.DRUKKNOP to ("drukknop" to "drukknoppen"),
@@ -128,6 +133,7 @@ object Description {
             BlockType.DIEPVRIES to ("congélateur" to "congélateurs"), BlockType.MICROGOLF to ("micro-ondes" to "micro-ondes"),
             BlockType.KOFFIEMACHINE to ("machine à café" to "machines à café"), BlockType.SAUNA to ("sauna" to "saunas"),
             BlockType.POMP to ("pompe" to "pompes"), BlockType.ZONNEPANELEN to ("installation solaire" to "installations solaires"),
+            BlockType.THUISBATTERIJ to ("batterie domestique" to "batteries domestiques"),
             BlockType.WANDLICHTPUNT to ("applique" to "appliques"), BlockType.TL_ARMATUUR to ("réglette" to "réglettes"),
             BlockType.PROJECTOR to ("projecteur" to "projecteurs"), BlockType.NOODVERLICHTING to ("éclairage de secours" to "éclairages de secours"),
             BlockType.DIMMER to ("variateur" to "variateurs"), BlockType.DRUKKNOP to ("bouton-poussoir" to "boutons-poussoirs"),
@@ -146,6 +152,7 @@ object Description {
             BlockType.DIEPVRIES to ("freezer" to "freezers"), BlockType.MICROGOLF to ("microwave" to "microwaves"),
             BlockType.KOFFIEMACHINE to ("coffee machine" to "coffee machines"), BlockType.SAUNA to ("sauna" to "saunas"),
             BlockType.POMP to ("pump" to "pumps"), BlockType.ZONNEPANELEN to ("solar installation" to "solar installations"),
+            BlockType.THUISBATTERIJ to ("home battery" to "home batteries"),
             BlockType.WANDLICHTPUNT to ("wall light" to "wall lights"), BlockType.TL_ARMATUUR to ("LED strip" to "LED strips"),
             BlockType.PROJECTOR to ("floodlight" to "floodlights"), BlockType.NOODVERLICHTING to ("emergency light" to "emergency lights"),
             BlockType.DIMMER to ("dimmer" to "dimmers"), BlockType.DRUKKNOP to ("push button" to "push buttons"),
@@ -313,15 +320,39 @@ object Description {
             if (mainAmpere != null && root.type == BlockType.AANSLUITING) root = root.copy(ampere = mainAmpere)
         }
 
+        for (pt in known) if (pt.outlets > 1 && pt.mode != TextParser.Mode.REMOVE)
+            root = withOutlets(root, canon(pt.room), pt.count, pt.outlets, total = pt.mode == TextParser.Mode.SET)
+
         val lines = parts.map { pt ->
             if (!pt.recognized) return@map DescLine(pt.text, LineStatus.UNKNOWN, tr("не распознано"))
             val room = canon(pt.room)
             val sign = when (pt.mode) { TextParser.Mode.SET -> ""; TextParser.Mode.ADD -> "+"; TextParser.Mode.REMOVE -> "−" }
-            val note = "${roomName(room)} · $sign${quantity(pt.type!!, pt.count)}"
+            val note = "${roomName(room)} · $sign${quantity(pt.type!!, pt.count)}" + if (pt.outlets > 1) " ×${pt.outlets}" else ""
             if ((room to pt.type) in notFound) DescLine(pt.text, LineStatus.NOT_FOUND, tr("{0} — нет в схеме", note))
             else DescLine(pt.text, LineStatus.OK, note)
         }
         return Applied(root, lines, root != root0)
+    }
+
+    /**
+     * Makes [n0] socket points of [room] multiple sockets of [outlets]; with [total] the ones that are so already count.
+     * The number of points does not change: a multiple socket is one point.
+     */
+    private fun withOutlets(root0: Block, room: String, n0: Int, outlets: Int, total: Boolean): Block {
+        var root = root0
+        val mine = root.walk().filter { it.type == BlockType.STOPCONTACT && canon(it.room) == room }.toList()
+        var n = n0 - if (total) mine.filter { it.outlets == outlets }.sumOf { it.count } else 0
+        for (b in mine.filter { it.outlets == 1 }.reversed()) {
+            if (n <= 0) break
+            if (b.count <= n) root = root.update(b.id) { it.copy(outlets = outlets) }
+            else {
+                val parent = root.parentOf(b.id) ?: continue
+                root = root.update(b.id) { it.copy(count = it.count - n) }
+                root = root.insert(parent.id, b.copy(id = newId(), count = n, outlets = outlets))
+            }
+            n -= b.count
+        }
+        return root
     }
 
     /** Removes [n] points of [type] in [room], newest first; a removed switch keeps its lights; empty circuits go. */
@@ -342,10 +373,14 @@ object Description {
                 n -= c.count
             }
         }
-        // circuits left without anything behind them disappear
+        // circuits left without anything behind them disappear, with the inverter and DC devices of a removed source
         for (id in touched) {
-            val b = root.walk().firstOrNull { it.id == id } ?: continue
-            if (b.type == BlockType.AUTOMAAT && b.children.isEmpty()) root = root.remove(id)
+            var b = root.find(id)
+            while (b != null && b.children.isEmpty() && (b.type == BlockType.AUTOMAAT || b.type == BlockType.OMVORMER || b.type.isDcDevice)) {
+                val up = root.parentOf(b.id) ?: break
+                root = root.remove(b.id)
+                b = root.find(up.id)
+            }
         }
         return root
     }
@@ -394,19 +429,22 @@ object Description {
             threePhase = root.poles >= 3,
         )
         val gen = SchemaGenerator.generate(spec)
-        val genMain = gen.walk().firstOrNull { it.type == BlockType.DIFFERENTIEEL && (it.sensitivityMa ?: 0) >= 100 }
-        val newParts = genMain?.children ?: gen.children
-        val mainRcd = root.walk().firstOrNull { it.type == BlockType.DIFFERENTIEEL && (it.sensitivityMa ?: 0) >= 100 }
-            ?: root.walk().firstOrNull { it.type == BlockType.DIFFERENTIEEL }
+        val genMain = gen.walk().firstOrNull { it.type == BlockType.DIFFERENTIEEL && (it.sensitivityMa ?: 0) >= 100 && !it.isKitRcd() }
+        val newParts = genMain?.children ?: gen.children.filter { !it.isKitRcd() }
+        // charging points and solar panels come with their own RCD beside the main one
+        val beside = gen.children.filter { it.isKitRcd() }
+        val mainRcd = root.walk().firstOrNull { it.type == BlockType.DIFFERENTIEEL && (it.sensitivityMa ?: 0) >= 100 && !it.isKitRcd() }
+            ?: root.walk().firstOrNull { it.type == BlockType.DIFFERENTIEEL && !it.isKitRcd() }
             ?: root
         val wetRcd = root.walk().firstOrNull { d ->
-            d.type == BlockType.DIFFERENTIEEL && (d.sensitivityMa ?: 300) <= 30 && d.walk().none { it.type == BlockType.LAADPAAL }
+            d.type == BlockType.DIFFERENTIEEL && (d.sensitivityMa ?: 300) <= 30 && !d.isKitRcd()
         }
         for (part in newParts) {
             val isWet = part.type == BlockType.DIFFERENTIEEL && (part.sensitivityMa ?: 300) <= 30 && part.walk().none { it.type == BlockType.LAADPAAL }
             if (isWet && wetRcd != null) part.children.forEach { root = root.insert(wetRcd.id, it) }
             else root = root.insert(mainRcd.id, part)
         }
+        for (part in beside) root = root.insert(com.simpleelektrocad.core.model.Macros.kitHost(root, mainRcd.id).id, part)
         return root
     }
 }

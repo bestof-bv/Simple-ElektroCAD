@@ -57,13 +57,18 @@ object Standards {
      * (conservative also for XLPE-insulated XVB).
      */
     enum class InstallMethod(val ru: String, val nl: String, val iec: String) {
-        BUIS("в трубе / в стене", "in buis / ingebouwd", "B1"),
-        OPBOUW("открыто на стене", "opbouw op wand", "C"),
+        BUIS("в трубе в стене", "in buis in wand", "B1"),
+        WAND("в стене без трубы", "in wand", "C"),
+        BUIS_OPBOUW("в трубе на стене", "in buis op wand", "B1"),
+        OPBOUW("открыто на стене", "op wand", "C"),
         GROND("в земле", "in de grond", "D1"),
         ;
 
         companion object {
             fun of(name: String?): InstallMethod? = entries.firstOrNull { it.name == name }
+
+            /** How a cable counts (in the calculation and on the drawing) when nothing is chosen. */
+            val DEFAULT = BUIS
         }
     }
 
@@ -72,6 +77,8 @@ object Standards {
     /** Capacity (A) for two loaded conductors (single phase), by method. */
     private val iz2: Map<InstallMethod, List<Double>> = mapOf(
         InstallMethod.BUIS to listOf(17.5, 24.0, 32.0, 41.0, 57.0, 76.0, 101.0),
+        InstallMethod.BUIS_OPBOUW to listOf(17.5, 24.0, 32.0, 41.0, 57.0, 76.0, 101.0),
+        InstallMethod.WAND to listOf(19.5, 27.0, 36.0, 46.0, 63.0, 85.0, 112.0),
         InstallMethod.OPBOUW to listOf(19.5, 27.0, 36.0, 46.0, 63.0, 85.0, 112.0),
         InstallMethod.GROND to listOf(22.0, 29.0, 38.0, 47.0, 63.0, 81.0, 104.0),
     )
@@ -79,6 +86,8 @@ object Standards {
     /** Capacity (A) for three loaded conductors (three phase), by method. */
     private val iz3: Map<InstallMethod, List<Double>> = mapOf(
         InstallMethod.BUIS to listOf(15.5, 21.0, 28.0, 36.0, 50.0, 68.0, 89.0),
+        InstallMethod.BUIS_OPBOUW to listOf(15.5, 21.0, 28.0, 36.0, 50.0, 68.0, 89.0),
+        InstallMethod.WAND to listOf(17.5, 24.0, 32.0, 41.0, 57.0, 76.0, 96.0),
         InstallMethod.OPBOUW to listOf(17.5, 24.0, 32.0, 41.0, 57.0, 76.0, 96.0),
         InstallMethod.GROND to listOf(18.0, 24.0, 31.0, 39.0, 52.0, 67.0, 86.0),
     )
@@ -123,7 +132,7 @@ object Standards {
     fun izCorrected(b: Block): Double? {
         if (!b.hasDerating) return null
         val s = b.cableSection ?: return null
-        val method = InstallMethod.of(b.installMethod) ?: InstallMethod.BUIS
+        val method = InstallMethod.of(b.installMethod) ?: InstallMethod.DEFAULT
         val base = izBase(method, s, b.poles >= 3) ?: return null
         return base * temperatureFactor(b.ambientC ?: 30) * groupingFactor(b.bundled ?: 1)
     }
@@ -144,7 +153,7 @@ object Standards {
         BlockType.LAADPAAL -> 32 to 6.0
         BlockType.WARMTEPOMP -> 25 to 4.0
         BlockType.SAUNA -> 32 to 6.0
-        BlockType.ZONNEPANELEN -> 20 to 4.0
+        BlockType.OMVORMER, BlockType.ZONNEPANELEN, BlockType.THUISBATTERIJ -> 25 to 4.0
         BlockType.OVEN, BlockType.WASMACHINE, BlockType.DROOGKAST, BlockType.VAATWASSER,
         BlockType.BOILER, BlockType.VERWARMING, BlockType.ACCUVERWARMING, BlockType.STOPCONTACT -> 20 to 2.5
         BlockType.LICHTPUNT, BlockType.WANDLICHTPUNT, BlockType.TL_ARMATUUR, BlockType.PROJECTOR, BlockType.NOODVERLICHTING,

@@ -21,7 +21,7 @@ fun newId(): String = UUID.randomUUID().toString().substring(0, 8)
  * @param cableLengthM cable length in metres (used for voltage drop and short-circuit calculation).
  * @param tag EPLAN-style device tag override ("-F3"); blank = automatic.
  * @param breakingCapacityKa rated short-circuit breaking capacity Icn of a breaker (kA); null = not specified.
- * @param installMethod how the circuit cable is laid: an [InstallMethod] name; null = not specified (no derating).
+ * @param installMethod how the circuit cable is laid: an [InstallMethod] name; null = not specified: drawn as [Standards.InstallMethod.DEFAULT], no derating.
  * @param bundled number of loaded circuits laid together with this one (grouping factor); null = 1.
  * @param ambientC ambient temperature around the cable (°C); null = 30 °C.
  * @param modules width on the DIN rail in modules when it differs from the standard one of the type
@@ -29,6 +29,10 @@ fun newId(): String = UUID.randomUUID().toString().substring(0, 8)
  * @param outlets sockets in each point of a [BlockType.STOPCONTACT] block: 2 or 3 = a double or triple socket,
  *   which is one point (AREI: "meervoudig = 1 punt").
  * @param cableClass fire class of the cable (CPR, AREI tabel 2.23 "XVB Cca"); null = "Cca", blank = not shown.
+ * @param smart home automation (AREI tabel 2.23, J. Domotica): how the switch or socket is controlled; empty = ordinary.
+ * @param panels number of PV modules of a [BlockType.ZONNEPANELEN] block (one string), each of [panelWp] watt-peak.
+ * @param dcVolt highest DC voltage of an inverter, string or battery (V).
+ * @param capacityKwh usable capacity of a [BlockType.THUISBATTERIJ] (kWh).
  * @param splashProof a socket of a [BlockType.STOPCONTACT] block that is splash-proof or waterproof ("h" in AREI tabel 2.23).
  */
 @Serializable
@@ -57,6 +61,11 @@ data class Block(
     val outlets: Int = 1,
     val cableClass: String? = null,
     val splashProof: Boolean = false,
+    val smart: List<SmartControl> = emptyList(),
+    val panels: Int? = null,
+    val panelWp: Int? = null,
+    val dcVolt: Int? = null,
+    val capacityKwh: Double? = null,
     val children: List<Block> = emptyList(),
 ) {
     /** Compact 1P+N breaker: phase and neutral switched, one module wide. */
@@ -87,6 +96,26 @@ data class Block(
         return listOf(cableType ?: "XVB", effectiveCableClass, "${cores}G$sec").filter { it.isNotBlank() }.joinToString(" ")
     }
 
+    /** Peak power of a PV string in watt, when both the number and the power of the modules are known. */
+    val peakPowerW: Int? get() = panels?.let { n -> panelWp?.let { n * it } }
+
+    /** An inverter that also charges a battery: AC <-> DC. */
+    val isBidirectional: Boolean get() = type == BlockType.OMVORMER && descendants().any { it.type == BlockType.THUISBATTERIJ }
+
+    /** What must be written beside a source (AREI tabel 2.23, H. Bronnen): power, voltages, number of modules. */
+    fun sourceLines(): List<String> {
+        fun k(w: Int) = (w / 1000.0).let { v -> (if (v % 1.0 == 0.0) v.toInt().toString() else "%.2f".format(java.util.Locale.ROOT, v).trimEnd('0')).replace('.', ',') }
+        return when (type) {
+            BlockType.OMVORMER -> listOf("Pmax ${k(effectivePowerW)} kVA",
+                listOfNotNull(if (poles >= 4) "3N~400V" else if (poles == 3) "3~230V" else "1N~230V", dcVolt?.let { "$it V=" }).joinToString(" / "))
+            BlockType.ZONNEPANELEN -> listOfNotNull(
+                if (panels != null) "$panels" + (panelWp?.let { " × $it Wp" } ?: " panelen") else null,
+                listOfNotNull(peakPowerW?.let { "${k(it)} kWp" }, dcVolt?.let { "$it V=" }).joinToString(" · ").ifBlank { null })
+            BlockType.THUISBATTERIJ -> listOfNotNull(capacityKwh?.let { "${k((it * 1000).toInt())} kWh" }, dcVolt?.let { "$it V=" })
+            else -> emptyList()
+        }
+    }
+
     fun displayName(): String = label.ifBlank { type.nl }
 
     companion object {
@@ -107,12 +136,24 @@ data class Block(
         }
 
         /** A circuit breaker sized for a given dedicated appliance, containing it. */
-        fun dedicatedCircuit(appliance: Block): Block {
+        fun dedicatedCircuit(appliance0: Block): Block {
+            // panels and a battery reach the AC side only through an inverter
+            val appliance = if (appliance0.type.isDcSource) create(BlockType.OMVORMER).copy(room = appliance0.room, children = listOf(appliance0)) else appliance0
             val (a, s) = Standards.recommendedCircuit(appliance.type)
             val poles = if (appliance.poles >= 3) appliance.poles else 2
             return create(BlockType.AUTOMAAT).copy(ampere = a, cableSection = s, poles = poles, children = listOf(appliance))
         }
     }
+}
+
+/** Ways a control unit of a home automation system is operated (AREI tabel 2.23, J. Domotica), in drawing order. */
+@Serializable
+enum class SmartControl(val ru: String, val nl: String) {
+    LOCAL("кнопкой на месте", "lokale sturing door drukknop"),
+    WIRELESS("по радио / с телефона", "draadloze sturing"),
+    PROGRAMMED("по расписанию", "geprogrammeerde sturing"),
+    DETECTION("по датчику", "sturing door detectie"),
+    EXTENSION("дополнительной кнопкой", "uitbreiding van de sturing door drukknop"),
 }
 
 /**

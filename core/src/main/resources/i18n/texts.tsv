@@ -36,8 +36,6 @@ Situatieschema этажа: комнаты, розетки, свет, прохо�
 {0}: в объёме {1} ({2}) — только стационарный аппарат, допущенный для этого объёма, IPX4, УЗО 30 mA.	{0}: in volume {1} ({2}) — alleen een vast toestel dat voor dit volume toegelaten is, IPX4, differentieel 30 mA.	{0} : dans le volume {1} ({2}) — uniquement un appareil fixe admis pour ce volume, IPX4, différentiel 30 mA.	{0}: in zone {1} ({2}) — only a fixed appliance approved for this zone, IPX4, 30 mA RCD.
 {0}: розетка в объёме 3 ({1}) — нужна защита УЗО 30 mA.	{0}: stopcontact in volume 3 ({1}) — beveiliging door differentieel 30 mA nodig.	{0} : prise dans le volume 3 ({1}) — protection par différentiel 30 mA nécessaire.	{0}: socket in zone 3 ({1}) — 30 mA RCD protection needed.
 Зарядная станция (laadpaal) в {0} должна быть защищена УЗО 30 mA типа A (с детекцией 6 mA DC) или B.	De laadpaal in {0} moet beveiligd zijn door een differentieel 30 mA type A (met 6 mA DC-detectie) of B.	La borne de recharge dans {0} doit être protégée par un différentiel 30 mA de type A (avec détection 6 mA DC) ou B.	The EV charger in {0} must be protected by a 30 mA RCD of type A (with 6 mA DC detection) or B.
-Для laadpaal УЗО типа AC недостаточно — нужен тип A (или B).	Voor een laadpaal volstaat een differentieel type AC niet — type A (of B) nodig.	Pour une borne de recharge, un différentiel de type AC ne suffit pas — il faut un type A (ou B).	A type AC RCD is not enough for an EV charger — type A (or B) is needed.
-Сменить тип УЗО на A	Type differentieel wijzigen naar A	Passer le différentiel en type A	Change the RCD type to A
 {0}: не указан номинал автомата.	{0}: nominale stroom van de automaat niet opgegeven.	{0} : calibre du disjoncteur non indiqué.	{0}: breaker rating not given.
 Установить 16 A	16 A instellen	Régler sur 16 A	Set 16 A
 {0}: не указано сечение кабеля.	{0}: kabeldoorsnede niet opgegeven.	{0} : section du câble non indiquée.	{0}: cable cross-section not given.
@@ -267,7 +265,6 @@ Hager: Volta — 12, Gamma — 13, Vega — 18, Vega D — 24 модуля в р
 Длина кабеля, м (для ΔU и Ik)	Kabellengte, m (voor ΔU en Ik)	Longueur de câble, m (pour ΔU et Ik)	Cable length, m (for ΔU and Ik)
 Условия прокладки (поправки к Iz, IEC 60364-5-52)	Plaatsingsvoorwaarden (correcties op Iz, IEC 60364-5-52)	Conditions de pose (corrections de Iz, CEI 60364-5-52)	Installation conditions (corrections to Iz, IEC 60364-5-52)
 Способ прокладки	Plaatsingswijze	Mode de pose	Installation method
-не указан (без поправок)	niet opgegeven (zonder correcties)	non indiqué (sans corrections)	not given (no corrections)
 Линий в одном пучке / трубе	Kringen in één bundel / buis	Circuits dans un même faisceau / tube	Circuits in one bundle / conduit
 1 (отдельно)	1 (apart)	1 (séparé)	1 (separate)
 Температура среды	Omgevingstemperatuur	Température ambiante	Ambient temperature
@@ -431,9 +428,7 @@ Ik,max {0} кА / Icn {1}	Ik,max {0} kA / Icn {1}	Ik,max {0} kA / Icn {1}	Ik,max
 Кофемашина	Koffiemachine	Machine à café	Coffee machine
 Сауна	Sauna	Sauna	Sauna
 Насос	Pomp	Pompe	Pump
-Солнечные панели (инвертор)	Zonnepanelen (omvormer)	Panneaux solaires (onduleur)	Solar panels (inverter)
 Другой потребитель	Andere verbruiker	Autre récepteur	Other load
-в трубе / в стене	in buis / ingebouwd	sous tube / encastré	in conduit / in the wall
 открыто на стене	opbouw op de muur	apparent sur le mur	surface-mounted on the wall
 в земле	in de grond	enterré	in the ground
 ванна	bad	baignoire	bath
@@ -531,3 +526,67 @@ PRO не активна.	PRO is niet actief.	PRO n'est pas actif.	PRO is not act
 Исполнение	Uitvoering	Exécution	Type
 брызгозащищённая / влагозащищённая (h)	spatwaterdicht / waterdicht (h)	étanche aux projections / étanche (h)	splash-proof / waterproof (h)
 обычная, с защитой от детей	gewoon, met kinderbescherming	normale, avec sécurité enfants	standard, with child protection
+Закрепить всё	Alles vastzetten	Tout verrouiller	Lock all
+Закрепить	Vastzetten	Verrouiller	Lock
+{0} · {1} × {2} м · закреплена	{0} · {1} × {2} m · vastgezet	{0} · {1} × {2} m · verrouillée	{0} · {1} × {2} m · locked
+Розетки	Stopcontacten	Prises	Sockets
+Освещение	Verlichting	Éclairage	Lighting
+Аппараты в щите	Toestellen in het bord	Appareils du tableau	Devices in the board
+Стирка и вода	Was en water	Lessive et eau	Laundry and water
+Отопление и климат	Verwarming en klimaat	Chauffage et climat	Heating and climate
+Энергия	Energie	Énergie	Energy
+Прочее	Overige	Divers	Other
+Брызгозащищённая розетка (h)	Spatwaterdicht stopcontact (h)	Prise étanche (h)	Splash-proof socket (h)
+Двойная розетка — 1 точка	Dubbel stopcontact — 1 punt	Prise double — 1 point	Double socket — 1 point
+Тройная розетка — 1 точка	Drievoudig stopcontact — 1 punt	Prise triple — 1 point	Triple socket — 1 point
+Четверная розетка — 1 точка	Viervoudig stopcontact — 1 punt	Prise quadruple — 1 point	Quadruple socket — 1 point
+Ввод и заземление	Aansluiting en aarding	Raccordement et terre	Supply and earthing
+Коснитесь плана, чтобы поставить счётчик, разъединитель заземления или заземлитель. Они рисуются символом AREI и попадают в легенду; сопротивление Ra берётся из свойств проекта.	Tik op het plan om de teller, de aardingsonderbreker of de aardelektrode te plaatsen. Ze krijgen hun AREI-symbool en staan in de legende; de weerstand Ra komt uit de projecteigenschappen.	Touchez le plan pour placer le compteur, le sectionneur de terre ou la prise de terre. Ils sont dessinés avec leur symbole RGIE et figurent dans la légende ; la résistance Ra vient des propriétés du projet.	Tap the plan to place the meter, the earthing disconnector or the earth electrode. They get their AREI symbol and appear in the legend; the resistance Ra comes from the project properties.
+Розеток в точке (это одна точка)	Stopcontacten in dit punt (telt als één punt)	Prises dans ce point (compte pour un point)	Sockets in this point (counts as one point)
+Номинал главного автомата (hoofdautomaat)	Stroom van de hoofdautomaat	Calibre du disjoncteur principal	Rating of the main breaker (hoofdautomaat)
+{0} (по умолчанию)	{0} (standaard)	{0} (par défaut)	{0} (default)
+в трубе в стене	in buis in de wand	sous tube dans le mur	in conduit in the wall
+в стене без трубы	in de wand, zonder buis	dans le mur, sans tube	in the wall, no conduit
+в трубе на стене	in buis op de wand	sous tube sur le mur	in conduit on the wall
+Счётчик (ввод сети)	Teller (aansluiting op het net)	Compteur (raccordement au réseau)	Meter (grid connection)
+Разъединитель заземления	Aardingsonderbreker	Sectionneur de terre	Earthing disconnector
+Заземлитель	Aardelektrode	Prise de terre	Earth electrode
+Выключатель постоянного тока (DC)	DC-lastscheider	Interrupteur-sectionneur DC	DC switch-disconnector
+Предохранитель DC	DC-smeltzekering	Fusible DC	DC fuse
+Защита от перенапряжения DC (УЗИП)	Overspanningsbeveiliging DC	Parafoudre DC	DC surge protection
+Инвертор	Omvormer	Onduleur	Inverter
+Солнечные панели	Zonnepanelen	Panneaux solaires	Solar panels
+Домашняя батарея	Thuisbatterij	Batterie domestique	Home battery
+кнопкой на месте	drukknop ter plaatse	bouton-poussoir local	local push button
+по радио / с телефона	draadloos / telefoon	sans fil / téléphone	wireless / phone
+по расписанию	programma	programme	schedule
+по датчику	detector	détecteur	sensor
+дополнительной кнопкой	extra drukknop	bouton-poussoir supplémentaire	extra push button
+отдельное УЗО 30 mA тип B + автомат + зарядная станция, рядом с главным УЗО	eigen differentieel 30 mA type B + automaat + laadpaal, naast het hoofddifferentieel	différentiel propre 30 mA type B + disjoncteur + borne, à côté du différentiel principal	own RCD 30 mA type B + breaker + charging point, beside the main RCD
+Для laadpaal УЗО типа AC недостаточно — нужен тип B (или A, если станция сама отключается при 6 mA DC).	Voor een laadpaal volstaat een differentieel type AC niet: neem type B (of A, als de laadpaal zelf afschakelt bij 6 mA DC).	Pour une borne de recharge, un différentiel de type AC ne suffit pas : prenez le type B (ou A, si la borne coupe elle-même à 6 mA DC).	A type AC RCD is not enough for a charging point: use type B (or A, if the charger itself switches off at 6 mA DC).
+УЗО зарядной станции защищает и другие линии — по AREI 7.22.4 у каждой точки зарядки своё УЗО 30 mA.	Het differentieel van de laadpaal beschermt ook andere kringen. Volgens AREI 7.22.4 heeft elk laadpunt een eigen differentieel van 30 mA.	Le différentiel de la borne protège aussi d'autres circuits. Selon le RGIE 7.22.4, chaque point de recharge a son propre différentiel de 30 mA.	The RCD of the charging point also protects other circuits. AREI 7.22.4 wants an RCD of 30 mA for each charging point.
+УЗО типа B стоит за УЗО типа A: постоянный ток утечки может вывести УЗО типа A из строя. Поставьте УЗО типа B рядом с главным, как на рисунке 3.1 AREI.	Het differentieel type B staat achter een type A: een lekstroom in gelijkstroom kan dat type A blind maken. Zet het type B naast het hoofddifferentieel, zoals in figuur 3.1 van het AREI.	Le différentiel de type B est placé derrière un type A : un courant de fuite continu peut aveugler ce type A. Placez le type B à côté du différentiel principal, comme à la figure 3.1 du RGIE.	The type B RCD stands behind a type A one: a DC leakage current can blind that type A. Put the type B beside the main RCD, as in AREI figure 3.1.
+Своё УЗО 30 mA тип B рядом с главным	Eigen differentieel 30 mA type B naast het hoofddifferentieel	Différentiel propre 30 mA type B à côté du principal	Own RCD 30 mA type B beside the main one
+«{0}» подключается к сети только через инвертор.	«{0}» sluit u alleen via een omvormer op het net aan.	« {0} » se raccorde au réseau uniquement par un onduleur.	"{0}" connects to the grid only through an inverter.
+Добавить инвертор	Omvormer toevoegen	Ajouter un onduleur	Add an inverter
+Солнечные панели: укажите число панелей и мощность одной (Wp) — AREI требует их на схеме и в протоколе.	Zonnepanelen: vul het aantal panelen en het vermogen per paneel (Wp) in. Het AREI vraagt die gegevens.	Panneaux solaires : indiquez le nombre de panneaux et la puissance d'un panneau (Wp). Le RGIE demande ces données.	Solar panels: enter the number of panels and the power of one panel (Wp). The AREI asks for these.
+Домашняя батарея: укажите ёмкость в kWh.	Thuisbatterij: vul de capaciteit in kWh in.	Batterie domestique : indiquez la capacité en kWh.	Home battery: enter the capacity in kWh.
+Инверторы вместе {0} kVA: правила AREI 7.112 для жилья действуют до 10 kVA, выше нужна защита развязки (Synergrid C10/11).	Omvormers samen {0} kVA: hoofdstuk 7.112 van het AREI geldt tot 10 kVA. Vraag boven die grens de voorwaarden van Synergrid C10/11 na bij de netbeheerder.	Onduleurs ensemble {0} kVA : le chapitre 7.112 du RGIE vaut jusqu'à 10 kVA. Au-delà, vérifiez les conditions Synergrid C10/11 auprès du gestionnaire de réseau.	Inverters together {0} kVA: AREI chapter 7.112 applies up to 10 kVA. Above that, check the Synergrid C10/11 conditions with the grid operator.
+К инвертору не подключены ни панели, ни батарея.	Aan de omvormer hangen geen panelen en geen batterij.	Aucun panneau ni batterie n'est raccordé à l'onduleur.	No panels or battery are connected to the inverter.
+Инвертор: не показан выключатель постоянного тока (DC). Если он встроен в инвертор, это нормально.	Omvormer: er staat geen DC-lastscheider op het schema. Zit hij in de omvormer ingebouwd, dan is dat in orde.	Onduleur : aucun interrupteur-sectionneur DC n'est dessiné. S'il est intégré à l'onduleur, c'est en ordre.	Inverter: no DC switch-disconnector is drawn. If it is built into the inverter, that is fine.
+Солнечная установка (AREI 7.112): заземлите рамы панелей (от 2,5 мм² с защитой, от 4 мм² без неё), промаркируйте провода DC и AC, повесьте таблички «Niet onderbreken bij belasting» и «Elektrische installatie altijd onder spanning».	Zonnepanelen (AREI 7.112): aard de frames (minstens 2,5 mm² beschermd, 4 mm² onbeschermd), merk de DC- en AC-geleiders en hang de borden «Niet onderbreken bij belasting» en «Elektrische installatie altijd onder spanning».	Panneaux solaires (RGIE 7.112) : mettez les cadres à la terre (au moins 2,5 mm² protégé, 4 mm² non protégé), marquez les conducteurs DC et AC et posez les panneaux « Niet onderbreken bij belasting » et « Elektrische installatie altijd onder spanning ».	Solar panels (AREI 7.112): earth the frames (at least 2.5 mm² protected, 4 mm² unprotected), mark the DC and AC conductors and put up the signs "Niet onderbreken bij belasting" and "Elektrische installatie altijd onder spanning".
+Дом с солнечными панелями, батареей и зарядкой	Woning met zonnepanelen, batterij en laadpaal	Maison avec panneaux solaires, batterie et borne	House with solar panels, battery and charging point
+3N~400 V: гибридный инвертор 8 kVA, две цепочки панелей, батарея 10 kWh, зарядная станция 11 kW за своим УЗО типа B, домотика	3N~400 V: hybride omvormer 8 kVA, twee strings, batterij 10 kWh, laadpaal 11 kW achter een eigen differentieel type B, domotica	3N~400 V : onduleur hybride 8 kVA, deux chaînes, batterie 10 kWh, borne 11 kW derrière son différentiel de type B, domotique	3N~400 V: hybrid inverter 8 kVA, two strings, battery 10 kWh, charging point 11 kW behind its own type B RCD, home automation
+Домотика	Domotica	Domotique	Home automation
+Готовые узлы со своим УЗО	Kant-en-klare groepen met eigen differentieel	Groupes prêts à l'emploi avec leur différentiel	Ready-made groups with their own RCD
+Зарядная станция: УЗО 30 mA тип B + автомат	Laadpaal: differentieel 30 mA type B + automaat	Borne de recharge : différentiel 30 mA type B + disjoncteur	Charging point: RCD 30 mA type B + breaker
+Солнечные панели: УЗО + автомат + инвертор	Zonnepanelen: differentieel + automaat + omvormer	Panneaux solaires : différentiel + disjoncteur + onduleur	Solar panels: RCD + breaker + inverter
+Солнечные панели с батареей: гибридный инвертор	Zonnepanelen met batterij: hybride omvormer	Panneaux solaires avec batterie : onduleur hybride	Solar panels with battery: hybrid inverter
+домотика: {0}	domotica: {0}	domotique : {0}	home automation: {0}
+Домотика: чем управляется (пусто = обычный аппарат)	Domotica: hoe wordt het bediend? (leeg = gewoon toestel)	Domotique : comment est-il commandé ? (vide = appareil ordinaire)	Home automation: how is it operated? (empty = ordinary device)
+Подключение к сети	Aansluiting op het net	Raccordement au réseau	Grid connection
+Число панелей в цепочке	Aantal panelen in de string	Nombre de panneaux dans la chaîne	Number of panels in the string
+Мощность одной панели, Wp	Vermogen per paneel, Wp	Puissance d'un panneau, Wp	Power of one panel, Wp
+Ёмкость, kWh	Capaciteit, kWh	Capacité, kWh	Capacity, kWh
+Наибольшее напряжение постоянного тока, V	Hoogste gelijkspanning, V	Tension continue maximale, V	Highest DC voltage, V
+Сечение кабеля постоянного тока, мм²	Doorsnede van de DC-kabel, mm²	Section du câble DC, mm²	Section of the DC cable, mm²

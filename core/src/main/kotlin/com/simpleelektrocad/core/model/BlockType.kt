@@ -49,6 +49,10 @@ enum class BlockType(
     TIJDSCHAKELAAR("Tijdschakelaar (minuterie)", "Таймер освещения (минутерия)", Category.CONTROL, "TS"),
     /** Time switch with a programme (e.g. the boiler on night tariff), on the DIN rail. */
     SCHAKELKLOK("Schakelklok", "Таймер по расписанию", Category.CONTROL, "SK"),
+    /** Devices on the DC side of an inverter. */
+    DC_SCHEIDER("DC-lastscheider", "Выключатель постоянного тока (DC)", Category.CONTROL, "DC"),
+    DC_ZEKERING("DC-smeltzekering", "Предохранитель DC", Category.CONTROL, "gPV"),
+    DC_OVERSPANNING("Overspanningsbeveiliging DC", "Защита от перенапряжения DC (УЗИП)", Category.CONTROL, "SPD"),
     /** Any other modular device on the rail (contactor, timer, surge arrester, …); its width is set by the user. */
     MODULAIR("Modulair toestel", "Компонент щита", Category.CONTROL, "MT"),
     STOPCONTACT("Stopcontact", "Розетка", Category.CONSUMER, "SC", 300),
@@ -76,7 +80,10 @@ enum class BlockType(
     KOFFIEMACHINE("Koffiemachine", "Кофемашина", Category.CONSUMER, "KM", 1500),
     SAUNA("Sauna", "Сауна", Category.CONSUMER, "SA", 6000),
     POMP("Pomp", "Насос", Category.CONSUMER, "PO", 750),
-    ZONNEPANELEN("Zonnepanelen (omvormer)", "Солнечные панели (инвертор)", Category.CONSUMER, "PV", 0),
+    /** Inverter: the AC circuit on one side, PV strings and a battery (its children) on the DC side. */
+    OMVORMER("Omvormer", "Инвертор", Category.CONSUMER, "OMV", 5000),
+    ZONNEPANELEN("Zonnepanelen", "Солнечные панели", Category.CONSUMER, "PV", 0),
+    THUISBATTERIJ("Thuisbatterij", "Домашняя батарея", Category.CONSUMER, "BAT", 0),
     DIVERS("Ander toestel", "Другой потребитель", Category.CONSUMER, "?", 1000),
     ;
 
@@ -87,6 +94,9 @@ enum class BlockType(
 
     /** Switches of any kind (they control the lights hanging below them). */
     val isSwitch: Boolean get() = this == SCHAKELAAR || isMultiWay || this == DIMMER || this == DRUKKNOP || this == BEWEGINGSMELDER
+
+    /** Can be a control unit of a home automation system (AREI tabel 2.23, J): a switch or a switched socket. */
+    val canBeSmart: Boolean get() = isSwitch || this == STOPCONTACT || this == THERMOSTAAT
 
     /** Light points of any kind (AREI tabel 2.23: lichtpunt, wandlichtpunt, fluorescentie, projector, noodverlichting). */
     val isLight: Boolean get() = this in lights
@@ -99,7 +109,16 @@ enum class BlockType(
      * a PV inverter because nothing else may be connected to its circuit.
      */
     val needsDedicatedCircuit: Boolean
-        get() = this in setOf(KOOKFORNUIS, OVEN, WASMACHINE, DROOGKAST, VAATWASSER, BOILER, VERWARMING, ACCUVERWARMING, WARMTEPOMP, LAADPAAL, DIEPVRIES, SAUNA, ZONNEPANELEN, POMP)
+        get() = this in setOf(KOOKFORNUIS, OVEN, WASMACHINE, DROOGKAST, VAATWASSER, BOILER, VERWARMING, ACCUVERWARMING, WARMTEPOMP, LAADPAAL, DIEPVRIES, SAUNA, OMVORMER, ZONNEPANELEN, THUISBATTERIJ, POMP)
+
+    /** Sources: they feed the installation instead of taking power from it. */
+    val isSource: Boolean get() = this == OMVORMER || isDcSource
+
+    /** Sources on the DC side: only behind an inverter. */
+    val isDcSource: Boolean get() = this == ZONNEPANELEN || this == THUISBATTERIJ
+
+    /** Devices between the inverter and a DC source. */
+    val isDcDevice: Boolean get() = this == DC_SCHEIDER || this == DC_ZEKERING || this == DC_OVERSPANNING
 
     /** Appliances that must be behind a 30 mA RCD (AREI art. 86 / wet appliances). */
     val needs30mA: Boolean
@@ -119,8 +138,10 @@ enum class BlockType(
             HOOFDSCHAKELAAR -> listOf(DIFFERENTIEEL, AUTOMAAT)
             DIFFERENTIEEL -> listOf(DIFFERENTIEEL, AUTOMAAT)
             AUTOMAAT -> listOf(SCHAKELAAR, WISSELSCHAKELAAR, DIMMER, DRUKKNOP, BEWEGINGSMELDER, TELERUPTOR, TIJDSCHAKELAAR,
-                SCHAKELKLOK, THERMOSTAAT, MODULAIR, VERDEELBORD) + consumers
-            MODULAIR, SCHAKELKLOK -> consumers
+                SCHAKELKLOK, THERMOSTAAT, MODULAIR, VERDEELBORD) + consumers.filter { !it.isDcSource }
+            MODULAIR -> consumers.filter { !it.isDcSource }
+            SCHAKELKLOK -> consumers.filter { !it.isSource }
+            OMVORMER, DC_SCHEIDER, DC_ZEKERING, DC_OVERSPANNING -> listOf(DC_SCHEIDER, DC_ZEKERING, DC_OVERSPANNING, ZONNEPANELEN, THUISBATTERIJ)
             SCHAKELAAR, TELERUPTOR, DIMMER, DRUKKNOP, BEWEGINGSMELDER, TIJDSCHAKELAAR -> switched
             THERMOSTAAT -> listOf(VERWARMING, ACCUVERWARMING, WARMTEPOMP, BOILER)
             // a two-way switch continues to the next switching point (intermediate or the second two-way switch)
