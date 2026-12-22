@@ -1,11 +1,12 @@
 name: Website
 
 # Publishes site/ (product page with download links) and the PDF manuals (site/manual) to GitHub Pages.
-# Needs Settings → Pages → Source: "GitHub Actions".
+# Needs Settings → Pages → Source: "GitHub Actions". The release workflow runs it again after each release,
+# so the download buttons point at the new files.
 on:
   push:
     branches: [claude/zealous-pascal-wu3w9h, claude/zealous-knuth-ey1d1e]
-    paths: [site/**, docs/manual-*.pdf, .github/workflows/pages.yml]
+    paths: [site/**, docs/manual-*.pdf, tools/site_links.py, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -28,6 +29,15 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Manuals (direct links site/manual/manual-<lang>.pdf, used by the site and the app)
         run: mkdir -p site/manual && cp docs/manual-*.pdf site/manual/
+      - name: Download buttons link straight to the files of the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${{ github.repository }}/releases/latest" > "$RUNNER_TEMP/release.json"; then
+            python3 tools/site_links.py "$RUNNER_TEMP/release.json" site/index.html
+          else
+            echo "::warning::no release found, the buttons keep the link to the release page"
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
