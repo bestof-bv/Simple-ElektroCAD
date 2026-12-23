@@ -1,5 +1,24 @@
 package com.simpleelektrocad.app
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import com.simpleelektrocad.app.ui.LocalWide
+import com.simpleelektrocad.app.ui.Tokens
+import com.simpleelektrocad.app.ui.WIDE_FROM
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -37,9 +56,8 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.simpleelektrocad.app.ui.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -93,78 +111,77 @@ private fun AppContent(vm: AppViewModel) {
     var page by remember { mutableIntStateOf(0) }
     fun safely(action: () -> Unit) = ui.safely(action)
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(project.name, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
-                actions = {
-                    IconButton(onClick = vm::undo, enabled = canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, tr("Отменить")) }
-                    Box {
-                        IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, tr("Меню")) }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text(tr("Свойства проекта")) }, onClick = { menu = false; showProject = true })
-                            DropdownMenuItem(text = { Text(tr("Новый проект")) }, onClick = { menu = false; vm.newProject(); page = 0 })
-                            DropdownMenuItem(text = { Text(tr("Примеры схем")) }, onClick = { menu = false; showExamples = true })
-                            DropdownMenuItem(text = { Text(tr("Экспорт PDF (EPLAN A3, все листы)")) }, onClick = {
-                                menu = false; safely { ui.pdf(project) }
-                            })
-                            DropdownMenuItem(text = { Text(tr("Экспорт DXF (все листы)")) }, onClick = {
-                                menu = false; safely { ui.dxf(project) }
-                            })
-                            DropdownMenuItem(text = { Text(tr("Перечень материалов (CSV)")) }, onClick = {
-                                menu = false; safely { ui.bomCsv(project) }
-                            })
-                            DropdownMenuItem(text = { Text(tr("Экспорт SVG (текущий лист)")) }, onClick = {
-                                menu = false; safely { ui.svg(project, page) }
-                            })
-                            DropdownMenuItem(text = { Text(tr("Экспорт проекта (JSON)")) }, onClick = {
-                                menu = false; safely { ui.json("${Exports.safeName(project)}.json", vm.exportJson()) }
-                            })
-                            DropdownMenuItem(text = { Text(tr("Импорт проекта (JSON)")) }, onClick = {
-                                menu = false; ui.openText { ui.toast(if (vm.importJson(it)) tr("Проект импортирован") else tr("Не удалось прочитать файл")) }
-                            })
-                            DropdownMenuItem(text = { Text(tr("Профиль проверки ({0})", project.checks.name)) }, onClick = { menu = false; showProfile = true })
-                            DropdownMenuItem(text = { Text("PRO") }, onClick = { menu = false; showSettings = true })
-                            DropdownMenuItem(text = { Text("Язык · Taal · Langue · Language") }, onClick = { menu = false; showLang = true })
-                            DropdownMenuItem(text = { Text(tr("Руководство пользователя (PDF)")) }, onClick = {
-                                menu = false; ui.openUrl(com.simpleelektrocad.core.Manual.pdfUrl(com.simpleelektrocad.core.i18n.I18n.lang))
-                            })
-                            DropdownMenuItem(text = { Text(tr("Проверить обновления")) }, onClick = {
-                                menu = false; vm.checkUpdates(ui.version, manual = true) { ui.toast(it, long = true) }
-                            })
-                            HorizontalDivider()
-                            DropdownMenuItem(text = { Text(tr("Версия {0}", ui.version), style = MaterialTheme.typography.bodySmall) }, onClick = { menu = false }, enabled = false)
+    val errors = findings.count { it.severity == Severity.ERROR }
+    val tabs = listOf(
+        MainTab(0, tr("Схема"), Icons.Default.AccountTree), MainTab(1, tr("План"), Icons.Default.Map), MainTab(4, tr("Щит"), Icons.Default.ViewModule),
+        MainTab(2, tr("Блоки"), Icons.Default.Widgets), MainTab(3, tr("ИИ"), Icons.Default.AutoAwesome, errors),
+    )
+    val actions: @Composable RowScope.() -> Unit = {
+        IconButton(onClick = vm::undo, enabled = canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, tr("Отменить")) }
+        Box {
+            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, tr("Меню")) }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { Text(tr("Свойства проекта")) }, onClick = { menu = false; showProject = true })
+                DropdownMenuItem(text = { Text(tr("Новый проект")) }, onClick = { menu = false; vm.newProject(); page = 0 })
+                DropdownMenuItem(text = { Text(tr("Примеры схем")) }, onClick = { menu = false; showExamples = true })
+                DropdownMenuItem(text = { Text(tr("Экспорт PDF (EPLAN A3, все листы)")) }, onClick = {
+                    menu = false; safely { ui.pdf(project) }
+                })
+                DropdownMenuItem(text = { Text(tr("Экспорт DXF (все листы)")) }, onClick = {
+                    menu = false; safely { ui.dxf(project) }
+                })
+                DropdownMenuItem(text = { Text(tr("Перечень материалов (CSV)")) }, onClick = {
+                    menu = false; safely { ui.bomCsv(project) }
+                })
+                DropdownMenuItem(text = { Text(tr("Экспорт SVG (текущий лист)")) }, onClick = {
+                    menu = false; safely { ui.svg(project, page) }
+                })
+                DropdownMenuItem(text = { Text(tr("Экспорт проекта (JSON)")) }, onClick = {
+                    menu = false; safely { ui.json("${Exports.safeName(project)}.json", vm.exportJson()) }
+                })
+                DropdownMenuItem(text = { Text(tr("Импорт проекта (JSON)")) }, onClick = {
+                    menu = false; ui.openText { ui.toast(if (vm.importJson(it)) tr("Проект импортирован") else tr("Не удалось прочитать файл")) }
+                })
+                DropdownMenuItem(text = { Text(tr("Профиль проверки ({0})", project.checks.name)) }, onClick = { menu = false; showProfile = true })
+                DropdownMenuItem(text = { Text("PRO") }, onClick = { menu = false; showSettings = true })
+                DropdownMenuItem(text = { Text("Язык · Taal · Langue · Language") }, onClick = { menu = false; showLang = true })
+                DropdownMenuItem(text = { Text(tr("Руководство пользователя (PDF)")) }, onClick = {
+                    menu = false; ui.openUrl(com.simpleelektrocad.core.Manual.pdfUrl(com.simpleelektrocad.core.i18n.I18n.lang))
+                })
+                DropdownMenuItem(text = { Text(tr("Проверить обновления")) }, onClick = {
+                    menu = false; vm.checkUpdates(ui.version, manual = true) { ui.toast(it, long = true) }
+                })
+                HorizontalDivider()
+                DropdownMenuItem(text = { Text(tr("Версия {0}", ui.version), style = MaterialTheme.typography.bodySmall) }, onClick = { menu = false }, enabled = false)
+            }
+        }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= WIDE_FROM
+        CompositionLocalProvider(LocalWide provides wide) {
+            Scaffold(
+                topBar = {
+                    if (wide) WideTopBar(project.name, tabs, tab, { tab = it }, actions)
+                    else TopAppBar(title = { Text(project.name, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) }, actions = actions)
+                },
+                bottomBar = {
+                    if (!wide) NavigationBar {
+                        tabs.forEach { t ->
+                            NavigationBarItem(selected = tab == t.id, onClick = { tab = t.id }, icon = { TabIcon(t) }, label = { Text(t.name) })
                         }
                     }
                 },
-            )
-        },
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(selected = tab == 0, onClick = { tab = 0 },
-                    icon = { Icon(Icons.Default.AccountTree, null) }, label = { Text(tr("Схема")) })
-                NavigationBarItem(selected = tab == 1, onClick = { tab = 1 },
-                    icon = { Icon(Icons.Default.Map, null) }, label = { Text(tr("План")) })
-                NavigationBarItem(selected = tab == 4, onClick = { tab = 4 },
-                    icon = { Icon(Icons.Default.ViewModule, null) }, label = { Text(tr("Щит")) })
-                NavigationBarItem(selected = tab == 2, onClick = { tab = 2 },
-                    icon = { Icon(Icons.Default.Widgets, null) }, label = { Text(tr("Блоки")) })
-                val errors = findings.count { it.severity == Severity.ERROR }
-                NavigationBarItem(selected = tab == 3, onClick = { tab = 3 },
-                    icon = {
-                        BadgedBox(badge = { if (errors > 0) Badge { Text("${errors}") } }) { Icon(Icons.Default.AutoAwesome, null) }
-                    },
-                    label = { Text(tr("ИИ")) })
-            }
-        },
-    ) { padding ->
-        Box(Modifier.padding(padding)) {
-            when (tab) {
-                0 -> SchemaScreen(vm, page) { page = it }
-                1 -> PlanScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 })
-                2 -> BlocksScreen(vm)
-                4 -> BoardScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 })
-                else -> AiScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 }, onOpenPro = { showSettings = true })
+            ) { padding ->
+                Box(Modifier.padding(padding)) {
+                    when (tab) {
+                        0 -> SchemaScreen(vm, page) { page = it }
+                        1 -> PlanScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 })
+                        2 -> BlocksScreen(vm)
+                        4 -> BoardScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 })
+                        else -> AiScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 }, onOpenPro = { showSettings = true })
+                    }
+                }
             }
         }
     }
@@ -235,4 +252,34 @@ private fun AppContent(vm: AppViewModel) {
         },
         confirmButton = { TextButton(onClick = { showExamples = false }) { Text(tr("Закрыть")) } },
     )
+}
+
+private class MainTab(val id: Int, val name: String, val icon: ImageVector, val errors: Int = 0)
+
+@Composable
+private fun TabIcon(t: MainTab) = BadgedBox(badge = { if (t.errors > 0) Badge { Text("${t.errors}") } }) { Icon(t.icon, null) }
+
+/** The bar of a wide window: project, the main tabs in the middle and the menu in one line, so the drawing keeps the height. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WideTopBar(title: String, tabs: List<MainTab>, selected: Int, onSelect: (Int) -> Unit, actions: @Composable RowScope.() -> Unit) {
+    // the status bar above stays light: its icons are dark
+    Box(Modifier.background(Tokens.Paper).windowInsetsPadding(TopAppBarDefaults.windowInsets)) {
+        CompositionLocalProvider(LocalContentColor provides Tokens.Paper) {
+            Row(Modifier.fillMaxWidth().height(52.dp).background(Tokens.Frame), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f).padding(horizontal = 16.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                tabs.forEach { t ->
+                    val on = t.id == selected
+                    Column(Modifier.width(IntrinsicSize.Max).selectable(on, role = Role.Tab) { onSelect(t.id) }) {
+                        Row(Modifier.weight(1f).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TabIcon(t)
+                            Text(t.name, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        }
+                        Box(Modifier.fillMaxWidth().height(3.dp).background(if (on) Tokens.Signal else Color.Transparent))
+                    }
+                }
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically, content = actions)
+            }
+        }
+    }
 }

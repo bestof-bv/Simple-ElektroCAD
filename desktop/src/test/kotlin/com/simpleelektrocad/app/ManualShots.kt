@@ -50,7 +50,7 @@ class ManualShots {
     private val lang = System.getProperty("manualLang").orEmpty().ifBlank { "ru" }
 
     private val ui = object : PlatformUi {
-        override val version = "1.0.7"
+        override val version = "1.0.8"
         override val installKind = com.simpleelektrocad.core.update.Updates.Kind.SETUP_EXE
         override fun openUrl(url: String) {}
         override fun toast(text: String, long: Boolean) {}
@@ -274,15 +274,17 @@ class ManualShots {
     }
 
     @Test
-    fun desktopWindow() = shots(3, density = 1f, w = 1280, h = 860) { _, shot ->
+    fun desktopWindow() = shots(3, density = 1f, w = 1280, h = 860) { vm, shot ->
         shot("13_windows")
         tab("План").performClick(); waitForIdle()
-        listOf("Gelijkvloers", tr("Закрепить всё"), tr("Комната"), tr("Выбор"), tr("Поставить"), tr("Кабель"), tr("Мебель"), tr("Ввод и заземление"))
+        listOf("Gelijkvloers", tr("Выбор"), tr("Кабель"), tr("Комната"), tr("Закрепить всё"), tr("Компоненты"), tr("Линии"))
             .forEachIndexed { i, t -> mark(i + 1, onNode(hasText(t) and hasClickAction())) }
+        mark(8, onNodeWithText(tr("Параметры")))
         shot("14_windows_plan")
         tab("Щит").performClick(); waitForIdle()
         mark(1, onNode(hasText("Gamma", substring = true))); markAt(2, .3f, .3f); mark(3, onNodeWithText(tr("Авто")))
         shot("15_windows_board")
-        tab("Блоки").performClick(); shot("16_windows_blocks")
+        val breaker = vm.project.value.root.walk().first { it.type == BlockType.AUTOMAAT && it.children.isNotEmpty() }
+        vm.select(breaker.id); tab("Блоки").performClick(); shot("16_windows_blocks")
     }
 }

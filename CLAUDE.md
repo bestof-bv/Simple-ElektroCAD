@@ -55,6 +55,10 @@ Device groups use the IEC wire colours `Tokens.category(Category)` / `--wire-*`;
 - Radius → `r-0` 0, `r-1` 2 px, `r-2` 4 px. Nothing rounder (the app icon is the only exception).
 - Type → IBM Plex Sans on the site, the platform sans in the app, Plex Mono only for technical values (-F1, 16 A).
 - App components: reuse what is in `ui/Common.kt` (`ChoiceField`, `AddBlockMenu`, `BlockIcon`, `severityColor`) and Material 3 components themed by `ElektroTheme`.
+- Buttons come from `ui/Buttons.kt` (square, same names as Material); don't import the Material ones in `ui/`.
+- Wide windows (`LocalWide`, from 840 dp: tablet on its side, Windows) use `SideLayout` in `ui/SidePanels.kt`: tools left,
+  parameters right. Write a panel once and use it in both layouts; `Actions { }` wraps its buttons in a side panel and
+  scrolls them on a phone. `WideLayoutTest` checks it (`WIDE_SHOTS=dir` saves pictures).
 - Every user-visible string in the app goes through `tr("русский текст", args)` with a row in
   `core/src/main/resources/i18n/texts.tsv` (columns ru, nl, fr, en). `I18nTest` fails on missing or unused keys.
 

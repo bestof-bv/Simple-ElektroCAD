@@ -14,6 +14,7 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -25,6 +26,8 @@ import com.simpleelektrocad.core.i18n.tr
 import com.simpleelektrocad.core.model.CableRoutes
 import com.simpleelektrocad.core.model.PlanLayer
 import com.simpleelektrocad.core.model.circuits
+import com.simpleelektrocad.core.model.walk
+import com.simpleelektrocad.core.render.PlanLayout
 import java.io.File
 import java.io.OutputStream
 import kotlin.math.abs
@@ -67,10 +70,16 @@ class CableModeTest {
             assertNull(measure())
 
             // socket A.4 of the circuit, then the oven of another one
-            touch { click(Offset(341f, 380f)) }
+            fun device(circuit: Int, n: Int): Offset {
+                val lv = vm.project.value.plan.levels.single()
+                val ids = vm.project.value.root.circuits()[circuit].walk().map { it.id }.toSet()
+                val item = lv.items.filter { it.blockId in ids }[n]
+                return onPlan(vm, first, item.x, item.y)
+            }
+            touch { click(device(0, 3)) }
             assertEquals(3, assertNotNull(measure()).missing)
-            touch { click(Offset(301f, 373f)) }
-            assertEquals(listOf(tr("Этот аппарат на другой линии. Выберите её в списке внизу.")), toasts)
+            touch { click(device(3, 0)) }
+            assertEquals(listOf(tr("Этот аппарат на другой линии. Выберите её в списке линий.")), toasts)
             assertEquals(3, measure()!!.missing)
 
             // pulling the line makes the cable longer
@@ -78,8 +87,8 @@ class CableModeTest {
             val lvl = vm.project.value.plan.levels.single()
             assertEquals(0, CableRoutes.holes(lvl, first), "through the doorways")
             val (a, b) = CableRoutes.ofCircuit(lvl, first).single().points.map { CableRoutes.at(lvl, it) }.zipWithNext().maxBy { (a, b) -> abs(a.first - b.first) }
-            // the plan as it stands in this window: 40.2 px per metre from (213, 249)
-            touch { down(Offset(213f + 40.2f * ((a.first + b.first) / 2).toFloat(), 249f + 40.2f * a.second.toFloat())); repeat(20) { moveBy(Offset(0f, 4f)) }; up() }
+            val grip = onPlan(vm, first, (a.first + b.first) / 2, a.second)
+            touch { down(grip); repeat(20) { moveBy(Offset(0f, 4f)) }; up() }
             assertTrue(measure()!!.farthestM > before + 0.3, "$before → ${measure()!!.farthestM}")
 
             val m = measure()!!.farthestM
@@ -106,8 +115,7 @@ class CableModeTest {
             }
             onAllNodes(hasText(tr("План")) and isSelectable()).onLast().performClick(); waitForIdle()
             onNode(hasText(tr("Кабель")) and hasClickAction()).performScrollTo().performClick(); waitForIdle()
-            onNode(hasText(tr("Лист: {0}", tr("Всё")))).performScrollTo().performClick(); waitForIdle()
-            onNode(hasText(tr("Свет"))).performClick(); waitForIdle()
+            onNode(hasText(tr("Свет"))).performScrollTo().performClick(); waitForIdle()
             // the first circuit with switches comes up by itself; its wires go, the power cable stays
             onNodeWithContentDescription(tr("Удалить кабель")).performScrollTo().performClick(); waitForIdle()
             assertEquals(emptyList(), runs(PlanLayer.LIGHT))
@@ -116,6 +124,15 @@ class CableModeTest {
             assertEquals(light.toSet(), runs(PlanLayer.LIGHT).toSet())
             assertEquals(power.toSet(), runs(PlanLayer.POWER).toSet())
         }
+    }
+
+    /** Where a point of the plan (in metres) is in the window: the sheet is fitted into the free part between the panels. */
+    private fun ComposeUiTest.onPlan(vm: AppViewModel, cable: String, x: Double, y: Double): Offset {
+        val box = onNodeWithTag("drawing").fetchSemanticsNode().boundsInWindow
+        val (drawing, sheet) = PlanLayout().sheet(vm.project.value, vm.project.value.plan.levels.single(), null, cables = PlanLayout.CableView(cable))
+        val k = minOf(box.width / drawing.width, box.height / drawing.height)
+        val (px, py) = sheet.toSheet(x, y)
+        return Offset(box.left + (box.width - drawing.width * k) / 2 + px * k, box.top + (box.height - drawing.height * k) / 2 + py * k)
     }
 
     private fun ComposeUiTest.touch(block: androidx.compose.ui.test.TouchInjectionScope.() -> Unit) {

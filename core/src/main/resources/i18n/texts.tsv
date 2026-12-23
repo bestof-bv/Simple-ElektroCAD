@@ -220,7 +220,7 @@ Hager {0} · {1} мод. в ряду	Hager {0} · {1} mod. per rij	Hager {0} · 
 ⚠ Не помещается в выбранный шкаф: нужно ещё {0} ряд(а). 	⚠ Past niet in de gekozen kast: nog {0} rij(en) nodig. 	⚠ Ne tient pas dans le coffret choisi : il faut encore {0} rangée(s). 	⚠ Does not fit the chosen enclosure: {0} more row(s) needed. 
 ⚠ У {0} компонент(ов) не задана ширина. 	⚠ Bij {0} component(en) is de breedte niet opgegeven. 	⚠ {0} composant(s) sans largeur définie. 	⚠ {0} component(s) have no width set. 
 Щит нарисован по схеме автоматически: {0} ряд(а) по {1} модулей, занято {2} из {3}. 	Het bord is automatisch getekend volgens het schema: {0} rij(en) van {1} modules, {2} van {3} bezet. 	Le tableau est dessiné automatiquement d'après le schéma : {0} rangée(s) de {1} modules, {2} sur {3} occupés. 	The board is drawn automatically from the schema: {0} row(s) of {1} modules, {2} of {3} used. 
-Коснитесь аппарата, чтобы передвинуть его, изменить ширину или вставить резерв; шкаф Hager или свой размер, шина и число рядов — сверху, «Авто» возвращает автоматическую раскладку. 	Tik op een toestel om het te verplaatsen, de breedte te wijzigen of een reserve in te voegen; Hager-kast of eigen maat, rail en aantal rijen — bovenaan, „Auto” zet de automatische indeling terug. 	Touchez un appareil pour le déplacer, changer sa largeur ou insérer une réserve ; coffret Hager ou taille personnalisée, rail et nombre de rangées — en haut, « Auto » rétablit la disposition automatique. 	Tap a device to move it, change its width or insert a spare; Hager enclosure or custom size, rail and number of rows — at the top, "Auto" restores the automatic layout. 
+Коснитесь аппарата, чтобы передвинуть его, изменить ширину или вставить резерв; шкаф Hager или свой размер, шина и число рядов — кнопками, «Авто» возвращает автоматическую раскладку. 	Tik op een toestel om het te verplaatsen, de breedte te wijzigen of een reserve in te voegen; Hager-kast of eigen maat, rail en aantal rijen kiest u met de knoppen; „Auto” zet de automatische indeling terug. 	Touchez un appareil pour le déplacer, changer sa largeur ou insérer une réserve ; coffret Hager ou taille personnalisée, rail et nombre de rangées : avec les boutons ; « Auto » rétablit la disposition automatique. 	Tap a device to move it, change its width or insert a spare; Hager enclosure or custom size, rail and number of rows: with the buttons; "Auto" restores the automatic layout. 
 Новые линии из схемы добавляются сами.	Nieuwe kringen uit het schema worden vanzelf toegevoegd.	Les nouveaux circuits du schéma s'ajoutent d'eux-mêmes.	New circuits from the schema are added by themselves.
 Свой размер шкафа	Eigen kastmaat	Taille de coffret personnalisée	Custom enclosure size
 Модулей в ряду (4–36)	Modules per rij (4–36)	Modules par rangée (4–36)	Modules per row (4–36)
@@ -593,7 +593,7 @@ PRO не активна.	PRO is niet actief.	PRO n'est pas actif.	PRO is not act
 {0}: в схеме указано {1} м кабеля, а на плане до самой дальней точки {2} м. Падение напряжения и ток КЗ посчитаны для слишком короткого кабеля.	{0}: in het schema staat {1} m kabel, maar op het plan is het {2} m tot het verste punt. Spanningsval en kortsluitstroom zijn berekend voor een te korte kabel.	{0} : le schéma indique {1} m de câble, mais sur le plan il y a {2} m jusqu'au point le plus éloigné. La chute de tension et le courant de court-circuit sont calculés pour un câble trop court.	{0}: the schema says {1} m of cable, but on the plan it is {2} m to the farthest point. Voltage drop and short-circuit current were calculated for a cable that is too short.
 Записать длину с плана: {0} м	Lengte van het plan overnemen: {0} m	Reprendre la longueur du plan : {0} m	Take the length from the plan: {0} m
 {0}: на плане кабель не доведён до точек: {1}. Длина посчитана без них.	{0}: op het plan komt de kabel niet bij deze punten: {1}. De lengte is zonder die punten berekend.	{0} : sur le plan, le câble n'arrive pas à ces points : {1}. La longueur est calculée sans eux.	{0}: on the plan the cable does not reach these points: {1}. The length was calculated without them.
-Этот аппарат на другой линии. Выберите её в списке внизу.	Dit toestel hangt aan een andere kring. Kies die in de lijst onderaan.	Cet appareil est sur un autre circuit. Choisissez-le dans la liste en bas.	This device is on another circuit. Pick that circuit in the list below.
+Этот аппарат на другой линии. Выберите её в списке линий.	Dit toestel hangt aan een andere kring. Kies die in de lijst met kringen.	Cet appareil est sur un autre circuit. Choisissez-le dans la liste des circuits.	This device is on another circuit. Pick that circuit in the list of circuits.
 Кабель	Kabel	Câble	Cable
 Линия	Kring	Circuit	Circuit
 До самой дальней точки {0} м · весь кабель {1} м · с запасом {2} м	Tot het verste punt {0} m · hele kabel {1} m · met reserve {2} m	Jusqu'au point le plus éloigné {0} m · câble complet {1} m · avec réserve {2} m	To the farthest point {0} m · whole cable {1} m · with spare {2} m
@@ -626,3 +626,24 @@ PRO не активна.	PRO is niet actief.	PRO n'est pas actif.	PRO is not act
 Свет	Verlichting	Éclairage	Lighting
 Из них вверх и вниз по стенам: {0} м	Waarvan langs de muren omhoog en omlaag: {0} m	Dont montées et descentes le long des murs : {0} m	Of which up and down the walls: {0} m
 На этом листе {0} м, из них вверх и вниз по стенам {1} м	Op dit blad {0} m, waarvan {1} m langs de muren omhoog en omlaag	Sur cette feuille {0} m, dont {1} m le long des murs	On this sheet {0} m, of which {1} m up and down the walls
+Инструменты	Hulpmiddelen	Outils	Tools
+Параметры	Eigenschappen	Propriétés	Properties
+Компоненты	Componenten	Composants	Components
+Линии	Kringen	Circuits	Circuits
+Скрыть: {0}	Verbergen: {0}	Masquer : {0}	Hide: {0}
+Показать: {0}	Tonen: {0}	Afficher : {0}	Show: {0}
+Увеличить	Inzoomen	Agrandir	Zoom in
+Уменьшить	Uitzoomen	Réduire	Zoom out
+Поиск	Zoeken	Rechercher	Search
+Ничего не найдено	Niets gevonden	Aucun résultat	Nothing found
+Этаж	Verdieping	Étage	Floor
+Что на листе	Op het blad	Sur la feuille	On the sheet
+{0} м	{0} m	{0} m	{0} m
+Коснитесь линии, чтобы увидеть её кабель и длину.	Tik op een kring om de kabel en de lengte te zien.	Touchez un circuit pour voir son câble et sa longueur.	Tap a circuit to see its cable and length.
+Поставить аппарат: выберите его слева и коснитесь плана.	Toestel plaatsen: kies het links en tik op het plan.	Placer un appareil : choisissez-le à gauche, puis touchez le plan.	Place a device: pick it on the left, then tap the plan.
+Изменить: коснитесь аппарата, комнаты или мебели. Их параметры появятся здесь.	Wijzigen: tik op een toestel, een kamer of een meubel. De eigenschappen komen hier.	Modifier : touchez un appareil, une pièce ou un meuble. Ses propriétés s’affichent ici.	Change: tap a device, a room or furniture. Its properties appear here.
+Передвинуть: тяните. Комнату сначала коснитесь, потом тяните за середину, край или угол. «Закрепить всё» держит комнаты и мебель на месте.	Verplaatsen: sleep. Tik een kamer eerst aan en sleep dan het midden, een rand of een hoek. „Alles vastzetten” houdt kamers en meubels op hun plaats.	Déplacer : faites glisser. Touchez d’abord la pièce, puis tirez le milieu, un bord ou un coin. « Tout verrouiller » garde les pièces et les meubles en place.	Move: drag. Tap a room first, then drag its middle, an edge or a corner. "Lock all" keeps rooms and furniture in place.
+Лист {0} из {1}	Blad {0} van {1}	Feuille {0} sur {1}	Sheet {0} of {1}
+Куда добавить	Toevoegen aan	Ajouter à	Add to
+Коснитесь аппарата на чертеже или линии в списке. Параметры появятся здесь.	Tik op een toestel op de tekening of op een kring in de lijst. De eigenschappen komen hier.	Touchez un appareil sur le dessin ou un circuit dans la liste. Ses propriétés s’affichent ici.	Tap a device on the drawing or a circuit in the list. Its properties appear here.
+Коснитесь блока в списке. Его параметры появятся здесь.	Tik op een blok in de lijst. De eigenschappen komen hier.	Touchez un bloc dans la liste. Ses propriétés s’affichent ici.	Tap a block in the list. Its properties appear here.

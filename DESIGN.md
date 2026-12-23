@@ -109,7 +109,15 @@ sections 64–96px apart on the website, 16px padding in app panels.
 - **Frame ruler**: column numbers 1…10 / row letters A…F in `muted` mono 12px along a hairline —
   the signature motif, used once per page (website hero).
 - **Navigation / top bar**: `frame` background, white text, active item marked by a 3px `signal`
-  underline. App bottom bar: `paper`, active item `primary` with `primary-tint` pill.
+  underline. App bottom bar (phone): `paper`, active item `primary` with `primary-tint` pill. In a wide window the
+  five tabs stand in the top bar and the bottom bar is gone.
+- **Side panels** (app, from 840dp wide): nothing lies over the drawing. Left the tools (248dp): storey, tools,
+  components in groups with their IEC symbol, circuits. Right the properties of the selection (288dp). `paper`, a 1px
+  `rule` line towards the drawing, no shadow, a 44px title row with a chevron that folds the panel to a strip.
+  Buttons go on in the next line, never sideways out of the panel. Zoom buttons in the bottom right corner of the drawing.
+  Below 840dp the tools are above and the properties below the drawing.
+- **Tiles**: symbol above a name of at most 3 lines, two in a row, 1px `rule`, r-1; chosen = `primary-tint` with a
+  `primary` border. A group header is `table` with a 4px strip in the colour of the device group and a count.
 - **Messages**: error = `error-tint` background, 3px left border `error`; warning likewise in
   `warning`; no rounded pastel boxes.
 - **Footer**: `frame`, `muted`-on-dark text.

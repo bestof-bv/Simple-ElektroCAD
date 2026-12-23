@@ -26,15 +26,12 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -121,16 +118,18 @@ fun BoardScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
         if (slot?.isSpare == true) selected = if (dy != 0) BoardViewLayout.slotId(r + dy, i) else BoardViewLayout.slotId(r, i + dx)
     }
 
-    Box(Modifier.fillMaxSize().background(Tokens.Table)) {
+    val wide = LocalWide.current
+    fun zoomBy(at: Offset, pan: Offset, zoom: Float) {
+        val newScale = (scale * zoom).coerceIn(0.08f, 8f)
+        offset = (offset - at) * (newScale / scale) + at + pan
+        scale = newScale
+    }
+    val canvas = @Composable {
         Canvas(
             Modifier
                 .fillMaxSize()
                 .onSizeChanged { viewSize = it }
-                .zoomAndPan { centroid, pan, zoom ->
-                        val newScale = (scale * zoom).coerceIn(0.08f, 8f)
-                        offset = (offset - centroid) * (newScale / scale) + centroid + pan
-                        scale = newScale
-                }
+                .zoomAndPan(::zoomBy)
                 .pointerInput(drawing) { detectTapGestures { p -> tap((p.x - offset.x) / scale, (p.y - offset.y) / scale) } },
         ) {
             withTransform({
@@ -141,106 +140,140 @@ fun BoardScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                 drawIntoCanvas { ShapeRenderer.draw(it.nativeCanvas, drawing) }
             }
         }
+    }
+    val kast = when {
+        a.custom -> tr("Свой: {0}{1}", a.rowCount?.let { "${it}×" } ?: "", a.rowWidth)
+        a.enclosure != null -> "${a.enclosure!!.series} ${a.enclosure!!.rows}×${a.enclosure!!.modules}" + if (a.suggested) " ?" else ""
+        else -> tr("Шкаф")
+    }
+    val boardsMenu = @Composable {
+        DropdownMenu(expanded = boardMenu, onDismissRequest = { boardMenu = false }) {
+            boards.forEach { (r, b) ->
+                DropdownMenuItem(text = { Text(Boards.title(project, r, b)) }, onClick = { boardMenu = false; boardId = b.id; selected = null })
+            }
+        }
+    }
+    val enclosuresMenu = @Composable {
+        DropdownMenu(expanded = enclosureMenu, onDismissRequest = { enclosureMenu = false }) {
+            DropdownMenuItem(text = { Text(tr("Подобрать автоматически")) }, onClick = {
+                enclosureMenu = false; vm.editBoardView { BoardViews.setEnclosure(it, board, null) }; selected = null
+            })
+            DropdownMenuItem(text = { Text(tr("Свой размер…")) }, onClick = { enclosureMenu = false; customSize = true })
+            Enclosures.all.groupBy { it.series }.forEach { (series, list) ->
+                HorizontalDivider()
+                Text(tr("Hager {0} · {1} мод. в ряду", series, list.first().modules), style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+                list.forEach { e ->
+                    val fits = e.capacity >= a.used
+                    DropdownMenuItem(
+                        text = { Text(tr("{0} × {1} = {2} мод.", e.rows, e.modules, e.capacity) + (if (e.code.isNotBlank()) "  ${e.code}" else "") + if (!fits) tr("  (мало)") else "") },
+                        onClick = { enclosureMenu = false; vm.editBoardView { BoardViews.setEnclosure(it, board, e.id) }; selected = null },
+                    )
+                }
+            }
+        }
+    }
+    /** Busbar, rails and automatic arrangement. */
+    val buttons = @Composable {
+        FilterChip(selected = a.busbar, onClick = { vm.editBoardView { BoardViews.setBusbar(it, board, !a.busbar) } }, label = { Text(tr("Шина")) })
+        TextButton(onClick = { vm.editBoardView { BoardViews.addRow(it, board) } }) { Text(tr("+ ряд")) }
+        TextButton(onClick = { vm.editBoardView { BoardViews.removeRow(it, board) } }) { Text(tr("− ряд")) }
+        FilterChip(selected = !a.manual, onClick = { vm.editBoardView { BoardViews.reset(it, board.id) }; selected = null }, label = { Text(tr("Авто")) })
+    }
+    /** The selected device: below the board on a phone, beside it in a wide window. */
+    val params = @Composable {
+        when {
+            pos != null && (slot != null) -> {
+                val b = slot.block
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (b != null) { BlockIcon(b.type, 32.dp); Spacer(Modifier.width(8.dp)) }
+                    Column(Modifier.weight(1f)) {
+                        if (b != null) {
+                            val tag = Numbering.tags(root)[b.id] ?: ""
+                            val name = Numbering.compute(root)[b.id]
+                            Text(if (b.type == BlockType.AUTOMAAT) listOfNotNull(name, b.circuitTitle(tag).ifBlank { b.type.label }).joinToString("  ") else listOfNotNull(tag.ifBlank { null }, name, b.type.label).joinToString(" · "), style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                tr("Ряд {0}, место {1} · ", pos.first + 1, pos.second + 1) +
+                                    if (com.simpleelektrocad.core.calc.BoardSize.sizeUnknown(b)) tr("ширина не задана — укажите кнопками «− / + мод.»") else tr("{0} мод.", slot.modules),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        } else Text(tr("Резервный модуль · ряд {0}", pos.first + 1), style = MaterialTheme.typography.titleSmall)
+                    }
+                    IconButton(onClick = { selected = null }) { Icon(Icons.Default.Close, tr("Закрыть")) }
+                }
+                Actions {
+                    FilledTonalIconButton(onClick = { move(-1, 0) }) { Icon(Icons.Default.ChevronLeft, tr("Влево")) }
+                    FilledTonalIconButton(onClick = { move(1, 0) }) { Icon(Icons.Default.ChevronRight, tr("Вправо")) }
+                    FilledTonalIconButton(onClick = { move(0, -1) }) { Icon(Icons.Default.ArrowUpward, tr("На ряд выше")) }
+                    FilledTonalIconButton(onClick = { move(0, 1) }) { Icon(Icons.Default.ArrowDownward, tr("На ряд ниже")) }
+                    if (b != null) {
+                        // width of the device on the rail
+                        TextButton(onClick = { vm.setModules(b.id, (slot.modules - 1).coerceAtLeast(1)) }) { Text(tr("− мод.")) }
+                        TextButton(onClick = { vm.setModules(b.id, slot.modules + 1) }) { Text(tr("+ мод.")) }
+                        FilledTonalButton(onClick = { vm.editBoardView { BoardViews.insertSpare(it, board, pos.first, pos.second) } }) { Text(tr("Резерв перед")) }
+                        FilledTonalButton(onClick = { onShowBlock(b.id) }) { Text(tr("На схеме")) }
+                    } else {
+                        FilledTonalButton(onClick = {
+                            vm.editBoardView { BoardViews.removeSpare(it, board, pos.first, pos.second) }; selected = null
+                        }) { Text(tr("Убрать резерв")) }
+                    }
+                }
+            }
+            pos != null -> TitledActions(tr("Свободное место · ряд {0}", pos.first + 1), onClose = { selected = null }) {
+                FilledTonalButton(onClick = { vm.editBoardView { BoardViews.insertSpare(it, board, pos.first, pos.second) } }) { Text(tr("Добавить резерв")) }
+            }
+            else -> Text(
+                (if (a.overflowRows > 0) tr("⚠ Не помещается в выбранный шкаф: нужно ещё {0} ряд(а). ", a.overflowRows) else "") +
+                (if (a.unknownSize.isNotEmpty()) tr("⚠ У {0} компонент(ов) не задана ширина. ", a.unknownSize.size) else "") +
+                tr("Щит нарисован по схеме автоматически: {0} ряд(а) по {1} модулей, занято {2} из {3}. ", a.rows.size, a.rowWidth, a.used, a.capacity) +
+                    tr("Коснитесь аппарата, чтобы передвинуть его, изменить ширину или вставить резерв; шкаф Hager или свой размер, шина и число рядов — кнопками, «Авто» возвращает автоматическую раскладку. ") +
+                    tr("Новые линии из схемы добавляются сами."),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+
+    if (wide) SideLayout(
+        leftTitle = tr("Инструменты"),
+        left = {
+            PanelLabel(tr("Щит"))
+            Box {
+                PanelField(title) { boardMenu = true }
+                boardsMenu()
+            }
+            PanelLabel(tr("Шкаф"))
+            Box {
+                PanelField(kast) { enclosureMenu = true }
+                enclosuresMenu()
+            }
+            Actions { buttons() }
+        },
+        rightTitle = tr("Параметры"),
+        right = { params() },
+    ) {
+        canvas()
+        ZoomBar({ zoomBy(Offset(viewSize.width / 2f, viewSize.height / 2f), Offset.Zero, it) }) { fit() }
+    } else Box(Modifier.fillMaxSize().background(Tokens.Table)) {
+        canvas()
 
         // toolbar: board, rail width, rails, automatic arrangement
         Surface(Modifier.align(Alignment.TopCenter).padding(8.dp), shape = MaterialTheme.shapes.large, tonalElevation = 3.dp, shadowElevation = 2.dp) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box {
                     AssistChip(onClick = { boardMenu = true }, label = { Text(title) }, leadingIcon = { Icon(Icons.Default.ViewModule, null) })
-                    DropdownMenu(expanded = boardMenu, onDismissRequest = { boardMenu = false }) {
-                        boards.forEach { (r, b) ->
-                            DropdownMenuItem(text = { Text(Boards.title(project, r, b)) }, onClick = { boardMenu = false; boardId = b.id; selected = null })
-                        }
-                    }
+                    boardsMenu()
                 }
                 Box {
-                    val kast = when {
-                        a.custom -> tr("Свой: {0}{1}", a.rowCount?.let { "${it}×" } ?: "", a.rowWidth)
-                        a.enclosure != null -> "${a.enclosure!!.series} ${a.enclosure!!.rows}×${a.enclosure!!.modules}" + if (a.suggested) " ?" else ""
-                        else -> tr("Шкаф")
-                    }
                     AssistChip(onClick = { enclosureMenu = true }, label = { Text(kast) })
-                    DropdownMenu(expanded = enclosureMenu, onDismissRequest = { enclosureMenu = false }) {
-                        DropdownMenuItem(text = { Text(tr("Подобрать автоматически")) }, onClick = {
-                            enclosureMenu = false; vm.editBoardView { BoardViews.setEnclosure(it, board, null) }; selected = null
-                        })
-                        DropdownMenuItem(text = { Text(tr("Свой размер…")) }, onClick = { enclosureMenu = false; customSize = true })
-                        Enclosures.all.groupBy { it.series }.forEach { (series, list) ->
-                            HorizontalDivider()
-                            Text(tr("Hager {0} · {1} мод. в ряду", series, list.first().modules), style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
-                            list.forEach { e ->
-                                val fits = e.capacity >= a.used
-                                DropdownMenuItem(
-                                    text = { Text(tr("{0} × {1} = {2} мод.", e.rows, e.modules, e.capacity) + (if (e.code.isNotBlank()) "  ${e.code}" else "") + if (!fits) tr("  (мало)") else "") },
-                                    onClick = { enclosureMenu = false; vm.editBoardView { BoardViews.setEnclosure(it, board, e.id) }; selected = null },
-                                )
-                            }
-                        }
-                    }
+                    enclosuresMenu()
                 }
-                FilterChip(selected = a.busbar, onClick = { vm.editBoardView { BoardViews.setBusbar(it, board, !a.busbar) } }, label = { Text(tr("Шина")) })
-                TextButton(onClick = { vm.editBoardView { BoardViews.addRow(it, board) } }) { Text(tr("+ ряд")) }
-                TextButton(onClick = { vm.editBoardView { BoardViews.removeRow(it, board) } }) { Text(tr("− ряд")) }
-                FilterChip(selected = !a.manual, onClick = { vm.editBoardView { BoardViews.reset(it, board.id) }; selected = null }, label = { Text(tr("Авто")) })
+                buttons()
                 IconButton(onClick = { fit() }) { Icon(Icons.Default.FitScreen, tr("Вписать")) }
             }
         }
 
         Card(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp)) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                when {
-                    pos != null && (slot != null) -> {
-                        val b = slot.block
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (b != null) { BlockIcon(b.type, 32.dp); Spacer(Modifier.width(8.dp)) }
-                            Column(Modifier.weight(1f)) {
-                                if (b != null) {
-                                    val tag = Numbering.tags(root)[b.id] ?: ""
-                                    val name = Numbering.compute(root)[b.id]
-                                    Text(if (b.type == BlockType.AUTOMAAT) listOfNotNull(name, b.circuitTitle(tag).ifBlank { b.type.label }).joinToString("  ") else listOfNotNull(tag.ifBlank { null }, name, b.type.label).joinToString(" · "), style = MaterialTheme.typography.titleSmall)
-                                    Text(
-                                        tr("Ряд {0}, место {1} · ", pos.first + 1, pos.second + 1) +
-                                            if (com.simpleelektrocad.core.calc.BoardSize.sizeUnknown(b)) tr("ширина не задана — укажите кнопками «− / + мод.»") else tr("{0} мод.", slot.modules),
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                } else Text(tr("Резервный модуль · ряд {0}", pos.first + 1), style = MaterialTheme.typography.titleSmall)
-                            }
-                            IconButton(onClick = { selected = null }) { Icon(Icons.Default.Close, tr("Закрыть")) }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                            FilledTonalIconButton(onClick = { move(-1, 0) }) { Icon(Icons.Default.ChevronLeft, tr("Влево")) }
-                            FilledTonalIconButton(onClick = { move(1, 0) }) { Icon(Icons.Default.ChevronRight, tr("Вправо")) }
-                            FilledTonalIconButton(onClick = { move(0, -1) }) { Icon(Icons.Default.ArrowUpward, tr("На ряд выше")) }
-                            FilledTonalIconButton(onClick = { move(0, 1) }) { Icon(Icons.Default.ArrowDownward, tr("На ряд ниже")) }
-                            if (b != null) {
-                                // width of the device on the rail
-                                TextButton(onClick = { vm.setModules(b.id, (slot.modules - 1).coerceAtLeast(1)) }) { Text(tr("− мод.")) }
-                                TextButton(onClick = { vm.setModules(b.id, slot.modules + 1) }) { Text(tr("+ мод.")) }
-                                FilledTonalButton(onClick = { vm.editBoardView { BoardViews.insertSpare(it, board, pos.first, pos.second) } }) { Text(tr("Резерв перед")) }
-                                FilledTonalButton(onClick = { onShowBlock(b.id) }) { Text(tr("На схеме")) }
-                            } else {
-                                FilledTonalButton(onClick = {
-                                    vm.editBoardView { BoardViews.removeSpare(it, board, pos.first, pos.second) }; selected = null
-                                }) { Text(tr("Убрать резерв")) }
-                            }
-                        }
-                    }
-                    pos != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(tr("Свободное место · ряд {0}", pos.first + 1), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                        FilledTonalButton(onClick = { vm.editBoardView { BoardViews.insertSpare(it, board, pos.first, pos.second) } }) { Text(tr("Добавить резерв")) }
-                        IconButton(onClick = { selected = null }) { Icon(Icons.Default.Close, tr("Закрыть")) }
-                    }
-                    else -> Text(
-                        (if (a.overflowRows > 0) tr("⚠ Не помещается в выбранный шкаф: нужно ещё {0} ряд(а). ", a.overflowRows) else "") +
-                        (if (a.unknownSize.isNotEmpty()) tr("⚠ У {0} компонент(ов) не задана ширина. ", a.unknownSize.size) else "") +
-                        tr("Щит нарисован по схеме автоматически: {0} ряд(а) по {1} модулей, занято {2} из {3}. ", a.rows.size, a.rowWidth, a.used, a.capacity) +
-                            tr("Коснитесь аппарата, чтобы передвинуть его, изменить ширину или вставить резерв; шкаф Hager или свой размер, шина и число рядов — сверху, «Авто» возвращает автоматическую раскладку. ") +
-                            tr("Новые линии из схемы добавляются сами."),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { params() }
         }
     }
 

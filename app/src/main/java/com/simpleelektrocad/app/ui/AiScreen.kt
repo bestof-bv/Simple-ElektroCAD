@@ -13,18 +13,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -157,9 +153,12 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenPro: () -> U
     var asNewBoard by rememberSaveable { mutableStateOf(false) }
     fun read(photo: Photo) = withAi { vm.readPhoto(photo, hint, asNewBoard) }
 
+    // a readable column in the middle of a wide window
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val side = maxOf(12.dp, (maxWidth - 760.dp) / 2)
     LazyColumn(
         Modifier.fillMaxWidth(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = side, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // ---------------------------------------------------------- PRO
@@ -395,6 +394,7 @@ fun AiScreen(vm: AppViewModel, onShowBlock: (String) -> Unit, onOpenPro: () -> U
                 }
             }
         }
+    }
     }
 }
 

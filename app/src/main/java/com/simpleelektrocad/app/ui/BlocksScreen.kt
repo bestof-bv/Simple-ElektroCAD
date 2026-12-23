@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.SubdirectoryArrowRight
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.drawBehind
@@ -31,6 +30,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -69,7 +69,6 @@ import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.circuitTitle
 import com.simpleelektrocad.core.model.Boards
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.FilledTonalButton
 import com.simpleelektrocad.core.model.Category
 import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.rules.Severity
@@ -159,7 +158,10 @@ fun BlocksScreen(vm: AppViewModel) {
         )
     }
 
-    LazyColumn(Modifier.fillMaxSize(), state = listState) {
+    // in a wide window the block's values stand beside the list; on a phone tapping a block opens them
+    val wide = LocalWide.current
+    Row(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.weight(1f).fillMaxHeight(), state = listState) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Щитов в проекте: {0}", Boards.all(project).size), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
@@ -205,7 +207,7 @@ fun BlocksScreen(vm: AppViewModel) {
                 isSelected = r.block.id == selected,
                 severity = worst[r.block.id],
                 isRoot = r.block.id == project.root.id,
-                onClick = { vm.select(r.block.id); editing = r.block },
+                onClick = { vm.select(r.block.id); if (!wide) editing = r.block },
                 onAdd = { t -> vm.addChild(r.block.id, t) },
                 onUp = { vm.shift(r.block.id, -1) },
                 onDown = { vm.shift(r.block.id, +1) },
@@ -218,6 +220,11 @@ fun BlocksScreen(vm: AppViewModel) {
             HorizontalDivider()
         }
         }
+    }
+    if (wide) RightPanel(tr("Параметры")) {
+        val b = selected?.let { project.findBlock(it) }
+        if (b != null) BlockPanel(vm, b) else Text(tr("Коснитесь блока в списке. Его параметры появятся здесь."), style = MaterialTheme.typography.bodySmall)
+    }
     }
     if (addingBoard) AddBoardDialog(project, onSub = vm::addSubBoard, onSupply = vm::addSupply) { addingBoard = false }
     renaming?.let { r ->
