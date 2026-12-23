@@ -302,7 +302,7 @@ Voor een aftakking tikt u op **Nieuwe aftakking**, dan op de kabel en dan op het
 Wat vindt u waar?
 
 - **Stopcontacten en schakelaars** — de kabel van het bord naar de stopcontacten, de toestellen en de schakelaars.
-- **Verlichting** — de draad van de schakelaar naar de lampen, als vrije boog. Het stuk langs de muur telt mee.
+- **Verlichting** — de draad van de schakelaar naar de lampen, als vrije boog. Elke groep lampen heeft een eigen kleur. Het stuk langs de muur telt mee.
 - **Wissel- en kruisschakelaars** — de draad loopt van schakelaar naar schakelaar, en dan naar de lamp.
 
 Ligt de boog in de weg? **Sleep eraan.** De schakelaars staan op beide bladen, elke meter kabel maar op één.

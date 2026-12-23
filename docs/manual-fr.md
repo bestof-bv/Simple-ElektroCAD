@@ -310,7 +310,7 @@ Pour une dérivation, touchez **Nouvelle dérivation**, puis le câble, puis le 
 Que trouvez-vous où ?
 
 - **Prises et interrupteurs** — le câble du tableau vers les prises, les appareils et les interrupteurs.
-- **Éclairage** — le fil de l'interrupteur vers les lampes, en arc libre. La partie le long du mur est comptée.
+- **Éclairage** — le fil de l'interrupteur vers les lampes, en arc libre. Chaque groupe de lampes a sa couleur. La partie le long du mur est comptée.
 - **Va-et-vient et permutateurs** — le fil va d'interrupteur en interrupteur, puis à la lampe.
 
 L'arc gêne ? **Tirez dessus.** Les interrupteurs sont sur les deux feuilles, chaque mètre de câble sur une seule.

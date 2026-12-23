@@ -303,7 +303,7 @@ For a branch, tap **New branch**, then the cable, then the point.
 What do you find where?
 
 - **Sockets and switches** — the cable from the board to the sockets, the appliances and the switches.
-- **Lighting** — the wire from the switch to the lights, as a free arc. The piece along the wall is counted.
+- **Lighting** — the wire from the switch to the lights, as a free arc. Each group of lights has its own colour. The piece along the wall is counted.
 - **Two-way and intermediate switches** — the wire goes from switch to switch, and then to the light.
 
 Is the arc in the way? **Drag it.** The switches are on both sheets, every metre of cable on only one.
