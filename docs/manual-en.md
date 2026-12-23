@@ -292,6 +292,25 @@ For a branch, tap **New branch**, then the cable, then the point.
 
 <img src="img/d_kabellengtes.jpg" width="420" alt="Length of each cable on the cable plan">
 
+<!-- page -->
+
+**Two sheets: power and light.** Each sheet shows only what you need there.
+
+1. At the top, tap **Sheet: All**.
+2. Choose **Sockets and switches** or **Lighting**.
+3. Tap **Lay**. The app lays only the cables of that sheet. The others stay.
+
+What do you find where?
+
+- **Sockets and switches** — the cable from the board to the sockets, the appliances and the switches.
+- **Lighting** — the wire from the switch to the lights, as a free arc. The piece along the wall is counted.
+- **Two-way and intermediate switches** — the wire goes from switch to switch, and then to the light.
+
+Is the arc in the way? **Drag it.** The switches are on both sheets, every metre of cable on only one.
+
+<img src="img/d_kracht.jpg" width="420" alt="Sheet sockets and switches">
+<img src="img/d_licht.jpg" width="420" alt="Sheet lighting">
+
 
 ### Step 6. The board view
 
@@ -386,7 +405,7 @@ The PDF holds these sheets:
 | <img src="img/s1_titelblad.jpg" width="340" alt="Title sheet"> | **Title sheet** (*titelblad*) — before each board: address, customer, installer, voltage and kind of current (e.g. 1N~ 230 V), the list of sheets and the **legend** of the symbols. |
 | <img src="img/s2_eendraadschema.jpg" width="340" alt="Single-line diagram"> | **Single-line diagram** (*eendraadschema*) — with the names of the devices (-Q0, -FD1, -F1…), the cables and the point numbers. |
 | <img src="img/s3_situatieschema.jpg" width="340" alt="Situation plan"> | **Situation plan** (*situatieschema*) — the floor plan with the points, the wet zones, an overview of the points and a legend. |
-| <img src="img/s8_kabelplan.jpg" width="340" alt="Cable plan"> | **Cable plan** (*kabelplan*) — the route of the cables, with the length and the longest allowed length per circuit. Only if you laid cables. |
+| <img src="img/s8_kabelplan.jpg" width="340" alt="Cable plan"> | **Cable plan** (*kabelplan*) — one sheet for sockets and switches and one for the lighting, with the route of the cables, with the length and the longest allowed length per circuit. Only if you laid cables. |
 | <img src="img/s4_bordaanzicht.jpg" width="340" alt="Board view"> | **Board view** (*bordaanzicht*) — the board from the front, with free spaces. |
 | <img src="img/s6_stuklijst.jpg" width="340" alt="Parts list"> | **Parts list** (*stuklijst*) — everything you need to buy: devices, points, metres of cable and the enclosure. |
 | <img src="img/s5_berekeningen.jpg" width="340" alt="Calculations"> | **Calculations** (*berekeningen*) — currents and voltage drop per circuit, for whoever wants to check them. |

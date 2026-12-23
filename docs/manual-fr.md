@@ -299,6 +299,25 @@ Pour une dérivation, touchez **Nouvelle dérivation**, puis le câble, puis le 
 
 <img src="img/d_kabellengtes.jpg" width="420" alt="Longueur de chaque câble sur le plan des câbles">
 
+<!-- page -->
+
+**Deux feuilles : courant et lumière.** Chaque feuille montre seulement ce dont vous avez besoin.
+
+1. En haut, touchez **Feuille : Tout**.
+2. Choisissez **Prises et interrupteurs** ou **Éclairage**.
+3. Touchez **Poser**. L'application pose seulement les câbles de cette feuille. Les autres restent.
+
+Que trouvez-vous où ?
+
+- **Prises et interrupteurs** — le câble du tableau vers les prises, les appareils et les interrupteurs.
+- **Éclairage** — le fil de l'interrupteur vers les lampes, en arc libre. La partie le long du mur est comptée.
+- **Va-et-vient et permutateurs** — le fil va d'interrupteur en interrupteur, puis à la lampe.
+
+L'arc gêne ? **Tirez dessus.** Les interrupteurs sont sur les deux feuilles, chaque mètre de câble sur une seule.
+
+<img src="img/d_kracht.jpg" width="420" alt="Feuille prises et interrupteurs">
+<img src="img/d_licht.jpg" width="420" alt="Feuille éclairage">
+
 
 ### Étape 6. La vue du tableau
 
@@ -395,7 +414,7 @@ Le PDF contient ces feuilles :
 | <img src="img/s1_titelblad.jpg" width="340" alt="Page de titre"> | **Page de titre** (*titelblad*) — avant chaque tableau : adresse, client, installateur, tension et nature du courant (p. ex. 1N~ 230 V), liste des feuilles et **légende** des symboles. |
 | <img src="img/s2_eendraadschema.jpg" width="340" alt="Schéma unifilaire"> | **Schéma unifilaire** (*eendraadschema*) — avec les noms des appareils (-Q0, -FD1, -F1…), les câbles et les numéros des points. |
 | <img src="img/s3_situatieschema.jpg" width="340" alt="Plan de position"> | **Plan de position** (*situatieschema*) — le plan avec les points, les volumes de la salle de bains, un récapitulatif des points et une légende. |
-| <img src="img/s8_kabelplan.jpg" width="340" alt="Plan des câbles"> | **Plan des câbles** (*kabelplan*) — le parcours des câbles, avec la longueur par circuit et la longueur maximale. Seulement si vous avez posé des câbles. |
+| <img src="img/s8_kabelplan.jpg" width="340" alt="Plan des câbles"> | **Plan des câbles** (*kabelplan*) — une feuille pour les prises et interrupteurs, une pour l'éclairage, avec le parcours des câbles, avec la longueur par circuit et la longueur maximale. Seulement si vous avez posé des câbles. |
 | <img src="img/s4_bordaanzicht.jpg" width="340" alt="Vue du tableau"> | **Vue du tableau** (*bordaanzicht*) — le tableau de face, avec les places libres. |
 | <img src="img/s6_stuklijst.jpg" width="340" alt="Liste de matériel"> | **Liste de matériel** (*stuklijst*) — tout ce qu'il faut acheter : appareils, points, mètres de câble et coffret. |
 | <img src="img/s5_berekeningen.jpg" width="340" alt="Calculs"> | **Calculs** (*berekeningen*) — courants et chute de tension par circuit, pour qui veut les vérifier. |

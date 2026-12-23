@@ -291,6 +291,24 @@ Voor een aftakking tikt u op **Nieuwe aftakking**, dan op de kabel en dan op het
 
 <img src="img/d_kabellengtes.jpg" width="420" alt="Lengte van elke kabel op het kabelplan">
 
+<!-- page -->
+
+**Twee bladen: stroom en licht.** Zo ziet u op elk blad alleen wat u nodig hebt.
+
+1. Tik bovenaan op **Blad: Alles**.
+2. Kies **Stopcontacten en schakelaars** of **Verlichting**.
+3. Tik op **Aanleggen**. De app legt alleen de kabels van dat blad. De andere blijven liggen.
+
+Wat vindt u waar?
+
+- **Stopcontacten en schakelaars** — de kabel van het bord naar de stopcontacten, de toestellen en de schakelaars.
+- **Verlichting** — de draad van de schakelaar naar de lampen, als vrije boog. Het stuk langs de muur telt mee.
+- **Wissel- en kruisschakelaars** — de draad loopt van schakelaar naar schakelaar, en dan naar de lamp.
+
+Ligt de boog in de weg? **Sleep eraan.** De schakelaars staan op beide bladen, elke meter kabel maar op één.
+
+<img src="img/d_kracht.jpg" width="420" alt="Blad stopcontacten en schakelaars">
+<img src="img/d_licht.jpg" width="420" alt="Blad verlichting">
 
 ### Stap 6. Het bordaanzicht
 
@@ -385,7 +403,7 @@ In de PDF zitten deze bladen:
 | <img src="img/s1_titelblad.jpg" width="340" alt="Titelblad"> | **Titelblad** — vóór elk bord: adres, klant, installateur, spanning en aard van de stroom (bv. 1N~ 230 V), de lijst van de bladen en de **legende** van de symbolen. |
 | <img src="img/s2_eendraadschema.jpg" width="340" alt="Eendraadschema"> | **Eendraadschema** — met de namen van de toestellen (-Q0, -FD1, -F1…), de kabels en de nummers van de punten. |
 | <img src="img/s3_situatieschema.jpg" width="340" alt="Situatieschema"> | **Situatieschema** — het grondplan met de punten, de natte zones, een overzicht van de punten en een legende. |
-| <img src="img/s8_kabelplan.jpg" width="340" alt="Kabelplan"> | **Kabelplan** — de weg van de kabels, met per kring de lengte en de langste toegelaten lengte. Alleen als u kabels legde. |
+| <img src="img/s8_kabelplan.jpg" width="340" alt="Kabelplan"> | **Kabelplan** — één blad voor stopcontacten en schakelaars en één voor de verlichting, met de weg van de kabels, met per kring de lengte en de langste toegelaten lengte. Alleen als u kabels legde. |
 | <img src="img/s4_bordaanzicht.jpg" width="340" alt="Bordaanzicht"> | **Bordaanzicht** — het bord van voren, met vrije plaatsen. |
 | <img src="img/s6_stuklijst.jpg" width="340" alt="Stuklijst"> | **Stuklijst** — alles wat u moet kopen: toestellen, punten, meters kabel en de kast. |
 | <img src="img/s5_berekeningen.jpg" width="340" alt="Berekeningen"> | **Berekeningen** — per kring de stromen en het spanningsverlies, voor wie het wil nakijken. |
