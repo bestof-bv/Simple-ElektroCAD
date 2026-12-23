@@ -137,3 +137,5 @@ dt{font-weight:600}dd{margin:0}
 .faq{columns:3;column-gap:11mm}.faq section{break-inside:avoid;margin-bottom:5.4mm}
 .faq h4{font-size:1.14em;line-height:1.28;font-weight:600;margin-bottom:1.2mm;color:var(--primary)}.faq p{margin:0}
 .strip{margin-top:9mm}
+/* wide pictures above each other */
+.stack{display:flex;flex-direction:column;gap:4mm}

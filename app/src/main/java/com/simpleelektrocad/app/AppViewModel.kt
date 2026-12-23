@@ -16,6 +16,7 @@ import com.simpleelektrocad.core.model.NamedBoard
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.CableRoutes
 import com.simpleelektrocad.core.model.CableSettings
+import com.simpleelektrocad.core.model.PlanLayer
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.model.duplicate
 import com.simpleelektrocad.core.model.find
@@ -461,18 +462,19 @@ class AppViewModel(
         return run
     }
 
-    fun autoCable(levelId: String, circuitId: String) = commit(CableRoutes.auto(_project.value, levelId, circuitId), record = false)
+    fun autoCable(levelId: String, circuitId: String, layer: PlanLayer = PlanLayer.ALL) = commit(CableRoutes.auto(_project.value, levelId, circuitId, layer), record = false)
 
     /** Lays the circuits that have no cable on this level yet; returns how many. */
-    fun autoCables(levelId: String): Int {
-        val (n, laid) = CableRoutes.autoAll(_project.value, levelId)
+    fun autoCables(levelId: String, layer: PlanLayer = PlanLayer.ALL): Int {
+        val (n, laid) = CableRoutes.autoAll(_project.value, levelId, layer)
         if (laid > 0) commit(n, record = false)
         return laid
     }
 
     fun shortenCable(levelId: String, runId: String) = commit(CableRoutes.removeLast(_project.value, levelId, runId), record = false)
 
-    fun removeCables(levelId: String, circuitId: String) = commit(CableRoutes.removeAll(_project.value, levelId, circuitId), record = false)
+    fun removeCables(levelId: String, circuitId: String, layer: PlanLayer = PlanLayer.ALL) =
+        commit(CableRoutes.removeAll(_project.value, levelId, circuitId, layer), record = false)
 
     fun setCabling(c: CableSettings) = commit(_project.value.let { it.copy(plan = it.plan.copy(cabling = c.sanitized())) }, record = false)
 

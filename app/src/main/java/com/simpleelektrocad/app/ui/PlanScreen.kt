@@ -87,7 +87,9 @@ import com.simpleelektrocad.core.model.Plans
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.model.feedsBoard
 import com.simpleelektrocad.core.model.walk
+import com.simpleelektrocad.core.model.PlanLayer
 import com.simpleelektrocad.core.model.ancestorsOf
+import com.simpleelektrocad.core.model.localDescendants
 import com.simpleelektrocad.core.render.PlanLayout
 import com.simpleelektrocad.core.i18n.tr
 import com.simpleelektrocad.core.i18n.label
@@ -135,6 +137,13 @@ private fun cableChoices(p: Project): List<CircuitChoice> = Boards.all(p).flatMa
     Numbering.circuitsOf(board).map { k -> CircuitChoice(k.id, listOfNotNull(title, names[k.id], k.circuitTitle(tags[k.id])).joinToString(" · ")) }
 }
 
+/** Name of a part of the plan for the picker. */
+private fun layerName(l: PlanLayer) = when (l) {
+    PlanLayer.ALL -> tr("Всё")
+    PlanLayer.POWER -> tr("Розетки и выключатели")
+    PlanLayer.LIGHT -> tr("Свет")
+}
+
 private enum class Mode { SELECT, PLACE, OBJECT, CABLE }
 
 /**
@@ -165,7 +174,17 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
     var preset by rememberSaveable { mutableStateOf(ObjectPreset.BED) }
     var editingObject by remember { mutableStateOf(false) }
 
-    val cableCircuits = remember(project) { cableChoices(project) }
+    /** The part that is being designed: everything, sockets and switches, or the lights with their switches. */
+    var layer by rememberSaveable { mutableStateOf(PlanLayer.ALL) }
+    var layerMenu by remember { mutableStateOf(false) }
+    val palette = (Plans.placeable + BlockType.VERDEELBORD).filter(layer::offers)
+
+    val cableCircuits = remember(project, layer) {
+        val all = cableChoices(project)
+        // on the lighting part only the circuits with switches or lights
+        if (layer != PlanLayer.LIGHT) all
+        else all.filter { c -> project.findBlock(c.id)?.localDescendants()?.any { it.type.isLight || it.type.isSwitch } == true }.ifEmpty { all }
+    }
     var cableId by rememberSaveable { mutableStateOf<String?>(null) }
     val cable = cableCircuits.firstOrNull { it.id == cableId } ?: cableCircuits.firstOrNull()
     /** The run that the next tap goes on from; null: a new run or a branch. */
@@ -189,8 +208,8 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
         return
     }
 
-    val (drawing, sheet) = remember(project, level.id, selected, mode == Mode.CABLE, cable?.id) {
-        PlanLayout().sheet(project, level, selected, cables = if (mode == Mode.CABLE) PlanLayout.CableView(cable?.id ?: "") else null)
+    val (drawing, sheet) = remember(project, level.id, selected, mode == Mode.CABLE, cable?.id, layer) {
+        PlanLayout().sheet(project, level, selected, cables = if (mode == Mode.CABLE) PlanLayout.CableView(cable?.id ?: "") else null, layer = layer)
     }
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
@@ -208,14 +227,14 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
         ?.let { id -> level.rooms.firstOrNull { it.id == id } }
     val selObject = selected?.takeIf { it.startsWith(PlanLayout.OBJECT_PREFIX) }?.removePrefix(PlanLayout.OBJECT_PREFIX)
         ?.let { id -> level.objects.firstOrNull { it.id == id } }
-    val unplaced = remember(project, circuit) {
+    val unplaced = remember(project, circuit, layer) {
         when {
             circuit == null -> emptyList()
             // a group: what is not on the plan in all its circuits
             circuit.group -> project.findBlock(circuit.id)?.walk()?.filter { it.type == BlockType.AUTOMAAT }
                 ?.flatMap { Plans.unplaced(project, it.id) }?.distinctBy { it.id }?.toList() ?: emptyList()
             else -> Plans.unplaced(project, circuit.id)
-        }
+        }.filter { CableRoutes.shows(project, layer, it) }
     }
     val existing = unplaced.firstOrNull { it.id == existingId } ?: unplaced.firstOrNull()
 
@@ -227,6 +246,7 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
     val currentProject = rememberUpdatedState(project)
     val currentSelected = rememberUpdatedState(selected)
     /** The circuit whose cable is being laid; null outside the cable mode. */
+    val currentLayer = rememberUpdatedState(layer)
     val currentCable = rememberUpdatedState(cable?.id?.takeIf { mode == Mode.CABLE })
 
     /** Taps up to 10 m around the building count (garden, terrace, drive); further out is the margin of the sheet. */
@@ -297,7 +317,7 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                         val laying = currentCable.value
                         // a device where its symbol is drawn (against the wall), else what the model finds there
                         val onSymbol = currentDrawing.value.hit((down.position.x - offset.x) / scale, (down.position.y - offset.y) / scale)
-                        val target = if (laying != null) CableRoutes.grip(lv, laying, mx, my, 18.0 / k + 0.1) ?: return@awaitEachGesture
+                        val target = if (laying != null) CableRoutes.grip(lv, laying, mx, my, 18.0 / k + 0.1) { c, i -> CableRoutes.inLayer(currentProject.value, lv, c, i, currentLayer.value) } ?: return@awaitEachGesture
                         else onSymbol?.takeIf { it.startsWith(PlanLayout.ITEM_PREFIX) }?.let { PlanTarget.Item(it.removePrefix(PlanLayout.ITEM_PREFIX)) } ?: Plans.hit(
                             currentProject.value, lv, mx, my, tol = 18.0 / k,
                             selectedRoom = sel?.takeIf { it.startsWith(PlanLayout.ROOM_PREFIX) }?.removePrefix(PlanLayout.ROOM_PREFIX),
@@ -349,6 +369,17 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                         })
                     }
                 }
+                Box {
+                    FilterChip(selected = layer != PlanLayer.ALL, onClick = { layerMenu = true }, label = { Text(tr("Лист: {0}", layerName(layer))) })
+                    DropdownMenu(expanded = layerMenu, onDismissRequest = { layerMenu = false }) {
+                        PlanLayer.entries.forEach { l ->
+                            DropdownMenuItem(text = { Text(layerName(l)) }, onClick = {
+                                layerMenu = false; layer = l; selected = null; run = null
+                                if (!l.offers(type)) variant = Variant(if (l == PlanLayer.LIGHT) BlockType.LICHTPUNT else BlockType.STOPCONTACT)
+                            })
+                        }
+                    }
+                }
                 val allLocked = level.rooms.isNotEmpty() && level.rooms.all { it.locked } && level.objects.all { it.locked }
                 FilterChip(selected = allLocked, onClick = { vm.setLocked(level.id, null, !allLocked) },
                     label = { Text(tr("Закрепить всё")) }, leadingIcon = { Icon(if (allLocked) Icons.Default.Lock else Icons.Default.LockOpen, null) })
@@ -383,7 +414,7 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                                     listOf("${b.type.label} · ${b.type.nl}", b.room, b.label, if (b.count > 1) tr("осталось {0} из {1}", left, b.count) else "")
                                         .filter { it.isNotBlank() }.joinToString(" · ")
                                 }) { existingId = it.id }
-                            } else VariantField(tr("Аппарат"), Plans.placeable + BlockType.VERDEELBORD, variant,
+                            } else VariantField(tr("Аппарат"), palette, variant,
                                 { if (it.type == BlockType.VERDEELBORD) tr("Щит этой линии · verdeelbord") else variantName(it) }) { variant = it }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(free, { free = it })
@@ -394,7 +425,7 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                     }
                     mode == Mode.CABLE -> {
                         if (cable == null) Text(tr("В схеме нет линий (automaat): добавьте их на вкладке «Блоки»."), style = MaterialTheme.typography.bodySmall)
-                        else CablePanel(vm, project, level.id, cable, cableCircuits, run, { cableId = it }, { run = it }) { cableSettings = true }
+                        else CablePanel(vm, project, level.id, layer, cable, cableCircuits, run, { cableId = it }, { run = it }) { cableSettings = true }
                     }
                     mode == Mode.OBJECT && preset.kind != ObjectKind.FURNITURE -> {
                         ChoiceField(tr("Ввод и заземление"), ObjectPreset.supply, preset, { "${it.label} · ${it.nl}" }) { preset = it }
@@ -533,7 +564,7 @@ private fun metres(v: Double) = String.format(java.util.Locale.ROOT, if (v % 1.0
 /** Laying the cable of one circuit: its length on the plan against the one in the schema and the longest allowed one. */
 @Composable
 private fun CablePanel(
-    vm: AppViewModel, project: Project, levelId: String, cable: CircuitChoice, circuits: List<CircuitChoice>, run: String?,
+    vm: AppViewModel, project: Project, levelId: String, layer: PlanLayer, cable: CircuitChoice, circuits: List<CircuitChoice>, run: String?,
     onCircuit: (String) -> Unit, onRun: (String?) -> Unit, onSettings: () -> Unit,
 ) {
     val calcs by vm.calcs.collectAsStateWithLifecycle()
@@ -541,13 +572,16 @@ private fun CablePanel(
     val given = project.findBlock(cable.id)?.cableLengthM
     val ui = LocalPlatform.current
     val holes = remember(project, cable.id, levelId) { Plans.level(project, levelId)?.let { CableRoutes.holes(it, cable.id) } ?: 0 }
-    val open = remember(project, levelId) { CableRoutes.withoutCable(project, levelId).size }
+    val open = remember(project, levelId, layer) { CableRoutes.withoutCable(project, levelId, layer).size }
     val max = calcs.firstOrNull { it.circuitId == cable.id }?.maxLengthM
     ChoiceField(tr("Линия"), circuits, cable, { it.name }) { onCircuit(it.id) }
     val small = MaterialTheme.typography.bodySmall
     if (m == null) Text(tr("Кабеля ещё нет. «Проложить» предложит путь через двери и коридор. Или касайтесь точек сами, от щита."), style = small)
     else {
         Text(tr("До самой дальней точки {0} м · весь кабель {1} м · с запасом {2} м", metres(m.farthestM), metres(m.totalM), metres(m.orderM)), style = MaterialTheme.typography.titleSmall)
+        val here = remember(project, levelId, cable.id, layer) { Plans.level(project, levelId)?.let { CableRoutes.metres(project, it, cable.id, layer) } }
+        if (here != null) Text(if (layer == PlanLayer.ALL) tr("Из них вверх и вниз по стенам: {0} м", metres(m.wallM))
+            else tr("На этом листе {0} м, из них вверх и вниз по стенам {1} м", metres(here.first), metres(here.second)), style = small)
         val short = CableRoutes.tooShort(given, m)
         Text(if (given == null) tr("В схеме длина не указана: расчёт берёт длину с плана.") else if (short) tr("В схеме {0} м — меньше, чем на плане.", metres(given)) else tr("В схеме {0} м.", metres(given)),
             style = small, color = if (short) Tokens.Error else Color.Unspecified)
@@ -560,9 +594,9 @@ private fun CablePanel(
         if (m.missing > 0) Text(tr("Точек без кабеля: {0}", m.missing), style = small, color = Tokens.Error)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
-        OutlinedButton(onClick = { vm.autoCable(levelId, cable.id); onRun(null) }) { Text(tr("Проложить")) }
+        OutlinedButton(onClick = { vm.autoCable(levelId, cable.id, layer); onRun(null) }) { Text(tr("Проложить")) }
         if (open > 0) OutlinedButton(onClick = {
-            val n = vm.autoCables(levelId); onRun(null)
+            val n = vm.autoCables(levelId, layer); onRun(null)
             ui.toast(tr("Проложено линий: {0}", n))
         }) { Text(tr("Проложить все")) }
         if (m != null && given != m.farthestM) Button(onClick = { vm.setLength(cable.id, m.farthestM) }) { Text(tr("Записать {0} м в схему", metres(m.farthestM))) }
@@ -572,9 +606,9 @@ private fun CablePanel(
             if (Plans.level(vm.project.value, levelId)?.cables?.none { it.id == run } != false) onRun(null)
         }) { Text(tr("− отрезок")) }
         TextButton(onClick = onSettings) { Text(tr("Настройки кабеля")) }
-        if (m != null) IconButton(onClick = { vm.removeCables(levelId, cable.id); onRun(null) }) { Icon(Icons.Default.Delete, tr("Удалить кабель")) }
+        if (m != null) IconButton(onClick = { vm.removeCables(levelId, cable.id, layer); onRun(null) }) { Icon(Icons.Default.Delete, tr("Удалить кабель")) }
     }
-    if (m != null) Text(tr("Тяните за линию, чтобы изменить путь. «Новая ветка»: коснитесь кабеля, затем точки."), style = small)
+    if (m != null) Text(tr("Тяните за линию или дугу, чтобы изменить путь. «Новая ветка»: коснитесь кабеля, затем точки."), style = small)
 }
 
 @Composable

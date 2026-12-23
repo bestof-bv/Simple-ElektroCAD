@@ -6,6 +6,7 @@ import com.simpleelektrocad.core.model.CableRoutes
 import com.simpleelektrocad.core.model.circuitName
 import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.model.ObjectKind
+import com.simpleelektrocad.core.model.PlanLayer
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.model.SmartControl
 import com.simpleelektrocad.core.model.ancestorsOf
@@ -1028,12 +1029,15 @@ class EplanLayout {
             p.shapes += plan.shapes
             p.hits += plan.hits
             pages += p
-            if (lvl.cables.none { it.points.size > 1 }) continue
-            val cables = PlanLayout().layout(project, lvl, selected = selected, cables = PlanLayout.CableView())
-            val c = Page(project.root, lvl.name, "Kabelplan", cables.ratio.takeIf { it > 0 }?.let { "Schaal 1:$it" } ?: "")
-            c.shapes += cables.shapes
-            c.hits += cables.hits
-            pages += c
+            // the power cables and the wires from the switches to the lights each on their own sheet
+            for (layer in listOf(PlanLayer.POWER, PlanLayer.LIGHT)) {
+                if (CableRoutes.part(project, lvl, layer).none { it.points.size > 1 }) continue
+                val cables = PlanLayout().layout(project, lvl, selected = selected, cables = PlanLayout.CableView(), layer = layer)
+                val c = Page(project.root, lvl.name, PlanLayout().kind(PlanLayout.CableView(), layer), cables.ratio.takeIf { it > 0 }?.let { "Schaal 1:$it" } ?: "")
+                c.shapes += cables.shapes
+                c.hits += cables.hits
+                pages += c
+            }
         }
         bomPages()
         calcPages()

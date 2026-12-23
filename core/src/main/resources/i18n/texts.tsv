@@ -608,7 +608,6 @@ PRO не активна.	PRO is niet actief.	PRO n'est pas actif.	PRO is not act
 Новая ветка	Nieuwe aftakking	Nouvelle dérivation	New branch
 − отрезок	− stuk	− tronçon	− piece
 Удалить кабель	Kabel verwijderen	Supprimer le câble	Remove the cable
-Тяните за линию, чтобы изменить путь. «Новая ветка»: коснитесь кабеля, затем точки.	Sleep aan de lijn om de weg te veranderen. „Nieuwe aftakking”: tik op de kabel en dan op een punt.	Tirez sur la ligne pour changer le parcours. « Nouvelle dérivation » : touchez le câble, puis un point.	Drag the line to change its route. "New branch": tap the cable, then a point.
 Высота прокладки, м (0 = в полу)	Hoogte van de kabel, m (0 = in de vloer)	Hauteur du câble, m (0 = dans le sol)	Height of the cable, m (0 = in the floor)
 Высота этажа, м	Hoogte van een verdieping, m	Hauteur d'un étage, m	Height of a storey, m
 Запас кабеля, %	Reserve kabel, %	Réserve de câble, %	Spare cable, %
@@ -620,3 +619,10 @@ PRO не активна.	PRO is niet actief.	PRO n'est pas actif.	PRO is not act
 Проложить все	Alles aanleggen	Tout poser	Lay all
 Вести кабель через двери и коридор	Kabel door de deuren en de gang leggen	Faire passer le câble par les portes et le couloir	Lay the cable through the doors and the corridor
 Без галочки «Проложить» ведёт кабель напрямую, сквозь стены.	Zonder vinkje legt „Aanleggen” de kabel recht door de muren.	Sans cette coche, « Poser » fait passer le câble tout droit, à travers les murs.	Without the tick, "Lay" runs the cable straight through the walls.
+Тяните за линию или дугу, чтобы изменить путь. «Новая ветка»: коснитесь кабеля, затем точки.	Sleep aan de lijn of de boog om de weg te veranderen. „Nieuwe aftakking”: tik op de kabel en dan op een punt.	Tirez sur la ligne ou l'arc pour changer le parcours. « Nouvelle dérivation » : touchez le câble, puis un point.	Drag the line or the arc to change its route. "New branch": tap the cable, then a point.
+Лист: {0}	Blad: {0}	Feuille : {0}	Sheet: {0}
+Всё	Alles	Tout	All
+Розетки и выключатели	Stopcontacten en schakelaars	Prises et interrupteurs	Sockets and switches
+Свет	Verlichting	Éclairage	Lighting
+Из них вверх и вниз по стенам: {0} м	Waarvan langs de muren omhoog en omlaag: {0} m	Dont montées et descentes le long des murs : {0} m	Of which up and down the walls: {0} m
+На этом листе {0} м, из них вверх и вниз по стенам {1} м	Op dit blad {0} m, waarvan {1} m langs de muren omhoog en omlaag	Sur cette feuille {0} m, dont {1} m le long des murs	On this sheet {0} m, of which {1} m up and down the walls

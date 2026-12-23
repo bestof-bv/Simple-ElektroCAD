@@ -100,6 +100,9 @@ def arrange(pics):
     if not wide:
         h = {1: FIG_H, 2: FIG_H}.get(len(phones), 124.0)
         return [h * p.ratio for p in pics]
+    if not phones and len(wide) > 1:        # above each other, each with its caption
+        w = min(W - GAP - 82, (FIG_H - 9.0 * len(wide)) / sum(1 / p.ratio for p in wide))
+        return [w] * len(wide)
     if not phones: return [min(W - GAP - 82, FIG_H * wide[0].ratio)]
     h = 126.0; used = sum(h * p.ratio + GAP for p in phones)
     return [h * p.ratio if p.kind == 'phone' else min(W - used - GAP - 80, FIG_H * p.ratio) for p in pics]
@@ -145,6 +148,7 @@ def content(level, title, text, chapter):
             ws = arrange(pics)
             two = len(pics) == 1 and pics[0].kind == 'phone'
             figs = ''.join(p.html(w) for p, w in zip(pics, ws))
+            if len(pics) > 1 and all(p.kind != 'phone' for p in pics): figs = f'<div class="stack">{figs}</div>'
             body = f'<div class="row"><div class="text{" two" if two else ""}">{t}</div>{figs}</div>'
         else: body = f'<div class="text two full">{t}</div>'
         sheet(h + body, chapter, topic)

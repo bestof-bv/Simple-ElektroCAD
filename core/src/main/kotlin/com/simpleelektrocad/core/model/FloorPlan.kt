@@ -272,7 +272,7 @@ object Plans {
      * Places a new point: a device of [type] for circuit [circuitId] at ([x], [y]) on level [levelId], pulled
      * against the nearest wall ([snap]) unless [free]. Every point is a block of its own (a double socket is
      * one point with [Block.outlets] 2). Switches: a light hangs on the last switch of its room, a two-way switch
-     * continues an open two-way chain (and takes over its lights), an intermediate switch goes into it.
+     * continues an open two-way chain (and takes over its lights), an intermediate switch goes into it, also when it is closed.
      * Returns the project and the new item (null when nothing could be placed).
      */
     fun place(p: Project, levelId: String, circuitId: String, type: BlockType, x0: Double, y0: Double, free: Boolean = false): Pair<Project, PlanItem?> {
@@ -308,7 +308,11 @@ object Plans {
                     newRoot = newRoot.insert(end.id, sw)
                 }
             } else if (type == BlockType.KRUISSCHAKELAAR) {
-                return p to null // an intermediate switch needs a two-way switch before it
+                // the chain is closed already: in series before its last two-way switch (of this room if there is one)
+                val ends = local.filter { it.type == BlockType.WISSELSCHAKELAAR && root.parentOf(it.id)?.type?.isMultiWay == true }
+                val last = ends.lastOrNull { e -> e.room == room || root.ancestorsOf(e.id).any { it.type.isMultiWay && it.room == room } } ?: ends.lastOrNull()
+                if (last != null) newRoot = newRoot.update(root.parentOf(last.id)!!.id) { pa -> pa.copy(children = pa.children.map { if (it.id == last.id) sw.copy(children = listOf(last)) else it }) }
+                else return p to null // an intermediate switch needs a two-way switch before it
             } else {
                 newRoot = newRoot.insert(circuit.id, sw)
             }

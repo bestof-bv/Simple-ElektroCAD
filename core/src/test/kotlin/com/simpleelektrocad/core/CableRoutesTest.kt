@@ -173,8 +173,8 @@ class CableRoutesTest {
     @Test fun cablePlanFollowsTheSituationPlan() {
         val p = Examples.all[3].build()
         val sheets = EplanLayout().layout(p)
-        val kinds = sheets.map { d -> d.shapes.filterIsInstance<Shape.Text>().map { it.text }.firstOrNull { it.startsWith("SITUATIESCHEMA —") || it.startsWith("KABELPLAN —") }?.substringBefore(" ") }
-        assertEquals(listOf("SITUATIESCHEMA", "KABELPLAN"), kinds.filterNotNull())
+        val kinds = sheets.map { d -> d.shapes.filterIsInstance<Shape.Text>().map { it.text }.firstOrNull { it.startsWith("SITUATIESCHEMA") || it.startsWith("KABELPLAN") }?.substringBefore(" —") }
+        assertEquals(listOf("SITUATIESCHEMA", "KABELPLAN STOPCONTACTEN EN SCHAKELAARS", "KABELPLAN VERLICHTING"), kinds.filterNotNull())
         val plain = PlanLayout().layout(p, p.plan.levels.single())
         assertTrue(plain.shapes.none { it is Shape.Line && it.color == Shape.Color.ACCENT })
     }
@@ -259,5 +259,85 @@ class CableRoutesTest {
         p = CableRoutes.auto(p, l, circuit.id)
         assertEquals(0, CableRoutes.measure(p, circuit.id)!!.missing)
         assertEquals(1, CableRoutes.holes(p.level, circuit.id)) // through the outer wall
+    }
+
+    // ------------------------------------------------------------------ switches and lights
+
+    /** A room of 8 × 6 m with a hall: two-way, two intermediate and two-way switch in series, and a plain switch with two lights. */
+    internal fun lights(): Project {
+        val root = Block.create(BlockType.AANSLUITING).copy(ampere = 40, children = listOf(circuit, other))
+        var p = Plans.addLevel(Project(root = root), "Gelijkvloers")
+        val l = p.plan.levels.single().id
+        val (a, r) = Plans.addRoom(p, l, "Living", 8.0, 6.0); p = Plans.updateRoom(a, l, r!!.copy(openings = listOf(PlanOpening(side = WallSide.E, offset = 2.0))))
+        p = Plans.addRoom(p, l, "Hal", 2.0, 6.0).first
+        fun put(k: Block, t: BlockType, x: Double, y: Double) { val (n, i) = Plans.place(p, l, k.id, t, x, y); assertNotNull(i, "$t"); p = n }
+        put(circuit, BlockType.VERDEELBORD, 9.9, 3.0)
+        put(circuit, BlockType.WISSELSCHAKELAAR, 7.9, 1.0); put(circuit, BlockType.KRUISSCHAKELAAR, 4.0, 0.1)
+        put(circuit, BlockType.WISSELSCHAKELAAR, 0.1, 5.0); put(circuit, BlockType.LICHTPUNT, 4.0, 3.0)
+        // one more intermediate switch when the chain is closed already
+        put(circuit, BlockType.KRUISSCHAKELAAR, 0.1, 1.0)
+        put(other, BlockType.SCHAKELAAR, 8.1, 5.0); put(other, BlockType.LICHTPUNT, 9.0, 5.0); put(other, BlockType.LICHTPUNT, 9.0, 1.5)
+        put(other, BlockType.STOPCONTACT, 9.0, 0.1)
+        return p
+    }
+
+    private fun Project.itemOf(b: Block) = level.items.first { it.blockId == b.id }
+
+    @Test fun twoWayAndIntermediateSwitchesHangInSeries() {
+        val p = lights()
+        val chain = generateSequence(p.findBlock(circuit.id)!!.children.single()) { it.children.singleOrNull() }.map { it.type }.toList()
+        assertEquals(listOf(BlockType.WISSELSCHAKELAAR, BlockType.KRUISSCHAKELAAR, BlockType.KRUISSCHAKELAAR, BlockType.WISSELSCHAKELAAR, BlockType.LICHTPUNT), chain)
+        val q = CableRoutes.auto(p, p.level.id, circuit.id)
+        // the feed goes to the first switch only; from there one wire of free arcs, switch by switch, to the light
+        val feed = CableRoutes.part(q, q.level, PlanLayer.POWER).single(); val wire = CableRoutes.part(q, q.level, PlanLayer.LIGHT).single()
+        val blocks = generateSequence(q.findBlock(circuit.id)!!.children.single()) { it.children.singleOrNull() }.toList()
+        assertEquals(q.itemOf(blocks[0]).id, feed.points.last().itemId)
+        assertEquals(blocks.map { q.itemOf(it).id }, wire.points.map { it.itemId })
+        assertTrue(wire.points.drop(1).all { (it.arc ?: 0.0) != 0.0 }, "$wire")
+        assertEquals(0, CableRoutes.measure(q, circuit.id)!!.missing)
+        assertEquals(0, CableRoutes.holes(q.level, circuit.id), "the arcs stay in the room")
+    }
+
+    @Test fun theWireToALightIsAnArcWithTheWall() {
+        val q = lights(); val p = CableRoutes.auto(q, q.level.id, other.id)
+        val wire = CableRoutes.part(p, p.level, PlanLayer.LIGHT).single()
+        val (total, walls) = CableRoutes.metres(p, p.level, other.id, PlanLayer.LIGHT)
+        assertEquals(1.4, walls, 0.001) // from the switch at 1,10 m up to the ceiling at 2,50 m
+        val straight = wire.points.zipWithNext().sumOf { (a, b) -> kotlin.math.hypot(b.x - a.x, b.y - a.y) }
+        assertTrue(total > straight + walls && total < straight * 1.2 + walls + 0.1, "$total for $straight + $walls")
+        // also with the other cables in the floor the light is wired over the ceiling
+        val floor = p.copy(plan = p.plan.copy(cabling = p.plan.cabling.copy(routeHeightM = 0.0)))
+        assertEquals(total, CableRoutes.metres(floor, floor.level, other.id, PlanLayer.LIGHT).first, 0.001)
+        // dragging the arc bends it, and makes the wire longer
+        val (a, b) = wire.points.drop(1)
+        val (mx, my) = CableRoutes.line(a.x, a.y, b.x, b.y, b.arc).let { it[it.size / 2] }
+        val g = assertNotNull(CableRoutes.grip(p.level, other.id, mx, my, 0.2) { c, i -> CableRoutes.inLayer(p, p.level, c, i, PlanLayer.LIGHT) })
+        assertNull(CableRoutes.grip(p.level, other.id, mx, my, 0.2) { c, i -> CableRoutes.inLayer(p, p.level, c, i, PlanLayer.POWER) })
+        val bent = CableRoutes.drag(p, p.level.id, g, if (mx < a.x) -0.8 else 0.8, 0.0)
+        assertTrue(CableRoutes.metres(bent, bent.level, other.id, PlanLayer.LIGHT).first > total + 0.2)
+        assertEquals(wire.points.size, CableRoutes.part(bent, bent.level, PlanLayer.LIGHT).single().points.size)
+        // and it survives saving
+        assertEquals(bent, ProjectJson.decode(ProjectJson.encode(bent)))
+    }
+
+    @Test fun powerAndLightAreLaidApartWithoutDoubles() {
+        val q = lights(); val l = q.level.id
+        val both = CableRoutes.auto(q, l, other.id)
+        val total = CableRoutes.measure(both, other.id)!!.totalM
+        val sum = listOf(PlanLayer.POWER, PlanLayer.LIGHT).sumOf { CableRoutes.metres(both, both.level, other.id, it).first }
+        assertEquals(total, sum, 0.11) // every metre on one sheet
+        val power = CableRoutes.auto(q, l, other.id, PlanLayer.POWER)
+        assertTrue(CableRoutes.part(power, power.level, PlanLayer.LIGHT).isEmpty())
+        assertEquals(2, CableRoutes.measure(power, other.id)!!.missing)
+        val light = CableRoutes.auto(power, l, other.id, PlanLayer.LIGHT)
+        assertEquals(total, CableRoutes.measure(light, other.id)!!.totalM, 0.001)
+        assertEquals(total, CableRoutes.measure(CableRoutes.auto(light, l, other.id, PlanLayer.LIGHT), other.id)!!.totalM, 0.001)
+        assertEquals(power.level.cables.map { it.points }, CableRoutes.removeAll(light, l, other.id, PlanLayer.LIGHT).level.cables.map { it.points })
+        assertEquals(listOf(circuit.id, other.id), CableRoutes.withoutCable(power, l, PlanLayer.LIGHT))
+        assertEquals(listOf(circuit.id), CableRoutes.withoutCable(power, l, PlanLayer.POWER))
+        // the switch stands on both sheets, the lights and the socket each on their own
+        fun shown(layer: PlanLayer) = PlanLayout().layout(both, both.level, layer = layer).hits.mapNotNull { both.findBlock(it.blockId)?.type }.toSet()
+        assertTrue(BlockType.SCHAKELAAR in shown(PlanLayer.POWER) && BlockType.SCHAKELAAR in shown(PlanLayer.LIGHT))
+        assertTrue(BlockType.LICHTPUNT !in shown(PlanLayer.POWER) && BlockType.STOPCONTACT !in shown(PlanLayer.LIGHT))
     }
 }

@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.simpleelektrocad.app.ai.ClaudeEngine
 import com.simpleelektrocad.core.i18n.tr
 import com.simpleelektrocad.core.model.CableRoutes
+import com.simpleelektrocad.core.model.PlanLayer
 import com.simpleelektrocad.core.model.circuits
 import java.io.File
 import java.io.OutputStream
@@ -86,6 +87,34 @@ class CableModeTest {
             assertEquals(m, vm.project.value.findBlock(first)!!.cableLengthM)
             onNode(hasText(tr("Проложить"))).performClick(); waitForIdle()
             assertEquals(0, measure()!!.missing)
+        }
+    }
+
+    /** The power cables and the wires behind the switches are designed each on their own sheet. */
+    @Test
+    fun lightingOnItsOwnSheet() {
+        val vm = AppViewModel(kotlin.io.path.createTempDirectory("light").toFile(), MemorySettings()) { ClaudeEngine(it) }
+        vm.loadExample(3)
+        fun level() = vm.project.value.plan.levels.single()
+        fun runs(layer: PlanLayer) = CableRoutes.part(vm.project.value, level(), layer).map { it.points }
+        val power = runs(PlanLayer.POWER); val light = runs(PlanLayer.LIGHT)
+        runDesktopComposeUiTest(1280, 860) {
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f), LocalPlatform provides ui, LocalLifecycleOwner provides Resumed) {
+                    com.simpleelektrocad.app.ui.ElektroTheme { App(vm) }
+                }
+            }
+            onAllNodes(hasText(tr("План")) and isSelectable()).onLast().performClick(); waitForIdle()
+            onNode(hasText(tr("Кабель")) and hasClickAction()).performScrollTo().performClick(); waitForIdle()
+            onNode(hasText(tr("Лист: {0}", tr("Всё")))).performScrollTo().performClick(); waitForIdle()
+            onNode(hasText(tr("Свет"))).performClick(); waitForIdle()
+            // the first circuit with switches comes up by itself; its wires go, the power cable stays
+            onNodeWithContentDescription(tr("Удалить кабель")).performScrollTo().performClick(); waitForIdle()
+            assertEquals(emptyList(), runs(PlanLayer.LIGHT))
+            assertEquals(power.toSet(), runs(PlanLayer.POWER).toSet())
+            onNode(hasText(tr("Проложить все"))).performScrollTo().performClick(); waitForIdle()
+            assertEquals(light.toSet(), runs(PlanLayer.LIGHT).toSet())
+            assertEquals(power.toSet(), runs(PlanLayer.POWER).toSet())
         }
     }
 
