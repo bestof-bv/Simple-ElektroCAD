@@ -35,6 +35,9 @@ object Tokens {
     val WireGrey = Color(0xFF5F6B73)
     val WireBlack = Color(0xFF212121)
 
+    /** group-1…8: groups of lamps on the cable plan, the same values as on the sheets. */
+    val Groups = com.simpleelektrocad.core.render.Shape.Color.groups.map { Color(0xFF000000 or it.rgb.toLong()) }
+
     fun category(c: Category): Color = when (c) {
         Category.SUPPLY -> WireBrown
         Category.PROTECTION -> WireGreen

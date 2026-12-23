@@ -178,13 +178,57 @@ object CableRoutes {
         PlanLayer.LIGHT -> b.type.isSwitch || b.type.isLight || Plans.isBoard(b) || behindSwitch(p, b)
     }
 
-    /** What each piece of a run belongs to: [PlanLayer.LIGHT] between devices on the wire of a switch, else [PlanLayer.POWER]. */
-    private fun layers(p: Project, level: PlanLevel, c: PlanCable): List<PlanLayer> {
-        val out = MutableList(maxOf(0, c.points.size - 1)) { PlanLayer.POWER }
+    /** The switch that leads the group of lamps [b] is in: the first one of a two-way circuit. Null for a device without a switch. */
+    fun groupOf(p: Project, b: Block): String? {
+        val root = p.rootOf(b.id) ?: return null
+        var lead: Block = if (b.type.isSwitch) b else root.parentOf(b.id)?.takeIf { it.type.isSwitch && switched(b) } ?: return null
+        while (true) lead = root.parentOf(lead.id)?.takeIf { it.type.isSwitch } ?: return lead.id
+    }
+
+    /** The groups of lamps of the project by their leading switch, in the order of the schema. */
+    fun groups(p: Project): List<String> = p.roots.flatMap { r -> r.descendants() }
+        .filter { b -> behindSwitch(p, b) }.mapNotNull { groupOf(p, it) }.distinct()
+
+    /**
+     * A colour number below [count] for every group of lamps. The first groups get a number each; when there are more, a
+     * number comes back where its switch is farthest from the ones that have it already.
+     */
+    fun groupColors(p: Project, count: Int): Map<String, Int> {
+        val places = p.plan.levels.flatMap { l -> l.items.map { it.blockId to (l.id to it) } }.groupBy({ it.first }, { it.second })
+        val out = LinkedHashMap<String, Int>()
+        for (g in groups(p)) {
+            fun distance(o: String): Double = places[g].orEmpty().flatMap { (l, a) ->
+                places[o].orEmpty().filter { it.first == l }.map { (_, b) -> hypot(a.x - b.x, a.y - b.y) }
+            }.minOrNull() ?: 1000.0
+            out[g] = if (out.size < count) out.size
+            else (0 until count).maxBy { n -> out.filterValues { it == n }.keys.minOf(::distance) }
+        }
+        return out
+    }
+
+    /** The group of lamps each piece of a run belongs to; null for a piece of the power cable. */
+    fun groupsAlong(p: Project, level: PlanLevel, c: PlanCable): List<String?> {
+        val out = MutableList<String?>(maxOf(0, c.points.size - 1)) { null }
         fun item(i: Int) = level.items.firstOrNull { it.id == c.points[i].itemId }
         val stops = c.points.indices.filter { item(it) != null }
-        for ((i, j) in stops.zipWithNext()) if (wired(p, item(i)!!, item(j)!!)) for (k in i until j) out[k] = PlanLayer.LIGHT
+        for ((i, j) in stops.zipWithNext()) if (wired(p, item(i)!!, item(j)!!)) {
+            val group = p.findBlock(item(j)!!.blockId)?.let { groupOf(p, it) }
+            for (k in i until j) out[k] = group
+        }
         return out
+    }
+
+    /** What each piece of a run belongs to: [PlanLayer.LIGHT] between devices on the wire of a switch, else [PlanLayer.POWER]. */
+    private fun layers(p: Project, level: PlanLevel, c: PlanCable): List<PlanLayer> =
+        groupsAlong(p, level, c).map { if (it == null) PlanLayer.POWER else PlanLayer.LIGHT }
+
+    /** Metres of wire on [level] of each group of lamps. */
+    fun groupMetres(p: Project, level: PlanLevel): Map<String, Double> {
+        val out = LinkedHashMap<String, Double>()
+        for (c in level.cables) groupsAlong(p, level, c).forEachIndexed { i, g ->
+            if (g != null) out[g] = (out[g] ?: 0.0) + piece(p, level, c.points[i], c.points[i + 1]).first
+        }
+        return out.mapValues { Math.round(it.value * 10) / 10.0 }
     }
 
     /** True when the piece of [c] that ends at point [index] belongs to [layer]. */

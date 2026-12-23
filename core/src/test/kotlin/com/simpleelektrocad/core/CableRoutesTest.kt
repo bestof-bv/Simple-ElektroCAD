@@ -9,6 +9,7 @@ import com.simpleelektrocad.core.render.Shape
 import com.simpleelektrocad.core.report.Bom
 import com.simpleelektrocad.core.rules.RuleEngine
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -279,6 +280,41 @@ class CableRoutesTest {
         put(other, BlockType.SCHAKELAAR, 8.1, 5.0); put(other, BlockType.LICHTPUNT, 9.0, 5.0); put(other, BlockType.LICHTPUNT, 9.0, 1.5)
         put(other, BlockType.STOPCONTACT, 9.0, 0.1)
         return p
+    }
+
+    @Test fun everyGroupOfLampsHasItsColourAndCablesAreDashed() {
+        val p = lights().let { q -> q.level.id.let { l -> CableRoutes.auto(CableRoutes.auto(q, l, circuit.id), l, other.id) } }
+        val groups = CableRoutes.groups(p)
+        // one group behind the four switches in series, one behind the plain switch
+        assertEquals(2, groups.size)
+        assertEquals(setOf(groups[0]), p.findBlock(circuit.id)!!.localDescendants().mapNotNull { CableRoutes.groupOf(p, it) }.toSet())
+        assertEquals(CableRoutes.metres(p, p.level, other.id, PlanLayer.LIGHT).first, CableRoutes.groupMetres(p, p.level)[groups[1]])
+
+        fun lines(layer: PlanLayer) = PlanLayout().sheet(p, p.level, null, cables = PlanLayout.CableView(), layer = layer).first.shapes.filterIsInstance<Shape.Line>().filter { it.color != Shape.Color.INK && it.color != Shape.Color.MUTED }
+        val light = lines(PlanLayer.LIGHT); val power = lines(PlanLayer.POWER)
+        assertEquals(setOf(Shape.Color.GROUP_1, Shape.Color.GROUP_2), light.map { it.color }.toSet())
+        assertEquals(setOf(Shape.Color.ACCENT), power.map { it.color }.toSet())
+        assertTrue((light + power).all { hypot(it.x2 - it.x1, it.y2 - it.y1) < 6f }, "dashes only")
+        // the numbers of the lamps have the colour of their wire
+        val text = PlanLayout().sheet(p, p.level, null, cables = PlanLayout.CableView(), layer = PlanLayer.LIGHT).first.shapes.filterIsInstance<Shape.Text>()
+        assertEquals(setOf(Shape.Color.GROUP_2), text.filter { it.text == "B.1" || it.text == "B.2" }.map { it.color }.toSet())
+    }
+
+    @Test fun neighbouringGroupsOfLampsNeverShareAColour() {
+        val k = circuit.copy(label = "Verlichting")
+        var p = Plans.addLevel(Project(root = Block.create(BlockType.AANSLUITING).copy(ampere = 40, children = listOf(k))), "Gelijkvloers")
+        val l = p.level.id
+        repeat(12) { p = Plans.addRoom(p, l, "Kamer $it", 4.0, 4.0).first }
+        for (r in p.level.rooms) {
+            p = Plans.place(p, l, k.id, BlockType.SCHAKELAAR, r.x + 0.1, r.y + 1).first
+            p = Plans.place(p, l, k.id, BlockType.LICHTPUNT, r.x + 2, r.y + 2).first
+        }
+        val colors = CableRoutes.groupColors(p, 8)
+        assertEquals(12, colors.size); assertEquals(8, colors.values.toSet().size)
+        for ((a, b) in colors.keys.flatMap { a -> colors.keys.map { a to it } }.filter { (a, b) -> a != b && colors[a] == colors[b] }) {
+            val x = p.level.items.first { it.blockId == a }; val y = p.level.items.first { it.blockId == b }
+            assertTrue(hypot(x.x - y.x, x.y - y.y) > 4.5, "same colour in neighbouring rooms")
+        }
     }
 
     private fun Project.itemOf(b: Block) = level.items.first { it.blockId == b.id }

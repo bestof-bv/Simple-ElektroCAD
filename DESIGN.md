@@ -6,7 +6,7 @@ a drawing; colour is rare and always means something. Groups of devices use the 
 every electrician knows (brown, black, grey, blue, green).
 
 Used by the app (Android and Windows: `app/.../ui/Theme.kt`) and the website (`site/css/tokens.css`).
-The drawings themselves (PDF/DXF) already use these colours: INK, MUTED, ACCENT, ERROR.
+The drawings themselves (PDF/DXF) already use these colours: INK, MUTED, ACCENT, ERROR, GROUP_1…8 (`Shape.Color`).
 
 Not based on reference sites (the UXKIN library was not connected): it comes from the app's own sheets
 and the existing brand colours #1565C0 and #F9A825.
@@ -42,7 +42,25 @@ Device groups (blocks, schema legend) — IEC 60445 conductor colours, white tex
 | `wire-grey` | #5F6B73 | Control: schakelaars, teleruptor, modules (L3) |
 | `wire-black` | #212121 | Consumers: stopcontacten, licht, toestellen (L2) |
 
-Contrast: ink on paper 18.9:1, muted on paper 7.5:1, white on every wire colour ≥ 4.9:1,
+Groups of lamps (cable plan) — one colour for the wires and the numbers of a switch and its lamps. The same colour on
+every storey; after eight groups a colour comes back far from where it is used, the number (C.2–3) stays the name. No red and no accent blue, which
+is the power cable:
+
+| Token | Value | Colour |
+|---|---|---|
+| `group-1` | #1B8036 | green |
+| `group-2` | #8E24AA | purple |
+| `group-3` | #C45500 | orange |
+| `group-4` | #007F86 | teal |
+| `group-5` | #D02C8C | pink |
+| `group-6` | #5D3A2E | brown |
+| `group-7` | #80700A | olive |
+| `group-8` | #1A237E | navy |
+
+Every cable and wire on a plan is **dashed** (3.2 pt, gap 3.4 pt, coloured); walls and symbols are solid black, furniture
+dashed black, wet zones dotted black.
+
+Contrast: every group colour on paper ≥ 4.5:1, ink on paper 18.9:1, muted on paper 7.5:1, white on every wire colour ≥ 4.9:1,
 primary on paper 5.8:1.
 
 ## Typography

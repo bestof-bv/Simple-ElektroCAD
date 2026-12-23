@@ -12,20 +12,7 @@ object DxfExporter {
     const val MM_PER_PT = 25.4 / 72.0
     private const val GAP_MM = 20.0
 
-    private fun layer(c: Shape.Color) = when (c) {
-        Shape.Color.INK -> "OEC_INK"
-        Shape.Color.MUTED -> "OEC_MUTED"
-        Shape.Color.ACCENT -> "OEC_ACCENT"
-        Shape.Color.ERROR -> "OEC_ERROR"
-    }
-
-    /** AutoCAD colour index of each layer. */
-    private fun aci(c: Shape.Color) = when (c) {
-        Shape.Color.INK -> 7
-        Shape.Color.MUTED -> 8
-        Shape.Color.ACCENT -> 5
-        Shape.Color.ERROR -> 1
-    }
+    private fun layer(c: Shape.Color) = "OEC_${c.name}"
 
     private fun n(v: Double) = String.format(Locale.ROOT, "%.3f", v)
 
@@ -65,7 +52,7 @@ object DxfExporter {
         g(0, "ENDTAB")
         g(0, "TABLE"); g(2, "LAYER"); g(70, Shape.Color.entries.size)
         for (c in Shape.Color.entries) {
-            g(0, "LAYER"); g(2, layer(c)); g(70, 0); g(62, aci(c)); g(6, "CONTINUOUS")
+            g(0, "LAYER"); g(2, layer(c)); g(70, 0); g(62, c.aci); g(6, "CONTINUOUS")
         }
         g(0, "ENDTAB")
         g(0, "TABLE"); g(2, "STYLE"); g(70, 1)

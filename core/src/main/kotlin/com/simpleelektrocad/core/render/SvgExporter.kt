@@ -4,12 +4,7 @@ object SvgExporter {
     private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
     private fun f(v: Float) = if (v % 1f == 0f) v.toInt().toString() else String.format(java.util.Locale.ROOT, "%.2f", v)
 
-    private fun color(c: Shape.Color) = when (c) {
-        Shape.Color.INK -> "#111111"
-        Shape.Color.MUTED -> "#555555"
-        Shape.Color.ACCENT -> "#1565c0"
-        Shape.Color.ERROR -> "#c62828"
-    }
+    private fun color(c: Shape.Color) = String.format(java.util.Locale.ROOT, "#%06x", c.rgb)
 
     fun toSvg(d: Drawing): String = buildString {
         append("""<?xml version="1.0" encoding="UTF-8"?>""").append('\n')

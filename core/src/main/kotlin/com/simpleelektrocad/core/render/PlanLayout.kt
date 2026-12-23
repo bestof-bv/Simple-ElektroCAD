@@ -5,6 +5,7 @@ import com.simpleelektrocad.core.model.Block
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.CablePoint
 import com.simpleelektrocad.core.model.CableRoutes
+import com.simpleelektrocad.core.model.localDescendants
 import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.model.ObjectKind
 import com.simpleelektrocad.core.model.OpeningKind
@@ -88,6 +89,32 @@ class PlanLayout {
                 val e = minOf(len, t + dash)
                 out += Line(x1 + ux * t, y1 + uy * t, x1 + ux * e, y1 + uy * e, width)
                 t = e + gap
+            }
+        }
+
+        /** Dash and gap of a cable (its round ends make the dash a little longer). */
+        private const val CABLE_DASH = 3.2f
+        private const val CABLE_GAP = 3.4f
+
+        /**
+         * A cable along [points], dashed. Horizontal and vertical pieces take their dashes from the grid of the sheet, so
+         * two runs over each other do not fill each other's gaps.
+         */
+        private fun cable(points: List<Pair<Float, Float>>, out: MutableList<Shape>, width: Float, color: Color) {
+            val step = CABLE_DASH + CABLE_GAP + (width - 1.3f)
+            var phase = 0f
+            for ((a, b) in points.zipWithNext()) {
+                val len = kotlin.math.hypot(b.first - a.first, b.second - a.second)
+                if (len < 0.01f) continue
+                val straight = a.first == b.first || a.second == b.second
+                val forth = b.first + b.second > a.first + a.second
+                val (p, q) = if (!straight || forth) a to b else b to a
+                val ux = (q.first - p.first) / len; val uy = (q.second - p.second) / len
+                fun dash(from: Float, to: Float) { if (to > from) out += Line(p.first + ux * from, p.second + uy * from, p.first + ux * to, p.second + uy * to, width, color) }
+                var t = -(if (straight) (p.first * ux + p.second * uy) % step else phase)
+                while (t < len) { dash(maxOf(0f, t), minOf(len, t + CABLE_DASH)); t += step }
+                if (straight) { dash(0f, minOf(len, 1f)); dash(maxOf(0f, len - 1f), len); phase = 0f } // closed corners
+                else phase = (phase + len) % step
             }
         }
 
@@ -447,7 +474,9 @@ class PlanLayout {
             if (extra > 0f) boxes += if (pl.nx != 0f) floatArrayOf(pl.x - 9f, pl.y - 9f - extra, 18f, 18f + 2 * extra)
             else floatArrayOf(pl.x - 9f - extra, pl.y - 9f, 18f + 2 * extra, 18f)
         }
-        if (cables != null) drawCables(project, level.copy(cables = CableRoutes.part(project, level, layer)), cables, names, scale, ::sx, ::sy, shapes, boxes)
+        // every group of lamps has its colour, for its wires and the numbers of its devices
+        val groups = if (cables == null) emptyMap() else CableRoutes.groupColors(project, Color.groups.size).mapValues { Color.groups[it.value] }
+        if (cables != null) drawCables(project, level.copy(cables = CableRoutes.part(project, level, layer)), cables, names, groups, scale, ::sx, ::sy, shapes, boxes)
         for (pl in placed) {
             val type = pl.block.type
             val sym = mutableListOf<Shape>()
@@ -531,7 +560,8 @@ class PlanLayout {
             val label = itemLabel(pl) ?: continue
             val room = Plans.roomAt(level, pl.item.x, pl.item.y)
             val bounds = room?.let { floatArrayOf(sx(it.x) + 3f, sy(it.y) + 3f, sx(it.x + it.w) - 3f, sy(it.y + it.h) - 3f) }
-            shapes += label(label, pl, boxes, bounds)
+            val color = if (cables == null || layer == PlanLayer.POWER) null else groups[CableRoutes.groupOf(project, pl.block)]
+            shapes += label(label, pl, boxes, bounds, color ?: Color.ACCENT)
         }
 
         // scale bar: 0 – 1 – 5 m (or 0 – 1 m when 5 m does not fit)
@@ -545,7 +575,7 @@ class PlanLayout {
         }
         shapes += Text(aL + 14f + five * scale, barY + 3f, "m" + (ratio?.let { "    Schaal 1:$it (A3)" } ?: ""), 8f, color = Color.MUTED)
 
-        if (cables != null) cablePanel(project, level, cables, layer, names, aR - PANEL_W, aT, aR, aB, shapes)
+        if (cables != null) cablePanel(project, level, cables, layer, names, groups, aR - PANEL_W, aT, aR, aB, shapes)
         else panel(project, level, placed, names, pointNo, aR - PANEL_W, aT, aR, aB, shapes)
         return Sheet(shapes, hits, scale, ox, oy, ratio ?: 0)
     }
@@ -819,7 +849,7 @@ class PlanLayout {
         return c
     }
 
-    private fun label(text: String, pl: Placed, boxes: MutableList<FloatArray>, bounds: FloatArray?): Shape {
+    private fun label(text: String, pl: Placed, boxes: MutableList<FloatArray>, bounds: FloatArray?, color: Color): Shape {
         val w = text.length * 7.5f * 0.6f + 2f
         val h = 9f
         val candidates: List<Pair<Float, Float>> = if (pl.onWall) {
@@ -842,7 +872,7 @@ class PlanLayout {
         val own = boxes.firstOrNull { abs(it[0] + 9f - pl.x) < 0.5f && abs(it[1] + 9f - pl.y) < 0.5f && it[2] == 18f }
         val (cx, cy) = candidates.withIndex().minBy { (i, c) -> cost(c.first - w / 2, c.second - h / 2, w, h, boxes, bounds, own) + i * 0.5f }.value
         boxes += floatArrayOf(cx - w / 2, cy - h / 2, w, h)
-        return Text(cx, cy + 3f, text, 7.5f, bold = true, anchor = Anchor.MIDDLE, color = Color.ACCENT)
+        return Text(cx, cy + 3f, text, 7.5f, bold = true, anchor = Anchor.MIDDLE, color = color)
     }
 
     // ------------------------------------------------------------------ panel: overview, legend, remarks
@@ -1005,9 +1035,9 @@ class PlanLayout {
 
     /**
      * The runs of cable. Cables lie in or on the walls: along a wall a run is drawn just inside the room, each circuit
-     * a little further from the wall, so parallel cables stay apart.
+     * a little further from the wall, so parallel cables stay apart. All of them are dashed: walls and symbols are not.
      */
-    private fun drawCables(project: Project, level: PlanLevel, view: CableView, names: Map<String, String>, scale: Float,
+    private fun drawCables(project: Project, level: PlanLevel, view: CableView, names: Map<String, String>, groups: Map<String, Color>, scale: Float,
                            sx: (Double) -> Float, sy: (Double) -> Float, out: MutableList<Shape>, boxes: MutableList<FloatArray>) {
         val circuits = level.cables.map { it.circuitId }.distinct().sortedWith(compareBy({ it != view.circuitId }, { names[it] ?: "~" }))
         // the circuit being laid comes last, on top of the others
@@ -1024,9 +1054,11 @@ class PlanLayout {
             }
             val runs = CableRoutes.ofCircuit(level, id)
             val used = runs.flatMap { it.points }.groupingBy { CableRoutes.at(level, it) }.eachCount()
-            var longest: List<Float>? = null; var length = 0f
+            val width = if (view.circuitId != null && active) 2f else 1.3f
+            var longest: List<Float>? = null; var length = 0f; var letter = color
             for (run in runs) {
                 val pts = run.points.map(::shown)
+                val colors = CableRoutes.groupsAlong(project, level, run).map { groups[it] ?: color }
                 // free arcs go from symbol to symbol
                 fun symbolAt(c: CablePoint) = CableRoutes.at(level, c).let { (mx, my) ->
                     val r = Plans.roomAt(level, mx, my)
@@ -1036,8 +1068,8 @@ class PlanLayout {
                     val arc = run.points[n].arc ?: continue
                     val (ax, ay) = symbolAt(run.points[n - 1]); val (bx, by) = symbolAt(run.points[n])
                     val way = CableRoutes.line(ax.toDouble(), ay.toDouble(), bx.toDouble(), by.toDouble(), arc * scale).map { (x, y) -> x.toFloat() to y.toFloat() }
+                    cable(way, out, width, colors[n - 1])
                     for ((a, b) in way.zipWithNext()) {
-                        out += Line(a.first, a.second, b.first, b.second, if (view.circuitId != null && active) 2f else 1.3f, color)
                         boxes += floatArrayOf(minOf(a.first, b.first) - 1f, minOf(a.second, b.second) - 1f, abs(a.first - b.first) + 2f, abs(a.second - b.second) + 2f)
                     }
                     // the grip to bend it
@@ -1051,15 +1083,16 @@ class PlanLayout {
                         abs(ay - by) < 0.2 && abs(pa.second - pb.second) > 0.3f -> listOf(pa, pb.first to pa.second, pb)
                         abs(ax - bx) < 0.2 && abs(pa.first - pb.first) > 0.3f -> listOf(pa, pa.first to pb.second, pb)
                         else -> listOf(pa, pb)
-                    }.zipWithNext()
+                    }.zipWithNext().map { it to colors[n - 1] }
                 }
-                for ((a, b) in pieces) {
-                    out += Line(a.first, a.second, b.first, b.second, if (view.circuitId != null && active) 2f else 1.3f, color)
+                for ((piece, c) in pieces) {
+                    val (a, b) = piece
+                    cable(listOf(a, b), out, width, c)
                     // names and numbers keep off the cable
                     if (a.first == b.first || a.second == b.second)
                         boxes += floatArrayOf(minOf(a.first, b.first) - 2f, minOf(a.second, b.second) - 2f, abs(a.first - b.first) + 4f, abs(a.second - b.second) + 4f)
                     val len = kotlin.math.hypot(b.first - a.first, b.second - a.second)
-                    if (len > length) { length = len; longest = listOf(a.first, a.second, b.first, b.second) }
+                    if (len > length) { length = len; letter = c; longest = listOf(a.first, a.second, b.first, b.second) }
                 }
                 for ((n, c) in run.points.withIndex()) {
                     val (x, y) = pts[n]
@@ -1068,7 +1101,7 @@ class PlanLayout {
                     val end = n == 0 || n == run.points.lastIndex
                     if (c.itemId == null && end && used[CableRoutes.at(level, c)] == 1 && project.plan.levels.size > 1) {
                         out += Circle(x, y, 4f, width = 1.2f)
-                        out += Text(x + 6f, y - 4f, "andere verdieping", 6.5f, color = color)
+                        out += Text(x + 6f, y - 4f, "andere verdieping", 6.5f, color = colors.getOrNull(maxOf(0, n - 1)) ?: color)
                     }
                 }
             }
@@ -1082,21 +1115,26 @@ class PlanLayout {
                 val room = level.rooms.firstOrNull { r -> x > sx(r.x) && x < sx(r.x + r.w) && y > sy(r.y) && y < sy(r.y + r.h) }
                 val tx = if (flat) x else if (room != null && x > sx(room.x + room.w / 2)) x - 9f else x + 3f
                 val ty = if (!flat) y + 3f else if (room != null && y < sy(room.y + room.h / 2)) y + 9f else y - 2.5f
-                out += Text(tx, ty, text, 8f, bold = true, color = color)
+                out += Text(tx, ty, text, 8f, bold = true, color = letter)
                 boxes += floatArrayOf(tx - 1f, ty - 8f, 8f, 9f)
             }
         }
     }
 
     /** The table of the cable plan: every circuit with its cable, its measured length and the length limit. */
-    private fun cablePanel(project: Project, level: PlanLevel, view: CableView, layer: PlanLayer, names: Map<String, String>,
+    private fun cablePanel(project: Project, level: PlanLevel, view: CableView, layer: PlanLayer, names: Map<String, String>, groups: Map<String, Color>,
                            l: Float, t: Float, r: Float, b: Float, out: MutableList<Shape>) {
         val w = r - l
         val tags = tagsOf(project)
         val calcs = Calculations.analyze(project).associateBy { it.circuitId }
         val ids = CableRoutes.part(project, level, layer).map { it.circuitId }.distinct().sortedBy { names[it] ?: "~" }
-        val remarksH = 92f
+        val remarksH = if (layer == PlanLayer.LIGHT) 101f else 92f
         var y = t
+        // the colours of the sheet: under each circuit its groups of lamps, in more columns when there are many
+        val wires = if (layer == PlanLayer.LIGHT) CableRoutes.groupMetres(project, level) else emptyMap()
+        val groupsOf = ids.associateWith { id -> wires.keys.filter { g -> project.findBlock(id)?.localDescendants()?.any { it.id == g } == true } }
+        fun rows(id: String, cols: Int) = (groupsOf.getValue(id).size + cols - 1) / cols
+        val cols = (1..3).firstOrNull { n -> ids.sumOf { 37 + rows(it, n) * 10 + if (rows(it, n) > 0) 3 else 0 } + 18f < b - remarksH - 14f - t } ?: 3
         out += Text(l + 6f, y + 13f, "Kabels en lengtes", 9.5f, bold = true)
         y += 18f
         out += Line(l, y, r, y, 0.8f)
@@ -1121,6 +1159,18 @@ class PlanLayout {
             ).joinToString(" · ")
             out += Text(l + 6f, y + 31f, status.fit(w - 12f, 7.5f), 7.5f, color = if (short || long || open > 0) Color.ERROR else Color.MUTED)
             y += 37f
+            val colW = (w - 12f) / cols
+            for ((i, g) in groupsOf.getValue(id).withIndex()) {
+                val lead = project.findBlock(g) ?: continue
+                val x = l + 6f + colW * (i % cols); val ty = y + 7f + 10f * (i / cols); val color = groups[g] ?: Color.ACCENT
+                for (d in 0..2) out += Line(x + 6.6f * d, ty - 2.5f, x + 6.6f * d + CABLE_DASH, ty - 2.5f, 1.3f, color)
+                out += Text(x + 23f, ty, names[g] ?: "?", 7.5f, bold = true, color = color)
+                val lamps = lead.localDescendants().filter { it.type.isLight }
+                val rooms = lamps.map { it.room }.filter { it.isNotBlank() }.distinct().joinToString(", ")
+                if (cols == 1) out += Text(x + 62f, ty, rooms.fit(colW - 100f, 7.5f), 7.5f)
+                out += Text(x + colW - if (cols == 1) 0f else 8f, ty, "${metres(wires.getValue(g))} m", 7.5f, anchor = Anchor.END)
+            }
+            if (rows(id, cols) > 0) y += 10f * rows(id, cols) + 3f
             out += Line(l, y, r, y, 0.4f)
             shown++
         }
@@ -1134,7 +1184,7 @@ class PlanLayout {
             "Max. = langste kabel waarbij ΔU en de magnetische uitschakeling nog kloppen.",
             when (layer) {
                 PlanLayer.POWER -> "Van de schakelaars naar de lampen: zie blad Kabelplan ${PlanLayer.LIGHT.nl}."
-                PlanLayer.LIGHT -> "Boog = draad van schakelaar naar lamp of volgende schakelaar, met het stuk langs de muur. Voeding, ook van lampen zonder boog: zie blad Kabelplan stopcontacten."
+                PlanLayer.LIGHT -> "Elke kleur = een groep lampen met haar schakelaar(s). Boog = draad van schakelaar naar lamp of volgende schakelaar, met het stuk langs de muur. Voeding, ook van lampen zonder boog: zie blad Kabelplan stopcontacten."
                 else -> null
             },
         ).filterNotNull()

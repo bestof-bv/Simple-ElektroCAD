@@ -70,9 +70,7 @@ object Pdf {
 
 /** Core [Drawing] on a Java2D surface (PDF). */
 private object Java2D {
-    private fun color(c: Shape.Color) = Color(when (c) {
-        Shape.Color.INK -> 0x111111; Shape.Color.MUTED -> 0x555555; Shape.Color.ACCENT -> 0x1565C0; Shape.Color.ERROR -> 0xC62828
-    })
+    private fun color(c: Shape.Color) = Color(c.rgb)
 
     fun draw(g: Graphics2D, d: Drawing) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)

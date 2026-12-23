@@ -15,12 +15,7 @@ import org.jetbrains.skia.FontMgr
 
 /** Draws core [Drawing] primitives on a Skia canvas (screen and PDF), like the Android renderer. */
 object ShapeRenderer {
-    private fun argb(c: Shape.Color) = when (c) {
-        Shape.Color.INK -> 0xFF111111.toInt()
-        Shape.Color.MUTED -> 0xFF555555.toInt()
-        Shape.Color.ACCENT -> 0xFF1565C0.toInt()
-        Shape.Color.ERROR -> 0xFFC62828.toInt()
-    }
+    private fun argb(c: Shape.Color) = 0xFF000000.toInt() or c.rgb
 
     private val stroke = Paint().apply { mode = PaintMode.STROKE; strokeCap = PaintStrokeCap.ROUND; isAntiAlias = true }
     private val fill = Paint().apply { mode = PaintMode.FILL; isAntiAlias = true; color = argb(Shape.Color.INK) }

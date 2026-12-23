@@ -9,12 +9,7 @@ import com.simpleelektrocad.core.render.Shape
 
 /** Draws core [Drawing] primitives on an android.graphics.Canvas (screen and PDF). */
 object ShapeRenderer {
-    private fun argb(c: Shape.Color) = when (c) {
-        Shape.Color.INK -> 0xFF111111.toInt()
-        Shape.Color.MUTED -> 0xFF555555.toInt()
-        Shape.Color.ACCENT -> 0xFF1565C0.toInt()
-        Shape.Color.ERROR -> 0xFFC62828.toInt()
-    }
+    private fun argb(c: Shape.Color) = 0xFF000000.toInt() or c.rgb
 
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = argb(Shape.Color.INK)

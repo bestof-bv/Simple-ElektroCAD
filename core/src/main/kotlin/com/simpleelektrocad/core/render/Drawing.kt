@@ -16,7 +16,18 @@ sealed interface Shape {
     ) : Shape
 
     enum class Anchor { START, MIDDLE, END }
-    enum class Color { INK, MUTED, ACCENT, ERROR }
+
+    /** The colours of the sheets (DESIGN.md). [rgb] for screen, PDF and SVG, [aci] the AutoCAD colour index for DXF. */
+    enum class Color(val rgb: Int, val aci: Int) {
+        INK(0x111111, 7), MUTED(0x555555, 8), ACCENT(0x1565C0, 5), ERROR(0xC62828, 1),
+        /** One group of lamps with its switches on the cable plan each. */
+        GROUP_1(0x1B8036, 94), GROUP_2(0x8E24AA, 200), GROUP_3(0xC45500, 32), GROUP_4(0x007F86, 134),
+        GROUP_5(0xD02C8C, 221), GROUP_6(0x5D3A2E, 18), GROUP_7(0x80700A, 54), GROUP_8(0x1A237E, 176);
+
+        companion object {
+            val groups = entries.filter { it.name.startsWith("GROUP_") }
+        }
+    }
 }
 
 data class HitBox(val blockId: String, val x: Float, val y: Float, val w: Float, val h: Float) {
