@@ -50,7 +50,7 @@ class ManualShots {
     private val lang = System.getProperty("manualLang").orEmpty().ifBlank { "ru" }
 
     private val ui = object : PlatformUi {
-        override val version = "1.0.6"
+        override val version = "1.0.7"
         override val installKind = com.simpleelektrocad.core.update.Updates.Kind.SETUP_EXE
         override fun openUrl(url: String) {}
         override fun toast(text: String, long: Boolean) {}
@@ -171,6 +171,16 @@ class ManualShots {
         shot("09_board")
     }
 
+    /** The cable of the kitchen sockets on the plan, with its lengths. */
+    @Test
+    fun cables() = shots(3) { _, shot ->
+        tab("План").performClick(); waitForIdle(); zoom(4, .15f, .3f)
+        onNode(hasText(tr("Кабель")) and hasClickAction()).performScrollTo().performClick(); waitForIdle()
+        mark(1, onNode(hasText(tr("Кабель")) and hasClickAction())); mark(2, onNode(hasText("-F1", substring = true)))
+        mark(3, onNodeWithText(tr("Проложить")))
+        shot("25_cable")
+    }
+
     /** A circuit's + in the list, the groups, and the sockets. */
     @Test
     fun picker() = shots(3) { vm, shot ->
@@ -266,7 +276,7 @@ class ManualShots {
     fun desktopWindow() = shots(3, density = 1f, w = 1280, h = 860) { _, shot ->
         shot("13_windows")
         tab("План").performClick(); waitForIdle()
-        listOf("Gelijkvloers", tr("Закрепить всё"), tr("Комната"), tr("Выбор"), tr("Поставить"), tr("Мебель"), tr("Ввод и заземление"))
+        listOf("Gelijkvloers", tr("Закрепить всё"), tr("Комната"), tr("Выбор"), tr("Поставить"), tr("Кабель"), tr("Мебель"), tr("Ввод и заземление"))
             .forEachIndexed { i, t -> mark(i + 1, onNode(hasText(t) and hasClickAction())) }
         shot("14_windows_plan")
         tab("Щит").performClick(); waitForIdle()

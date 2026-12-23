@@ -155,6 +155,11 @@ object Examples {
         obj(ObjectPreset.BATH, 12.85, 0.4); obj(ObjectPreset.SINK, 14.5, 2.2)
         // the connection and the earthing: meter and disconnector by the board, the electrode outside the front wall
         obj(ObjectPreset.METER, 12.8, 3.1); obj(ObjectPreset.EARTH_SWITCH, 12.8, 4.1); obj(ObjectPreset.EARTH, 12.8, 5.2)
+        // the cables of every circuit, and their lengths taken from the plan
+        for (k in p.root.circuits()) {
+            p = CableRoutes.auto(p, lvl, k.id)
+            CableRoutes.measure(p, k.id)?.let { m -> p = p.mapRoots { r -> r.update(k.id) { it.copy(cableLengthM = m.farthestM) } } }
+        }
         return p
     }
 

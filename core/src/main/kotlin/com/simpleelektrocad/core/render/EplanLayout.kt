@@ -2,6 +2,8 @@ package com.simpleelektrocad.core.render
 
 import com.simpleelektrocad.core.model.Block
 import com.simpleelektrocad.core.model.BlockType
+import com.simpleelektrocad.core.model.CableRoutes
+import com.simpleelektrocad.core.model.circuitName
 import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.model.ObjectKind
 import com.simpleelektrocad.core.model.Project
@@ -35,7 +37,8 @@ import kotlin.math.sin
  *  - loads branch off to the right, numbered 1, 2, 3 … from the bottom,
  *  - an RCD below another RCD gets its own bus row above, fed from the parent bus,
  *  - feeders to sub-boards end in an arrow with the sub-board name and its sheet number,
- *  - after the boards (with [layout]'s `extras`): one situatieschema per level of the floor plan,
+ *  - the name of every circuit stands under its breaker, below the bus,
+ *  - after the boards (with [layout]'s `extras`): one situatieschema per level of the floor plan, with its cable plan,
  *    the bill of materials (stuklijst) and the calculation report (berekeningen).
  */
 class EplanLayout {
@@ -55,6 +58,8 @@ class EplanLayout {
     private val DC_ROW = 1.3f       // the strings and the battery of an inverter stand further apart
     private val FEED_ARROW = 58f    // arrow to or from another sheet, long enough for its reference
     private val SOCKET_STEP = 10f   // distance between the sockets of one multiple socket
+    private val NAME_SIZE = 8f      // name of the circuit under its breaker
+    private val NAME_STEP = 9.5f
     private val breakerTop = 78f    // breaker occupies busY-18 … busY-74
     private val firstTapAbove = 168f
 
@@ -90,7 +95,8 @@ class EplanLayout {
     fun layout(
         project: Project, highlight: Set<String> = emptySet(), selected: String? = null, extras: Boolean = true, covers: Boolean = extras,
     ): List<Drawing> {
-        this.project = project
+        // a circuit without a given length shows the one measured on the cable plan
+        this.project = project.mapRoots { CableRoutes.withLengths(project, it) }
         this.covers = covers
         this.highlight = highlight
         this.selected = selected
@@ -166,6 +172,15 @@ class EplanLayout {
         val longest = k.children.maxOfOrNull { chainWidth(it) } ?: 0f
         return maxOf(92f, 30f + longest + 18f)
     }
+
+    /** Name of the circuit (what the breaker and its cable feed), written under the breaker, below the bus. */
+    private fun nameLines(k: Block): List<String> {
+        val lines = PlanLayout.wrap(k.circuitName(), circuitWidth(k) - 6f, NAME_SIZE)
+        return if (lines.size <= 3) lines else lines.take(2) + (lines[2] + "…")
+    }
+
+    /** Room below the bus of a row for the names of its circuits. */
+    private fun namesHeight(row: List<Block>): Float = (row.maxOfOrNull { nameLines(it).size } ?: 0).let { if (it == 0) 10f else it * NAME_STEP + 10f }
 
     private fun circuitHeight(k: Block): Float = firstTapAbove + maxOf(0f, rows(k.children) - 1) * tapGap + 24f
 
@@ -265,7 +280,7 @@ class EplanLayout {
             for ((ri, row) in rows.withIndex()) {
                 val h = if (row.isEmpty()) 72f else maxOf(row.maxOf { circuitHeight(it) }, if (ri == 0) 100f else 60f) + 10f
                 // a bus fed from another sheet needs room below it for its arrow with the "van …" reference
-                fun below() = if (vertical && ri == 0) stackHeight(band) + 4f else if (ri == 0 && band.parent?.page !== page) FEED_ARROW + 12f else 10f
+                fun below() = maxOf(namesHeight(row), if (vertical && ri == 0) stackHeight(band) + 4f else if (ri == 0 && band.parent?.page !== page) FEED_ARROW + 12f else 10f)
                 if (bottom - below() - h < areaT && bottom < areaB - 20f) {
                     page = newPage(board); bottom = areaB
                 }
@@ -474,14 +489,15 @@ class EplanLayout {
         val top = busY - firstTapAbove - rows(k.children.dropLast(1)) * tapGap
         page.shapes += Line(cx, busY - breakerTop + 4f, cx, if (k.children.isEmpty()) busY - firstTapAbove + 20f else top)
         hatch(page, cx, busY - 82f, k.effectiveCores, horizontal = false)
-        val cable = listOfNotNull(k.cableDescription(), k.cableLengthM?.let { "${it.toInt()} m" }).joinToString("  ")
+        val cable = listOfNotNull(k.cableDescription(), k.cableLengthM?.let { "${kotlin.math.ceil(it).toInt()} m" }).joinToString("  ")
         // how it is laid (AREI tabel 2.23, C): marks on the side of the wall, the cable type on the other side
         val method = Standards.InstallMethod.of(k.installMethod) ?: Standards.InstallMethod.DEFAULT
         layingMarks(page, Mapper.up(cx, busY - 96f), method)
         val onWall = method.onWall
         page.shapes += Text(if (onWall) cx - 5f else cx + 10.5f, busY - 92f, cable, 7.5f, rotation = -90f, color = if (err) Color.ERROR else Color.INK)
-        if (k.label.isNotBlank() && k.children.none { it.type == BlockType.VERDEELBORD }) {
-            page.shapes += Text(if (onWall) cx - 14f else cx - 15f, busY - 92f, k.label, 7f, rotation = -90f, color = Color.MUTED)
+        val name = nameLines(k)
+        name.forEachIndexed { i, t ->
+            page.shapes += Text(cx - 22f, busY + 12f + i * NAME_STEP, t, NAME_SIZE, bold = true, color = if (err) Color.ERROR else Color.INK)
         }
         // taps
         for ((i, c) in k.children.withIndex()) {
@@ -494,7 +510,7 @@ class EplanLayout {
             val end = drawChain(page, c, cx + 16f, ty)
             hit(page, c, cx + 4f, ty - 14f, maxOf(30f, end - cx), 24f)
         }
-        hit(page, k, cx - 50f, busY - breakerTop - 50f, width - 4f, breakerTop + 58f)
+        hit(page, k, cx - 50f, busY - breakerTop - 50f, width - 4f, breakerTop + 58f + name.size * NAME_STEP)
     }
 
     /** Width of a branch chain (control + what it switches, or one load). */
@@ -1012,6 +1028,12 @@ class EplanLayout {
             p.shapes += plan.shapes
             p.hits += plan.hits
             pages += p
+            if (lvl.cables.none { it.points.size > 1 }) continue
+            val cables = PlanLayout().layout(project, lvl, selected = selected, cables = PlanLayout.CableView())
+            val c = Page(project.root, lvl.name, "Kabelplan", cables.ratio.takeIf { it > 0 }?.let { "Schaal 1:$it" } ?: "")
+            c.shapes += cables.shapes
+            c.hits += cables.hits
+            pages += c
         }
         bomPages()
         calcPages()
@@ -1029,7 +1051,7 @@ class EplanLayout {
             "STUKLIJST", "Stuklijst",
             listOf("Groep", "Omschrijving", "Aantal", "Eenh."), listOf(0.17f, 0.65f, 0.09f, 0.09f), rows,
             listOf(
-                "Aantallen volgens het eendraadschema; kabellengtes zoals opgegeven per kring.",
+                "Aantallen volgens het eendraadschema; kabellengtes van het kabelplan (+ ${project.plan.cabling.reservePct} % reserve), anders zoals opgegeven per kring.",
                 "Modules: automaat 1 per pool (1P = 1 … 4P = 4), differentieel 2P = 2, 3P/4P = 4; reserve volgens het profiel (${project.checks.spareModulesPct} %).",
             ),
         )
@@ -1051,10 +1073,10 @@ class EplanLayout {
             )
             Row(
                 listOf(
-                    c.name,
+                    listOfNotNull(c.name, k?.circuitName()?.ifBlank { null }).joinToString(" – "),
                     "${c.curve}${c.inA ?: "?"} A ${k?.poles ?: 2}P" + (c.icnKa?.let { " ${f1(it)} kA" } ?: ""),
                     k?.cableDescription() ?: "—",
-                    c.lengthM?.let { f1(it) } ?: "—",
+                    (c.lengthM?.let { f1(it) } ?: "—") + (c.maxLengthM?.let { " / ${kotlin.math.floor(it).toInt()}" } ?: ""),
                     f1(c.ib),
                     (c.iz?.toString() ?: "—") + (c.izCorrected?.let { " / ${f1(it)}" } ?: ""),
                     c.cumulativeDropPct?.let { "${f2(it)} / ${f1(c.dropLimitPct)}" } ?: "—",
@@ -1074,11 +1096,12 @@ class EplanLayout {
         }
         tablePages(
             "BEREKENINGEN", "Berekeningen",
-            listOf("Kring", "Beveiliging", "Kabel", "L (m)", "Ib (A)", "Iz / Iz' (A)", "ΔU % / max", "Zs (Ω)", "Ik,min ≥ nodig (A)", "Ik,max / Icn (kA)", "Resultaat"),
-            listOf(0.13f, 0.11f, 0.10f, 0.05f, 0.06f, 0.08f, 0.09f, 0.06f, 0.10f, 0.10f, 0.12f),
+            listOf("Kring", "Beveiliging", "Kabel", "L / max (m)", "Ib (A)", "Iz / Iz' (A)", "ΔU % / max", "Zs (Ω)", "Ik,min ≥ nodig (A)", "Ik,max / Icn (kA)", "Resultaat"),
+            listOf(0.22f, 0.10f, 0.095f, 0.075f, 0.045f, 0.075f, 0.08f, 0.045f, 0.095f, 0.09f, 0.08f),
             rows,
             listOf(
                 "$earth · Ik,max aansluiting $ik · Znet = ${f2(project.networkImpedanceOhm)} Ω · profiel ${project.checks.name}.",
+                "L = kabellengte tot het verste punt; max = langste kabel waarbij ΔU en Ik,min nog kloppen.",
                 "ΔU = 2·ρ·L·Ib / (S·U0), driefasig √3·ρ·L·Ib / (S·U); ρ = 0,0225 Ω·mm²/m (koper), cumulatief vanaf de aansluiting.",
                 "Zs = Znet + Σ 2·ρ·L/S; Ik,min = 0,95·U0 / Zs ≥ k·In (curve B 5, C 10, D 20). Ik,max = U0 / (U0/Ik,max aansluiting + Σ 2·ρ·L/S van de voedingskabels).",
                 "Iz' = Iz(legwijze) · k(temperatuur) · k(groepering), IEC 60364-5-52 — alleen waar de legwijze is opgegeven.",

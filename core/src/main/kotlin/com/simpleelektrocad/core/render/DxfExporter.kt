@@ -89,9 +89,9 @@ object DxfExporter {
             for (s in d.shapes) when (s) {
                 is Shape.Line -> if (s.width >= 2.5f) {
                     // walls and buses keep their thickness
-                    polyline(listOf(s.x1 to s.y1, s.x2 to s.y2), false, Shape.Color.INK, s.width)
+                    polyline(listOf(s.x1 to s.y1, s.x2 to s.y2), false, s.color, s.width)
                 } else {
-                    g(0, "LINE"); g(8, layer(Shape.Color.INK))
+                    g(0, "LINE"); g(8, layer(s.color))
                     g(10, x(s.x1)); g(20, y(s.y1)); g(30, 0.0)
                     g(11, x(s.x2)); g(21, y(s.y2)); g(31, 0.0)
                 }

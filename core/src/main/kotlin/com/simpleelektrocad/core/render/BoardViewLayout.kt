@@ -3,6 +3,7 @@ package com.simpleelektrocad.core.render
 import com.simpleelektrocad.core.calc.BoardSize
 import com.simpleelektrocad.core.model.Block
 import com.simpleelektrocad.core.model.BlockType
+import com.simpleelektrocad.core.model.circuitName
 import com.simpleelektrocad.core.model.BoardViews
 import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.model.Project
@@ -217,12 +218,13 @@ object BoardViewLayout {
         val stripT = bodyT + H + 10f
         s += Rect(x + 1.5f, stripT, w - 3f, STRIP_H, 0.6f)
         val text = labelLines(b, names, root)
+        val named = if (b.type == BlockType.AUTOMAAT) circuitLines(b, names).size else 1
         val lineGap = 9f
         val n = text.size.coerceAtMost(maxOf(1, ((w - 4f) / lineGap).toInt()))
         val first = cx - (n - 1) * lineGap / 2 + 3f
         val maxChars = ((STRIP_H - 6f) / (7f * 0.55f)).toInt()
         text.take(n).forEachIndexed { i, t ->
-            s += Text(first + i * lineGap, stripT + STRIP_H - 4f, t.take(maxChars), 7f, bold = i == 0, rotation = -90f)
+            s += Text(first + i * lineGap, stripT + STRIP_H - 4f, t.take(maxChars), 7f, bold = i < named, rotation = -90f)
         }
     }
 
@@ -232,13 +234,15 @@ object BoardViewLayout {
         s += Text(x + w / 2 + 3f, bodyT + H - 14f, "reserve", 7f, color = Color.MUTED, rotation = -90f)
     }
 
-    /** "B  Keuken" / "SC×8 L×2" for a circuit, the protected group for an RCD. */
+    /** Letter and name of a circuit, wrapped to the label strip. */
+    private fun circuitLines(b: Block, names: Map<String, String>): List<String> = PlanLayout.wrap("${names[b.id] ?: ""}  ${b.circuitName()}".trim(), STRIP_H - 4f, 7f)
+
+    /** "B  Stopcontacten keuken" / "SC×8 L×2" for a circuit, the protected group for an RCD. */
     private fun labelLines(b: Block, names: Map<String, String>, root: Block): List<String> = when (b.type) {
         BlockType.AUTOMAAT -> {
-            val rooms = b.walk().map { it.room }.filter { it.isNotBlank() }.distinct().joinToString(", ")
             val what = b.walk().filter { it.type.category == com.simpleelektrocad.core.model.Category.CONSUMER }
                 .groupBy { it.type }.map { (t, l) -> "${t.short}×${l.sumOf { it.count }}" }.joinToString(" ")
-            listOfNotNull("${names[b.id] ?: ""}  ${b.label.ifBlank { rooms }}".trim(), what.ifBlank { null }, b.cableDescription())
+            circuitLines(b, names) + listOfNotNull(what.ifBlank { null }, b.cableDescription())
         }
         BlockType.DIFFERENTIEEL -> listOfNotNull(b.label.ifBlank { "Differentieel" }, "${b.sensitivityMa ?: 300} mA")
         BlockType.HOOFDSCHAKELAAR -> listOf(b.label.ifBlank { "Hoofdschakelaar" })
@@ -256,9 +260,9 @@ object BoardViewLayout {
         var y = top + 4f
         s += Text(x, y + 10f, "LEGENDE", 11f, bold = true)
         y += 22f
-        val cols = listOf(0f, 46f, 74f, 250f)
+        val cols = listOf(0f, 26f, 250f)
         s += Line(x, y, x + w, y, 0.8f)
-        listOf("Tag", "Kr.", "Omschrijving", "In").forEachIndexed { i, h -> s += Text(x + cols[i] + 2f, y + 10f, h, 7.5f, bold = true) }
+        listOf("Kr.", "Toestel – omschrijving", "In").forEachIndexed { i, h -> s += Text(x + cols[i] + 2f, y + 10f, h, 7.5f, bold = true) }
         y += 14f
         s += Line(x, y, x + w, y, 0.6f)
         val devs = a.rows.flatten().mapNotNull { it.block }.distinctBy { it.id }
@@ -269,8 +273,7 @@ object BoardViewLayout {
                 s += Text(x + 2f, y + 9f, "… nog ${devs.size - i} toestellen", 7.5f, color = Color.MUTED); y += 12f; break
             }
             val desc = when (b.type) {
-                BlockType.AUTOMAAT -> b.label.ifBlank { b.walk().map { it.room }.filter { it.isNotBlank() }.distinct().joinToString(", ") }
-                    .ifBlank { b.children.joinToString(", ") { it.type.nl.lowercase() } }
+                BlockType.AUTOMAAT -> b.circuitName()
                 else -> b.label.ifBlank { b.type.nl }
             }
             val rating = when (b.type) {
@@ -278,7 +281,8 @@ object BoardViewLayout {
                 BlockType.AUTOMAAT -> "${b.effectiveCurve}${b.ampere ?: ""} ${b.polesText}"
                 else -> b.ampere?.let { "${it}A" } ?: ""
             }
-            val cells = listOf(tags[b.id] ?: "", if (b.type == BlockType.AUTOMAAT) names[b.id] ?: "" else "", desc.take(34), rating)
+            val named = listOfNotNull(tags[b.id], desc.ifBlank { null }).joinToString(" – ")
+            val cells = listOf(if (b.type == BlockType.AUTOMAAT) names[b.id] ?: "" else "", with(PlanLayout) { named.fit(220f, 7.5f) }, rating)
             cells.forEachIndexed { ci, c -> s += Text(x + cols[ci] + 2f, y + 9f, c, 7.5f) }
             y += 12f
             s += Line(x, y, x + w, y, 0.3f)

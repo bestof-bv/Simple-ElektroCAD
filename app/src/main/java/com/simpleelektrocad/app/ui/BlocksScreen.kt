@@ -65,6 +65,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.simpleelektrocad.app.AppViewModel
 import com.simpleelektrocad.core.model.Block
+import com.simpleelektrocad.core.model.BlockType
+import com.simpleelektrocad.core.model.circuitTitle
 import com.simpleelektrocad.core.model.Boards
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.FilledTonalButton
@@ -102,6 +104,7 @@ fun BlocksScreen(vm: AppViewModel) {
     val selected by vm.selected.collectAsStateWithLifecycle()
     val trees = remember(project) { project.roots.map { r -> r to flatten(r) } }
     val names = remember(project) { project.roots.fold(emptyMap<String, String>()) { m, r -> m + Numbering.compute(r) } }
+    val tags = remember(project) { project.roots.fold(emptyMap<String, String>()) { m, r -> m + Numbering.tags(r) } }
     val worst = remember(findings) {
         findings.filter { it.blockId != null && it.severity != Severity.INFO }
             .groupBy { it.blockId!! }.mapValues { (_, f) -> f.minOf { it.severity } }
@@ -198,6 +201,7 @@ fun BlocksScreen(vm: AppViewModel) {
             BlockRow(
                 row = r,
                 number = names[r.block.id],
+                tag = tags[r.block.id],
                 isSelected = r.block.id == selected,
                 severity = worst[r.block.id],
                 isRoot = r.block.id == project.root.id,
@@ -248,6 +252,7 @@ fun BlocksScreen(vm: AppViewModel) {
 private fun BlockRow(
     row: TreeRow,
     number: String?,
+    tag: String?,
     isSelected: Boolean,
     severity: Severity?,
     isRoot: Boolean,
@@ -290,7 +295,7 @@ private fun BlockRow(
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                b.displayName(),
+                if (b.type == BlockType.AUTOMAAT) b.circuitTitle(tag).ifBlank { b.displayName() } else b.displayName(),
                 fontWeight = FontWeight.SemiBold,
                 color = severity?.let { severityColor(it) } ?: Color.Unspecified,
             )

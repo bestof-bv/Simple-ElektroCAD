@@ -32,7 +32,7 @@ object ShapeRenderer {
         for (s in d.shapes) {
             when (s) {
                 is Shape.Line -> {
-                    stroke.strokeWidth = s.width; stroke.color = argb(Shape.Color.INK)
+                    stroke.strokeWidth = s.width; stroke.color = argb(s.color)
                     canvas.drawLine(s.x1, s.y1, s.x2, s.y2, stroke)
                 }
                 is Shape.Polyline -> {

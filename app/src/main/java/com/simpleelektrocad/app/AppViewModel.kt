@@ -14,6 +14,8 @@ import com.simpleelektrocad.core.model.Block
 import com.simpleelektrocad.core.model.Boards
 import com.simpleelektrocad.core.model.NamedBoard
 import com.simpleelektrocad.core.model.BlockType
+import com.simpleelektrocad.core.model.CableRoutes
+import com.simpleelektrocad.core.model.CableSettings
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.model.duplicate
 import com.simpleelektrocad.core.model.find
@@ -447,6 +449,26 @@ class AppViewModel(
 
     fun setObjectLocked(levelId: String, id: String, locked: Boolean) = commit(Plans.setObjectLocked(_project.value, levelId, id, locked), record = false)
 
+    // ------------------------------------------------------------------ cables on the plan
+
+    /**
+     * Lays cable of [circuitId] to a point or to device [itemId], going on from run [runId] (null: a new run or branch).
+     * Returns the run, null when the device is on another circuit.
+     */
+    fun layCable(levelId: String, circuitId: String, runId: String?, x: Double, y: Double, itemId: String?): String? {
+        val (n, run) = CableRoutes.extend(_project.value, levelId, circuitId, runId, x, y, itemId) ?: return null
+        if (n != _project.value) commit(n, record = false)
+        return run
+    }
+
+    fun autoCable(levelId: String, circuitId: String) = commit(CableRoutes.auto(_project.value, levelId, circuitId), record = false)
+
+    fun shortenCable(levelId: String, runId: String) = commit(CableRoutes.removeLast(_project.value, levelId, runId), record = false)
+
+    fun removeCables(levelId: String, circuitId: String) = commit(CableRoutes.removeAll(_project.value, levelId, circuitId), record = false)
+
+    fun setCabling(c: CableSettings) = commit(_project.value.let { it.copy(plan = it.plan.copy(cabling = c.sanitized())) }, record = false)
+
     /** Project when the current drag began: every step is applied to it, the whole drag is one undo step. */
     private var dragBase: Project? = null
 
@@ -459,6 +481,7 @@ class AppViewModel(
                 Plans.moveItem(base, levelId, i.id, i.x + dx, i.y + dy)
             }
             is PlanTarget.Room -> Plans.dragRoom(base, levelId, target.roomId, target.edges, dx, dy)
+            is PlanTarget.Cable -> CableRoutes.drag(base, levelId, target, dx, dy)
             is PlanTarget.Obj -> Plans.dragObject(base, levelId, target.objectId, target.edges, dx, dy)
             is PlanTarget.Opening -> {
                 val r = Plans.level(base, levelId)?.rooms?.firstOrNull { it.id == target.roomId } ?: return

@@ -65,6 +65,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import com.simpleelektrocad.core.model.BlockType
+import com.simpleelektrocad.core.model.circuitTitle
 import com.simpleelektrocad.core.model.Category
 import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.model.find
@@ -188,7 +189,7 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
                         VariantIcon(com.simpleelektrocad.core.model.Variant.of(block), 36.dp)
                         Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(listOfNotNull(names[block.id], tags[block.id], block.displayName()).joinToString("  "), style = MaterialTheme.typography.titleMedium)
+                            Text(listOfNotNull(names[block.id], if (block.type == BlockType.AUTOMAAT) block.circuitTitle(tags[block.id]).ifBlank { block.displayName() } else listOfNotNull(tags[block.id], block.displayName()).joinToString("  ")).joinToString("  "), style = MaterialTheme.typography.titleMedium)
                             Text(block.type.label + (block.summary().takeIf { it.isNotBlank() }?.let { " · ${it}" } ?: ""), style = MaterialTheme.typography.bodySmall)
                         }
                         IconButton(onClick = { vm.select(null) }) { Icon(Icons.Default.Close, tr("Закрыть")) }

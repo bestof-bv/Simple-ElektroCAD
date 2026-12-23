@@ -18,7 +18,7 @@ object SvgExporter {
         append("""<g stroke="#111111" fill="none" stroke-linecap="round">""").append('\n')
         for (s in d.shapes) {
             when (s) {
-                is Shape.Line -> append("""<line x1="${f(s.x1)}" y1="${f(s.y1)}" x2="${f(s.x2)}" y2="${f(s.y2)}" stroke-width="${f(s.width)}"/>""")
+                is Shape.Line -> append("""<line x1="${f(s.x1)}" y1="${f(s.y1)}" x2="${f(s.x2)}" y2="${f(s.y2)}" stroke-width="${f(s.width)}"${if (s.color == Shape.Color.INK) "" else " stroke=\"${color(s.color)}\""}/>""")
                 is Shape.Polyline -> append("""<polyline points="${s.points.joinToString(" ") { "${f(it.first)},${f(it.second)}" }}" stroke-width="${f(s.width)}"/>""")
                 is Shape.Circle -> append("""<circle cx="${f(s.cx)}" cy="${f(s.cy)}" r="${f(s.r)}" stroke-width="${f(s.width)}"${if (s.filled) " fill=\"#111111\"" else ""}/>""")
                 is Shape.Rect -> append("""<rect x="${f(s.x)}" y="${f(s.y)}" width="${f(s.w)}" height="${f(s.h)}" stroke-width="${f(s.width)}" stroke="${color(s.color)}"/>""")

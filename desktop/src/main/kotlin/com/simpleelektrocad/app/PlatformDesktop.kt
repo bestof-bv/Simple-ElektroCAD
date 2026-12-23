@@ -80,7 +80,7 @@ private object Java2D {
             g.stroke = BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND); g.color = color(c)
         }
         for (s in d.shapes) when (s) {
-            is Shape.Line -> { stroke(s.width); g.draw(Line2D.Float(s.x1, s.y1, s.x2, s.y2)) }
+            is Shape.Line -> { stroke(s.width, s.color); g.draw(Line2D.Float(s.x1, s.y1, s.x2, s.y2)) }
             is Shape.Polyline -> if (s.points.isNotEmpty()) {
                 stroke(s.width)
                 val p = Path2D.Float().apply { moveTo(s.points[0].first, s.points[0].second); s.points.drop(1).forEach { lineTo(it.first, it.second) } }

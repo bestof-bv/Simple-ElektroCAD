@@ -9,7 +9,11 @@ import kotlin.math.abs
  * installation. Coordinates are metres, x to the right and y downwards, from the top-left corner of the level.
  */
 @Serializable
-data class FloorPlan(val levels: List<PlanLevel> = emptyList())
+data class FloorPlan(
+    val levels: List<PlanLevel> = emptyList(),
+    /** Heights and reserve that turn the cable runs on the plan into metres. */
+    val cabling: CableSettings = CableSettings(),
+)
 
 @Serializable
 data class PlanLevel(
@@ -19,6 +23,8 @@ data class PlanLevel(
     val items: List<PlanItem> = emptyList(),
     /** Furniture and other free objects, drawn dashed: no part of the installation. */
     val objects: List<PlanObject> = emptyList(),
+    /** Cable runs of the circuits, drawn on the cable plan (kabelplan). */
+    val cables: List<PlanCable> = emptyList(),
 )
 
 /** A free object on the plan (furniture, appliance outline, …): a rectangle or an ellipse in metres. */
@@ -175,6 +181,8 @@ sealed interface PlanTarget {
     data class Room(val roomId: String, val edges: Set<WallSide>) : PlanTarget
     /** A free object: all four edges move it, one or two resize it. */
     data class Obj(val objectId: String, val edges: Set<WallSide>) : PlanTarget
+    /** Bend [index] of a cable run at ([x], [y]); with [insert] a new bend there in the piece that ends at [index]. */
+    data class Cable(val cableId: String, val index: Int, val insert: Boolean, val x: Double, val y: Double) : PlanTarget
     enum class Part { START, END, BODY }
 }
 
@@ -575,6 +583,11 @@ object Plans {
                 objects = if (edges.size != 4) lv.objects else lv.objects.map { o ->
                     if (!r.contains(o.x + o.w / 2, o.y + o.h / 2)) o else o.copy(x = o.x + moved.x - r.x, y = o.y + moved.y - r.y)
                 },
+                // the bends of the cables keep their place in the room, like the devices
+                cables = lv.cables.map { c -> c.copy(points = c.points.map { b ->
+                    if (Plans.roomAt(lvl, b.x, b.y)?.id != roomId) b
+                    else b.copy(x = moved.x + (b.x - r.x) / r.w * moved.w, y = moved.y + (b.y - r.y) / r.h * moved.h)
+                }) },
             )
         }
         val newLvl = level(n, lvl.id)!!
@@ -704,10 +717,10 @@ object Plans {
         if (abs(y - t - h) < tol && x > l - tol && x < l + w + tol) add(WallSide.S)
     }
 
-    /** Drops items whose block is gone from the schema (after edits in the block tree). */
+    /** Drops items whose block is gone from the schema (after edits in the block tree), and the cables that went to them. */
     fun prune(p: Project): Project {
         val alive = p.roots.flatMap { r -> r.walk().map { it.id }.toList() }.toSet()
-        if (p.plan.levels.all { l -> l.items.all { it.blockId in alive } }) return p
-        return p.copy(plan = p.plan.copy(levels = p.plan.levels.map { l -> l.copy(items = l.items.filter { it.blockId in alive }) }))
+        if (p.plan.levels.all { l -> l.items.all { it.blockId in alive } }) return CableRoutes.clean(p)
+        return CableRoutes.clean(p.copy(plan = p.plan.copy(levels = p.plan.levels.map { l -> l.copy(items = l.items.filter { it.blockId in alive }) })))
     }
 }

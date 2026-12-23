@@ -1,0 +1,90 @@
+package com.simpleelektrocad.app
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.runDesktopComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.simpleelektrocad.app.ai.ClaudeEngine
+import com.simpleelektrocad.core.i18n.tr
+import com.simpleelektrocad.core.model.CableRoutes
+import com.simpleelektrocad.core.model.circuits
+import java.io.File
+import java.io.OutputStream
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Lays a cable on the plan the way a user does: taps on devices, drags the line, takes the length over. */
+@OptIn(ExperimentalTestApi::class)
+class CableModeTest {
+    private val toasts = mutableListOf<String>()
+    private val ui = object : PlatformUi {
+        override val version = "test"
+        override val installKind = com.simpleelektrocad.core.update.Updates.Kind.SETUP_EXE
+        override fun openUrl(url: String) {}
+        override fun toast(text: String, long: Boolean) { toasts += text }
+        override fun save(fileName: String, mime: String, write: (OutputStream) -> Unit) {}
+        override fun openText(onText: (String) -> Unit) {}
+        override fun pickPhoto(onPhoto: (Photo) -> Unit) {}
+        override val takePhoto: ((onPhoto: (Photo) -> Unit) -> Unit)? = null
+    }
+
+    @Test
+    fun tapDragAndTakeOverTheLength() {
+        val vm = AppViewModel(kotlin.io.path.createTempDirectory("cable").toFile(), MemorySettings()) { ClaudeEngine(it) }
+        vm.loadExample(3)
+        val first = vm.project.value.root.circuits().first().id
+        fun measure() = CableRoutes.measure(vm.project.value, first)
+        runDesktopComposeUiTest(1280, 860) {
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f), LocalPlatform provides ui, LocalLifecycleOwner provides Resumed) {
+                    com.simpleelektrocad.app.ui.ElektroTheme { App(vm) }
+                }
+            }
+            onAllNodes(hasText(tr("План")) and isSelectable()).onLast().performClick(); waitForIdle()
+            onNode(hasText(tr("Кабель")) and hasClickAction()).performScrollTo().performClick(); waitForIdle()
+            onNodeWithContentDescription(tr("Удалить кабель")).performScrollTo().performClick(); waitForIdle()
+            assertNull(measure())
+
+            // socket A.4 of the circuit, then the oven of another one
+            touch { click(Offset(341f, 380f)) }
+            assertEquals(3, assertNotNull(measure()).missing)
+            touch { click(Offset(301f, 373f)) }
+            assertEquals(listOf(tr("Этот аппарат на другой линии. Выберите её в списке внизу.")), toasts)
+            assertEquals(3, measure()!!.missing)
+
+            // pulling the line makes the cable longer
+            val before = measure()!!.farthestM
+            touch { down(Offset(520f, 386f)); repeat(20) { moveBy(Offset(0f, 4f)) }; up() }
+            assertTrue(measure()!!.farthestM > before + 0.3, "$before → ${measure()!!.farthestM}")
+
+            val m = measure()!!.farthestM
+            onNode(hasText(tr("Записать {0} м в схему", m.toString().removeSuffix(".0").replace('.', ',')))).performScrollTo().performClick(); waitForIdle()
+            assertEquals(m, vm.project.value.findBlock(first)!!.cableLengthM)
+            onNode(hasText(tr("Проложить"))).performClick(); waitForIdle()
+            assertEquals(0, measure()!!.missing)
+        }
+    }
+
+    private fun ComposeUiTest.touch(block: androidx.compose.ui.test.TouchInjectionScope.() -> Unit) {
+        onAllNodes(isRoot()).onFirst().performTouchInput(block); mainClock.advanceTimeBy(600); waitForIdle()
+    }
+}

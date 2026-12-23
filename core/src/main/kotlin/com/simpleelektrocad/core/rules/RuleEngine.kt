@@ -2,6 +2,7 @@ package com.simpleelektrocad.core.rules
 
 import com.simpleelektrocad.core.model.Block
 import com.simpleelektrocad.core.model.BlockType
+import com.simpleelektrocad.core.model.CableRoutes
 import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.model.Standards
 import com.simpleelektrocad.core.model.ancestorsOf
@@ -613,6 +614,7 @@ object RuleEngine {
                 )
             }
         }
+        out += cableLengths(c)
         val missing = calcs.count { it.lengthM == null }
         if (missing > 0 && calcs.isNotEmpty()) {
             out += Finding(
@@ -631,6 +633,24 @@ object RuleEngine {
             )
         }
         return out
+    }
+
+    /** The length in the schema against the cable on the floor plan: ΔU and Ik are only right with the real length. */
+    private fun cableLengths(c: Ctx): List<Finding> = c.root.circuits().flatMap { k ->
+        val m = CableRoutes.measure(c.settings, k.id) ?: return@flatMap emptyList()
+        val name = c.name(k).replaceFirstChar { it.uppercase() }
+        listOfNotNull(
+            if (CableRoutes.tooShort(k.cableLengthM, m)) Finding(
+                "CABLE_LENGTH", Severity.WARNING,
+                tr("{0}: в схеме указано {1} м кабеля, а на плане до самой дальней точки {2} м. Падение напряжения и ток КЗ посчитаны для слишком короткого кабеля.", name, f0(k.cableLengthM!!), f0(m.farthestM)),
+                k.id,
+                Fix(tr("Записать длину с плана: {0} м", f0(m.farthestM))) { root -> root.update(k.id) { it.copy(cableLengthM = m.farthestM) } },
+            ) else null,
+            if (m.missing > 0) Finding(
+                "CABLE_OPEN", Severity.INFO,
+                tr("{0}: на плане кабель не доведён до точек: {1}. Длина посчитана без них.", name, m.missing), k.id,
+            ) else null,
+        )
     }
 
     // ------------------------------------------------------------------ earthing, short circuit, derating, switches

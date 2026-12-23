@@ -2,6 +2,7 @@ package com.simpleelektrocad.core.calc
 
 import com.simpleelektrocad.core.model.Block
 import com.simpleelektrocad.core.model.BlockType
+import com.simpleelektrocad.core.model.CableRoutes
 import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.model.Standards
@@ -55,6 +56,8 @@ object Calculations {
         val icnKa: Double? = null,
         /** Capacity corrected for the laying conditions (A), null when none are given. */
         val izCorrected: Double? = null,
+        /** Longest cable (m) with which the voltage drop and the magnetic tripping are still right; null when nothing limits it. */
+        val maxLengthM: Double? = null,
     ) {
         val dropOk: Boolean get() = cumulativeDropPct == null || cumulativeDropPct <= dropLimitPct
         val tripOk: Boolean get() = ikMinA == null || ikRequiredA == null || ikMinA >= ikRequiredA
@@ -111,7 +114,9 @@ object Calculations {
         analyze(project, r).map { c -> if (project.hasSeveralSupplies) c.copy(name = "${project.titleOf(r)} · ${c.name}") else c }
     }
 
-    fun analyze(project: Project, root: Block): List<CircuitCalc> {
+    fun analyze(project: Project, given: Block): List<CircuitCalc> {
+        // a circuit without a length of its own takes the one of its cable on the floor plan
+        val root = CableRoutes.withLengths(project, given)
         val names = Numbering.compute(root)
         val tags = Numbering.tags(root)
         val ibCache = HashMap<String, Double>()
@@ -132,6 +137,12 @@ object Calculations {
             }
             val ikMin = zs?.let { C_MIN * U0 / it }
             val required = k.ampere?.let { it * magneticFactor(k.effectiveCurve) }
+            val dropLimit = if (onlyLights) project.checks.dropLimitLightPct else project.checks.dropLimitOtherPct
+            val byDrop = dropPercent(k.copy(cableLengthM = 1.0), ibK)?.takeIf { it > 0 }?.let { (dropLimit - upstream) / it }
+            val byTrip = required?.let { req -> k.cableSection?.let { s ->
+                val before = project.networkImpedanceOhm + feeders.sumOf { f -> val fl = f.cableLengthM; val fs = f.cableSection; if (fl != null && fs != null) loopResistance(fl, fs) else 0.0 }
+                (C_MIN * U0 / req - before) / loopResistance(1.0, s)
+            } }
             CircuitCalc(
                 circuitId = k.id,
                 name = listOfNotNull(names[k.id], tags[k.id]).joinToString(" "),
@@ -141,7 +152,7 @@ object Calculations {
                 lengthM = k.cableLengthM,
                 dropPct = own,
                 cumulativeDropPct = cumulative,
-                dropLimitPct = if (onlyLights) project.checks.dropLimitLightPct else project.checks.dropLimitOtherPct,
+                dropLimitPct = dropLimit,
                 zsOhm = zs,
                 ikMinA = ikMin,
                 ikRequiredA = required,
@@ -151,6 +162,7 @@ object Calculations {
                 ikMaxA = ikMaxAfter(project, feeders),
                 icnKa = k.breakingCapacityKa,
                 izCorrected = Standards.izCorrected(k),
+                maxLengthM = listOfNotNull(byDrop, byTrip).minOrNull()?.coerceAtLeast(0.0),
             )
         }
     }

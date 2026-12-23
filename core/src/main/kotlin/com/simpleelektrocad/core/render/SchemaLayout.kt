@@ -2,6 +2,7 @@ package com.simpleelektrocad.core.render
 
 import com.simpleelektrocad.core.model.Block
 import com.simpleelektrocad.core.model.BlockType
+import com.simpleelektrocad.core.model.circuitName
 import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.render.Shape.Anchor
 import com.simpleelektrocad.core.render.Shape.Circle
@@ -139,7 +140,7 @@ class SchemaLayout(
         shapes += Text(cx - 22, y + 36, name, 16f, bold = true, anchor = Anchor.END, color = color(k))
         shapes += Text(tx, y + 22, "${k.ampere ?: "?"}A ${k.polesText} ${k.effectiveCurve}", 10f, bold = true, color = color(k))
         k.cableDescription()?.let { shapes += Text(tx, y + 35, it, 10f, color = Color.MUTED) }
-        if (k.label.isNotBlank()) shapes += Text(tx, y + 48, k.label, 9f, color = Color.MUTED)
+        k.circuitName().ifBlank { null }?.let { shapes += Text(tx, y + 48, it, 9f, color = Color.MUTED) }
         hit(k, x, y, colW, rowH)
         // flatten consumers in drawing order (switch followed by what it controls)
         val chain = k.children.flatMap { flatten(it) }

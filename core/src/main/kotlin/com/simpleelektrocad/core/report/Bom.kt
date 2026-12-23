@@ -5,6 +5,7 @@ import com.simpleelektrocad.core.model.Block
 import com.simpleelektrocad.core.model.BoardViews
 import com.simpleelektrocad.core.model.Boards
 import com.simpleelektrocad.core.model.BlockType
+import com.simpleelektrocad.core.model.CableRoutes
 import com.simpleelektrocad.core.model.Category
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.model.walk
@@ -69,7 +70,8 @@ object Bom {
                 counts.merge(key, n, Int::plus)
             }
             if (b.type == BlockType.AUTOMAAT) b.cableDescription()?.let { cable ->
-                val l = b.cableLengthM
+                // the cable plan knows all branches (with the reserve), the length of the schema only the farthest point
+                val l = CableRoutes.measure(project, b.id)?.orderM ?: b.cableLengthM
                 if (l != null) cableM.merge(cable, l, Double::plus) else cableUnknown.merge(cable, 1, Int::plus)
             }
         }

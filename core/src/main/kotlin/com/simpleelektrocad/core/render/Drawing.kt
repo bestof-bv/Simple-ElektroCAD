@@ -2,7 +2,7 @@ package com.simpleelektrocad.core.render
 
 /** Platform-neutral vector primitives; rendered to SVG (core) and to a Compose Canvas (app). */
 sealed interface Shape {
-    data class Line(val x1: Float, val y1: Float, val x2: Float, val y2: Float, val width: Float = 1.5f) : Shape
+    data class Line(val x1: Float, val y1: Float, val x2: Float, val y2: Float, val width: Float = 1.5f, val color: Color = Color.INK) : Shape
     data class Polyline(val points: List<Pair<Float, Float>>, val width: Float = 1.5f) : Shape
     data class Circle(val cx: Float, val cy: Float, val r: Float, val filled: Boolean = false, val width: Float = 1.5f) : Shape
     data class Rect(val x: Float, val y: Float, val w: Float, val h: Float, val width: Float = 1.5f, val color: Color = Color.INK) : Shape

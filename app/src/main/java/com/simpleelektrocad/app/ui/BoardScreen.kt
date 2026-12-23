@@ -57,8 +57,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.simpleelektrocad.app.AppViewModel
 import com.simpleelektrocad.app.ShapeRenderer
+import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.BoardViews
 import com.simpleelektrocad.core.model.Boards
+import com.simpleelektrocad.core.model.circuitTitle
 import com.simpleelektrocad.core.model.Enclosures
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -196,7 +198,7 @@ fun BoardScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                                 if (b != null) {
                                     val tag = Numbering.tags(root)[b.id] ?: ""
                                     val name = Numbering.compute(root)[b.id]
-                                    Text(listOfNotNull(tag.ifBlank { null }, name, b.type.label).joinToString(" · "), style = MaterialTheme.typography.titleSmall)
+                                    Text(if (b.type == BlockType.AUTOMAAT) listOfNotNull(name, b.circuitTitle(tag).ifBlank { b.type.label }).joinToString("  ") else listOfNotNull(tag.ifBlank { null }, name, b.type.label).joinToString(" · "), style = MaterialTheme.typography.titleSmall)
                                     Text(
                                         tr("Ряд {0}, место {1} · ", pos.first + 1, pos.second + 1) +
                                             if (com.simpleelektrocad.core.calc.BoardSize.sizeUnknown(b)) tr("ширина не задана — укажите кнопками «− / + мод.»") else tr("{0} мод.", slot.modules),
