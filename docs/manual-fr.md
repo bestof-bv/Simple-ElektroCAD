@@ -271,25 +271,34 @@ trouver. Si vous en placez un quand même, l'application signale une erreur.
 <td width="33%"><img src="img/fr/25_cable.png" width="250" alt="Câbles sur le téléphone"></td>
 <td>
 
-**Poser et mesurer les câbles.** Vous savez ainsi combien de câble il faut, et s'il n'est pas trop long.
+**Poser les câbles.** L'application cherche elle-même un chemin dans la maison. Vous pouvez ensuite le changer.
 
 1. Touchez **Câble**.
 2. Choisissez le **circuit**.
-3. Touchez **Poser**. L'application dessine le câble du tableau vers tous les points et le mesure. Elle compte
-   aussi les montées et les descentes.
+3. Touchez **Poser**. L'application dessine le câble du tableau vers tous les points, par le couloir et les portes,
+   et le mesure, montées et descentes comprises. **Tout poser** le fait pour tous les circuits sans câble.
+
+Dessinez d'abord les portes. Sans porte, le câble traverse le mur et l'application dit combien de trous percer.
 
 Le câble passe ailleurs ? **Tirez sur la ligne.** Ou dessinez-le vous-même : touchez chaque point, dans l'ordre du câble.
 Pour une dérivation, touchez **Nouvelle dérivation**, puis le câble, puis le point.
+
+<img src="img/d_kabels.jpg" width="420" alt="Plan des câbles d'une maison">
+
+</td></tr></table>
+
+<!-- page -->
+
+**Contrôler la longueur.** Vous savez ainsi combien de câble il faut, et s'il n'est pas trop long. Pour chaque circuit :
 
 - **Jusqu'au point le plus éloigné** — avec cette longueur, l'application calcule la chute de tension et le court-circuit.
 - **Avec réserve** — ces mètres vont dans la liste de matériel.
 - **Vert ou rouge** — la longueur permise. Rouge : trop long. Prenez un câble plus gros ou un chemin plus court.
 - **Mettre … m dans le schéma** — reprend la longueur mesurée dans le schéma.
-- **Hauteur et réserve** — la hauteur du câble (d'habitude 2,5 m) et ce que vous achetez en plus.
+- **Réglages du câble** — la hauteur du câble (d'habitude 2,5 m), la réserve, et par les portes ou tout droit.
 
-<img src="img/d_kabels.jpg" width="420" alt="Plan des câbles d'une maison">
+<img src="img/d_kabellengtes.jpg" width="420" alt="Longueur de chaque câble sur le plan des câbles">
 
-</td></tr></table>
 
 ### Étape 6. La vue du tableau
 

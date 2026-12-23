@@ -264,25 +264,34 @@ are the wet zones. No socket or switch may go there. If you put one there anyway
 <td width="33%"><img src="img/en/25_cable.png" width="250" alt="Cables on the phone"></td>
 <td>
 
-**Laying and measuring cables.** This tells you how much cable you need, and whether it gets too long.
+**Laying cables.** The app finds a way through the house by itself. You can change it afterwards.
 
 1. Tap **Cable**.
 2. Choose the **circuit**.
-3. Tap **Lay**. The app draws the cable from the board past all points and measures it. It also counts the pieces
-   up and down.
+3. Tap **Lay**. The app draws the cable from the board through the corridor and the doors to all points, and measures it.
+   It also counts the pieces up and down. **Lay all** does this for every circuit without a cable.
+
+Draw the doors first. Without a door the cable goes through the wall, and the app tells you how many holes to drill.
 
 Does the cable run differently? **Drag the line.** Or draw it yourself: tap each point, in the order the cable runs.
 For a branch, tap **New branch**, then the cable, then the point.
+
+<img src="img/d_kabels.jpg" width="420" alt="Cable plan of a house">
+
+</td></tr></table>
+
+<!-- page -->
+
+**Checking the length.** This tells you how much cable you need, and whether it gets too long. For each circuit you see:
 
 - **To the farthest point** — with this length the app works out the voltage drop and the short-circuit current.
 - **With spare** — this many metres go on the parts list.
 - **Green or red** — how long the cable may be. Red is too long: take a thicker cable or a shorter route.
 - **Put … m in the schema** — takes the measured length over into the schema.
-- **Height and spare** — how high the cable runs (usually 2.5 m) and how much extra you buy.
+- **Cable settings** — how high the cable runs (usually 2.5 m), the spare, and through the doors or straight.
 
-<img src="img/d_kabels.jpg" width="420" alt="Cable plan of a house">
+<img src="img/d_kabellengtes.jpg" width="420" alt="Length of each cable on the cable plan">
 
-</td></tr></table>
 
 ### Step 6. The board view
 

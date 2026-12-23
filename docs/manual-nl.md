@@ -263,25 +263,34 @@ de natte zones. Daar mag geen stopcontact of schakelaar komen. Zet u er toch een
 <td width="33%"><img src="img/nl/25_cable.png" width="250" alt="Kabels op de telefoon"></td>
 <td>
 
-**Kabels leggen en meten.** Zo weet u hoeveel kabel u nodig hebt, en of hij niet te lang wordt.
+**Kabels leggen.** De app zoekt zelf een weg door het huis. U kunt die daarna aanpassen.
 
 1. Tik op **Kabel**.
 2. Kies de **kring**.
-3. Tik op **Aanleggen**. De app tekent de kabel van het bord langs alle punten en meet hem. De stukken omhoog en
-   omlaag telt ze mee.
+3. Tik op **Aanleggen**. De app tekent de kabel van het bord door de gang en de deuren naar alle punten, en meet hem.
+   De stukken omhoog en omlaag telt ze mee. **Alles aanleggen** doet dit voor alle kringen zonder kabel.
+
+Teken eerst de deuren. Zonder deur gaat de kabel door de muur, en de app zegt hoeveel gaten u moet boren.
 
 Loopt de kabel anders? **Sleep aan de lijn.** Of teken hem zelf: tik op elk punt, in de volgorde waarin de kabel loopt.
 Voor een aftakking tikt u op **Nieuwe aftakking**, dan op de kabel en dan op het punt.
+
+<img src="img/d_kabels.jpg" width="420" alt="Kabelplan van een woning">
+
+</td></tr></table>
+
+<!-- page -->
+
+**Lengte nakijken.** Zo weet u hoeveel kabel u nodig hebt, en of hij niet te lang wordt. Bij elke kring ziet u:
 
 - **Tot het verste punt** — met deze lengte rekent de app het spanningsverlies en de kortsluitstroom uit.
 - **Met reserve** — zoveel meter komt op de stuklijst.
 - **Groen of rood** — zo lang mag de kabel zijn. Rood is te lang: neem een dikkere kabel of een kortere weg.
 - **… m in het schema zetten** — neemt de gemeten lengte over in het schema.
-- **Hoogte en reserve** — hoe hoog de kabel loopt (gewoonlijk 2,5 m) en hoeveel u extra koopt.
+- **Kabelinstellingen** — hoe hoog de kabel loopt (gewoonlijk 2,5 m), de reserve, en door de deuren of rechtdoor.
 
-<img src="img/d_kabels.jpg" width="420" alt="Kabelplan van een woning">
+<img src="img/d_kabellengtes.jpg" width="420" alt="Lengte van elke kabel op het kabelplan">
 
-</td></tr></table>
 
 ### Stap 6. Het bordaanzicht
 
