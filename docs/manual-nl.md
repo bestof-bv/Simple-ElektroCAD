@@ -1,6 +1,6 @@
 # Simple ElektroCAD — handleiding voor beginners
 
-*Versie 1.0.7 en hoger · Android en Windows 10/11 · [Français](manual-fr.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
+*Versie 1.0.8 en hoger · Android en Windows 10/11 · [Français](manual-fr.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
 
 Met Simple ElektroCAD tekent u de elektrische installatie van een woning of appartement. U krijgt:
 
@@ -97,7 +97,9 @@ U hoeft nooit op «Opslaan» te drukken. De app bewaart alles zelf.
 
 </td></tr></table>
 
-Op Windows ziet alles er hetzelfde uit, alleen breder. Zoom met het muiswiel en schuif door te slepen.
+**Op een tablet of computer** is het scherm breed. Dan staat alles naast de tekening. Links vindt u de
+hulpmiddelen, rechts de eigenschappen van wat u aantikt. De vijf tabbladen staan bovenaan. Meer plaats nodig?
+Tik op **‹** of **›** boven een paneel: het klapt dicht. Zoom met het muiswiel of met **−** en **+** onder de tekening.
 
 <img src="img/nl/13_windows.png" width="720" alt="Programmavenster op Windows">
 
@@ -216,7 +218,7 @@ Nog meer mogelijkheden:
 - **⠿** links van een blok: houd vast en sleep het naar een andere kring.
 - **+ Bord** bovenaan: een tweede verdeelbord toevoegen.
 
-Op Windows ziet u dezelfde lijst in een breder venster:
+Op een tablet of computer staan de eigenschappen van het blok naast de lijst:
 
 <img src="img/nl/16_windows_blocks.png" width="720" alt="Blokken op Windows">
 
@@ -224,29 +226,29 @@ Op Windows ziet u dezelfde lijst in een breder venster:
 
 *Waarom: het situatieschema toont de keurder waar elk punt in de woning zit.*
 
-Tik onderaan op **Plan**. Bovenaan staan de knoppen:
+Tik op **Plan**. Op een tablet of computer ziet u dit scherm:
 
 - **Gelijkvloers** — de verdieping. Tik erop om een verdieping toe te voegen of te hernoemen.
-- **Alles vastzetten** — kamers en meubels blijven staan, ook als u er met de vinger over schuift. Eén kamer
-  of meubel vastzetten? Tik het aan en vink **Vastzetten** aan.
-- **+ Kamer** — een kamer toevoegen. Geef een naam, breedte en diepte. Deuren en ramen voegt u daarna
-  toe via het menu van de kamer.
-- **Selectie** — iets kiezen en verslepen. Tik een kamer aan en sleep ze. Sleep aan een rand of hoek om
-  de kamer groter of kleiner te maken.
-- **Plaatsen** — stopcontacten, licht en schakelaars zetten. Elke tik zet een nieuw punt.
-  Stopcontacten en schakelaars springen vanzelf tegen de muur.
-- **Kabel** — de weg van de kabel tekenen en zijn lengte meten. Zie het volgende blad.
-- **Meubels** — kast, tafel, bad, douche, lavabo. Die tonen alleen waar alles staat; ze komen niet in
-  het schema.
-- **Aansluiting en aarding** — de teller, de aardingsonderbreker en de aardelektrode op het plan zetten.
+- **Selectie** — iets kiezen en verslepen. Sleep aan een rand of hoek om een kamer groter of kleiner te maken.
+- **Kabel** — de weg van de kabel tekenen en zijn lengte meten. Zie verder in deze stap.
+- **Kamer** — een kamer toevoegen. Geef een naam, breedte en diepte. Deuren en ramen voegt u daarna toe
+  via het menu van de kamer.
+- **Alles vastzetten** — kamers en meubels blijven staan, ook als u er met de vinger over schuift.
+- **Componenten** — alles wat u op het plan kunt zetten. Tik op een symbool en daarna op het plan. Elke tik
+  zet een nieuw punt. Onderaan de lijst staan **Aansluiting en aarding** en **Meubels**.
+- **Kringen** — alle kringen met hun kabellengte. Tik op een kring om haar kabel te zien.
+- **Eigenschappen** — wat u aantikt, past u hier aan.
 
-<img src="img/nl/14_windows_plan.png" width="720" alt="Plan op Windows">
+<img src="img/nl/14_windows_plan.png" width="720" alt="Plan op een tablet of computer">
 
 <!-- page -->
 
 <table><tr>
 <td width="33%"><img src="img/nl/08_plan.png" width="250" alt="Plan op de telefoon"></td>
 <td>
+
+**Op de telefoon** staan dezelfde knoppen boven het plan. Tik op **Plaatsen** voor stopcontacten, licht en
+schakelaars, of op **Meubels** voor een kast, een bad of een lavabo. De eigenschappen staan onderaan.
 
 Kies vóór het plaatsen een **kring**, bv. «A · -F1 – Stopcontacten keuken». Het nieuwe punt komt dan in die kring.
 
@@ -295,7 +297,7 @@ Voor een aftakking tikt u op **Nieuwe aftakking**, dan op de kabel en dan op het
 
 **Twee bladen: stroom en licht.** Zo ziet u op elk blad alleen wat u nodig hebt.
 
-1. Tik bovenaan op **Blad: Alles**.
+1. Tik bovenaan op **Blad: Alles**. Op een tablet of computer: kijk rechts bij **Op het blad**.
 2. Kies **Stopcontacten en schakelaars** of **Verlichting**.
 3. Tik op **Aanleggen**. De app legt alleen de kabels van dat blad. De andere blijven liggen.
 
@@ -321,7 +323,7 @@ Ligt de boog in de weg? **Sleep eraan.** De schakelaars staan op beide bladen, e
 Tik onderaan op **Bord**. U ziet het verdeelbord van voren: de rails, elk toestel zo breed als in het
 echt, met het opschrift erop.
 
-- De app kiest zelf een passende kast van Hager. Wilt u een andere? Tik bovenaan op de naam van de kast,
+- De app kiest zelf een passende kast van Hager. Wilt u een andere? Tik op de naam van de kast,
   bv. **Gamma 2×13**.
 - Tik op een toestel om het naar links, rechts, een rij hoger of lager te zetten, of om een vrije plaats
   (reserve) in te voegen.

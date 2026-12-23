@@ -1,6 +1,6 @@
 # Simple ElektroCAD — manuel pour débutants
 
-*Version 1.0.7 et ultérieure · Android et Windows 10/11 · [Nederlands](manual-nl.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
+*Version 1.0.8 et ultérieure · Android et Windows 10/11 · [Nederlands](manual-nl.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
 
 Avec Simple ElektroCAD, vous dessinez l'installation électrique d'une maison ou d'un appartement.
 Vous obtenez :
@@ -102,7 +102,9 @@ Vous n'avez jamais besoin d'« Enregistrer ». L'application enregistre tout ell
 
 </td></tr></table>
 
-Sous Windows, tout est pareil, simplement plus large. Zoomez avec la molette et déplacez en faisant glisser.
+**Sur une tablette ou un ordinateur**, l'écran est large. Tout se trouve alors à côté du dessin : à gauche les
+outils, à droite les propriétés de ce que vous touchez. Les cinq onglets sont en haut. Besoin de place ? Touchez **‹**
+ou **›** au-dessus d'un panneau : il se replie. Zoomez avec la molette ou avec **−** et **+** sous le dessin.
 
 <img src="img/fr/13_windows.png" width="720" alt="Fenêtre du programme sous Windows">
 
@@ -223,7 +225,7 @@ Vous pouvez aussi :
 - **⠿** à gauche d'un bloc : maintenez et faites-le glisser vers un autre circuit.
 - **+ Tableau** en haut : ajouter un deuxième tableau.
 
-Sous Windows, vous voyez la même liste dans une fenêtre plus large :
+Sur une tablette ou un ordinateur, les propriétés du bloc sont à côté de la liste :
 
 <img src="img/fr/16_windows_blocks.png" width="720" alt="Blocs sous Windows">
 
@@ -231,29 +233,29 @@ Sous Windows, vous voyez la même liste dans une fenêtre plus large :
 
 *Pourquoi : le plan de position montre au contrôleur où se trouve chaque point dans la maison.*
 
-Touchez **Plan** en bas. En haut se trouvent les boutons :
+Touchez **Plan**. Sur une tablette ou un ordinateur, vous voyez cet écran :
 
 - **Gelijkvloers** — l'étage. Touchez-le pour ajouter ou renommer un étage.
-- **Tout verrouiller** — les pièces et le mobilier restent en place, même si votre doigt passe dessus. Pour une
-  seule pièce ou un seul meuble : touchez-le et cochez **Verrouiller**.
-- **+ Pièce** — ajouter une pièce. Donnez un nom, une largeur et une profondeur. Les portes et les
-  fenêtres s'ajoutent ensuite dans le menu de la pièce.
-- **Sélection** — choisir un élément et le faire glisser. Touchez une pièce et faites-la glisser. Tirez
-  sur un bord ou un coin pour l'agrandir ou la réduire.
-- **Placer** — poser des prises, des points lumineux et des interrupteurs. Chaque toucher pose un
-  nouveau point. Les prises et les interrupteurs se collent d'eux-mêmes au mur.
-- **Câble** — dessiner le parcours du câble et mesurer sa longueur. Voir la feuille suivante.
-- **Mobilier** — armoire, table, baignoire, douche, lavabo. Ils montrent seulement où les choses se
-  trouvent ; ils ne font pas partie du schéma.
-- **Raccordement et terre** — placer le compteur, le sectionneur de terre et la prise de terre sur le plan.
+- **Sélection** — choisir un élément et le faire glisser. Tirez sur un bord ou un coin pour agrandir ou réduire une pièce.
+- **Câble** — dessiner le parcours du câble et mesurer sa longueur. Voir plus loin dans cette étape.
+- **Pièce** — ajouter une pièce. Donnez un nom, une largeur et une profondeur. Les portes et les fenêtres
+  s'ajoutent ensuite dans le menu de la pièce.
+- **Tout verrouiller** — les pièces et le mobilier restent en place, même si votre doigt passe dessus.
+- **Composants** — tout ce que vous pouvez poser sur le plan. Touchez un symbole, puis le plan. Chaque toucher
+  pose un nouveau point. En bas de la liste : **Raccordement et terre** et **Mobilier**.
+- **Circuits** — tous les circuits avec la longueur de leur câble. Touchez un circuit pour voir son câble.
+- **Propriétés** — modifiez ici ce que vous touchez.
 
-<img src="img/fr/14_windows_plan.png" width="720" alt="Plan sous Windows">
+<img src="img/fr/14_windows_plan.png" width="720" alt="Plan sur une tablette ou un ordinateur">
 
 <!-- page -->
 
 <table><tr>
 <td width="33%"><img src="img/fr/08_plan.png" width="250" alt="Plan sur le téléphone"></td>
 <td>
+
+**Sur le téléphone**, les mêmes boutons sont au-dessus du plan. Touchez **Placer** pour les prises, la lumière et
+les interrupteurs, ou **Mobilier** pour une armoire, une baignoire ou un lavabo. Les propriétés sont en bas.
 
 Avant de placer, choisissez un **circuit**, p. ex. « A · -F1 – Stopcontacten keuken ». Le nouveau point va alors dans ce circuit.
 
@@ -303,7 +305,7 @@ Pour une dérivation, touchez **Nouvelle dérivation**, puis le câble, puis le 
 
 **Deux feuilles : courant et lumière.** Chaque feuille montre seulement ce dont vous avez besoin.
 
-1. En haut, touchez **Feuille : Tout**.
+1. En haut, touchez **Feuille : Tout**. Sur une tablette ou un ordinateur : voyez à droite, sous **Sur la feuille**.
 2. Choisissez **Prises et interrupteurs** ou **Éclairage**.
 3. Touchez **Poser**. L'application pose seulement les câbles de cette feuille. Les autres restent.
 
@@ -331,7 +333,7 @@ Touchez **Tableau** en bas. Vous voyez le tableau de face : les rails, chaque ap
 réelle, avec son étiquette.
 
 - L'application choisit elle-même un coffret Hager adapté. Vous en voulez un autre ? Touchez le nom du
-  coffret en haut, p. ex. **Gamma 2×13**.
+  coffret, p. ex. **Gamma 2×13**.
 - Touchez un appareil pour le déplacer à gauche, à droite, une rangée plus haut ou plus bas, ou pour
   insérer une place libre (réserve).
 - **Auto** remet tout comme l'application l'avait proposé.

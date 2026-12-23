@@ -84,6 +84,8 @@ class Pic:
         for n, x, y, w, h in self.marks:
             box = f'<i style="left:{x*100:.2f}%;top:{y*100:.2f}%;width:{w*100:.2f}%;height:{h*100:.2f}%"></i>' if w else ''
             if not w: bx, by = x * 100, y * 100
+            elif self.kind == 'window' and x + w < .2:                                                              # in the left panel: beside it, the names stay readable
+                off = 100 * 2.9 / width; bx, by = (x * 100 - off if x + w / 2 < .1 else (x + w) * 100 + off), (y + h / 2) * 100
             elif self.kind == 'window': bx, by = (x + w / 2) * 100, y * 100 - 100 * 3.4 / (width / self.ratio)
             elif (w < .21 or w < .3 and x > .5) and x > .05 and x + w < .95:                                       # a small field: its neighbours stay readable
                 off = 100 * 2.9 / (width / self.ratio); bx, by = (x + w / 2) * 100, y * 100 - off

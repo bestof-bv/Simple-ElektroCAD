@@ -1,6 +1,6 @@
 # Simple ElektroCAD — beginner's manual
 
-*Version 1.0.7 and later · Android and Windows 10/11 · [Nederlands](manual-nl.md) · [Français](manual-fr.md) · [Русский](manual-ru.md)*
+*Version 1.0.8 and later · Android and Windows 10/11 · [Nederlands](manual-nl.md) · [Français](manual-fr.md) · [Русский](manual-ru.md)*
 
 With Simple ElektroCAD you draw the electrical installation of a house or apartment. You get:
 
@@ -98,7 +98,9 @@ You never need to press «Save». The app saves everything by itself.
 
 </td></tr></table>
 
-On Windows everything looks the same, only wider. Zoom with the mouse wheel and move by dragging.
+**On a tablet or computer** the screen is wide. Everything then stands beside the drawing: the tools on the left,
+the properties of what you tap on the right. The five tabs are at the top. Need more room? Tap **‹** or **›** above a
+panel: it folds away. Zoom with the mouse wheel, or with **−** and **+** below the drawing.
 
 <img src="img/en/13_windows.png" width="720" alt="Program window on Windows">
 
@@ -217,7 +219,7 @@ More you can do:
 - **⠿** to the left of a block: hold and drag it to another circuit.
 - **+ Board** at the top: add a second consumer unit.
 
-On Windows you see the same list in a wider window:
+On a tablet or computer the properties of the block stand beside the list:
 
 <img src="img/en/16_windows_blocks.png" width="720" alt="Blocks on Windows">
 
@@ -225,29 +227,29 @@ On Windows you see the same list in a wider window:
 
 *Why: the situation plan shows the inspector where each point is in the house.*
 
-Tap **Plan** at the bottom. At the top are the buttons:
+Tap **Plan**. On a tablet or computer you see this screen:
 
 - **Gelijkvloers** — the floor. Tap it to add or rename a floor.
-- **Lock all** — rooms and furniture stay where they are, even when your finger slides over them. To lock one
-  room or piece of furniture: tap it and tick **Lock**.
-- **+ Room** — add a room. Give a name, width and depth. Doors and windows you add afterwards from the
+- **Select** — pick something and drag it. Drag an edge or corner to make a room bigger or smaller.
+- **Cable** — draw the route of the cable and measure its length. See further on in this step.
+- **Room** — add a room. Give a name, width and depth. Doors and windows you add afterwards from the
   room's menu.
-- **Select** — pick something and drag it. Tap a room and drag it. Drag an edge or corner to make the
-  room bigger or smaller.
-- **Place** — put sockets, lights and switches. Every tap places a new point.
-  Sockets and switches jump to the wall by themselves.
-- **Cable** — draw the route of the cable and measure its length. See the next sheet.
-- **Furniture** — cupboard, table, bath, shower, washbasin. They only show where things are; they are not
-  part of the schema.
-- **Supply and earthing** — put the meter, the earthing disconnector and the earth electrode on the plan.
+- **Lock all** — rooms and furniture stay where they are, even when your finger slides over them.
+- **Components** — everything you can put on the plan. Tap a symbol, then tap the plan. Every tap places a
+  new point. At the end of the list are **Supply and earthing** and **Furniture**.
+- **Circuits** — all circuits with the length of their cable. Tap a circuit to see its cable.
+- **Properties** — change here what you tap.
 
-<img src="img/en/14_windows_plan.png" width="720" alt="Plan on Windows">
+<img src="img/en/14_windows_plan.png" width="720" alt="Plan on a tablet or computer">
 
 <!-- page -->
 
 <table><tr>
 <td width="33%"><img src="img/en/08_plan.png" width="250" alt="Plan on the phone"></td>
 <td>
+
+**On the phone** the same buttons are above the plan. Tap **Place** for sockets, lights and switches, or
+**Furniture** for a cupboard, a bath or a washbasin. The properties are at the bottom.
 
 Before placing, choose a **circuit**, e.g. «A · -F1 – Stopcontacten keuken». The new point then goes into that circuit.
 
@@ -296,7 +298,7 @@ For a branch, tap **New branch**, then the cable, then the point.
 
 **Two sheets: power and light.** Each sheet shows only what you need there.
 
-1. At the top, tap **Sheet: All**.
+1. At the top, tap **Sheet: All**. On a tablet or computer: look on the right, under **On the sheet**.
 2. Choose **Sockets and switches** or **Lighting**.
 3. Tap **Lay**. The app lays only the cables of that sheet. The others stay.
 
@@ -323,7 +325,7 @@ Is the arc in the way? **Drag it.** The switches are on both sheets, every metre
 Tap **Board** at the bottom. You see the consumer unit from the front: the rails, every device as wide as
 in reality, with its label.
 
-- The app picks a suitable Hager enclosure itself. Want another one? Tap the enclosure name at the top,
+- The app picks a suitable Hager enclosure itself. Want another one? Tap the enclosure name,
   e.g. **Gamma 2×13**.
 - Tap a device to move it left, right, a row up or down, or to insert a free space (spare).
 - **Auto** puts everything back the way the app suggested.
