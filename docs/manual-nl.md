@@ -1,6 +1,6 @@
 # Simple ElektroCAD — handleiding voor beginners
 
-*Versie 1.0.6 en hoger · Android en Windows 10/11 · [Français](manual-fr.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
+*Versie 1.0.7 en hoger · Android en Windows 10/11 · [Français](manual-fr.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
 
 Met Simple ElektroCAD tekent u de elektrische installatie van een woning of appartement. U krijgt:
 
@@ -171,7 +171,10 @@ Bent u ergens niet tevreden over? Tik op **↶**. Zo maakt u elke stap ongedaan.
 Probeer het: zet de kabel op 1,5 mm². De automaat wordt rood. Dat betekent: deze kabel is te dun voor
 deze automaat. Het getal op het tabblad **AI** gaat omhoog. Tik op **↶** om het terug te zetten.
 
-Met **‹ 1/6 ›** bladert u door de bladen. **Overzicht** toont het schema compacter.
+Onder elke automaat staat de **naam van de kring**, bv. «Stopcontacten keuken». De app maakt die naam zelf uit de
+punten en de kamer. Liever een eigen naam? Vul **Label** in bij de automaat.
+
+Met **‹ 1/7 ›** bladert u door de bladen. **Overzicht** toont het schema compacter.
 
 </td></tr></table>
 
@@ -184,7 +187,7 @@ Met **‹ 1/6 ›** bladert u door de bladen. **Overzicht** toont het schema com
 <td>
 
 Tik onderaan op **Blokken**. U ziet het schema als lijst, van boven naar onder:
-de **TELLER** (de aansluiting), het **hoofddifferentieel**, de **kringen** (A Keuken, B Living…) en per kring
+de **TELLER** (de aansluiting), het **hoofddifferentieel**, de **kringen** (A: -F1 – Stopcontacten keuken, B: -F2 – Stopcontacten living…) en per kring
 de **punten** (A.1, A.2…: stopcontacten, lichtpunten).
 
 Zo voegt u een stopcontact toe:
@@ -232,6 +235,7 @@ Tik onderaan op **Plan**. Bovenaan staan de knoppen:
   de kamer groter of kleiner te maken.
 - **Plaatsen** — stopcontacten, licht en schakelaars zetten. Elke tik zet een nieuw punt.
   Stopcontacten en schakelaars springen vanzelf tegen de muur.
+- **Kabel** — de weg van de kabel tekenen en zijn lengte meten. Zie het volgende blad.
 - **Meubels** — kast, tafel, bad, douche, lavabo. Die tonen alleen waar alles staat; ze komen niet in
   het schema.
 - **Aansluiting en aarding** — de teller, de aardingsonderbreker en de aardelektrode op het plan zetten.
@@ -244,12 +248,38 @@ Tik onderaan op **Plan**. Bovenaan staan de knoppen:
 <td width="33%"><img src="img/nl/08_plan.png" width="250" alt="Plan op de telefoon"></td>
 <td>
 
-Kies vóór het plaatsen een **kring**, bv. «A Keuken». Het nieuwe punt komt dan in die kring.
+Kies vóór het plaatsen een **kring**, bv. «A · -F1 – Stopcontacten keuken». Het nieuwe punt komt dan in die kring.
 
 Kijk eens naar de badkamer. Rond het bad en de douche staat een stippellijn met **V1** en **V2**. Dat zijn
 de natte zones. Daar mag geen stopcontact of schakelaar komen. Zet u er toch een, dan meldt de app een fout.
 
 <img src="img/d_badkamer.jpg" width="420" alt="Badkamer met natte zones V1 en V2">
+
+</td></tr></table>
+
+<!-- page -->
+
+<table><tr>
+<td width="33%"><img src="img/nl/25_cable.png" width="250" alt="Kabels op de telefoon"></td>
+<td>
+
+**Kabels leggen en meten.** Zo weet u hoeveel kabel u nodig hebt, en of hij niet te lang wordt.
+
+1. Tik op **Kabel**.
+2. Kies de **kring**.
+3. Tik op **Aanleggen**. De app tekent de kabel van het bord langs alle punten en meet hem. De stukken omhoog en
+   omlaag telt ze mee.
+
+Loopt de kabel anders? **Sleep aan de lijn.** Of teken hem zelf: tik op elk punt, in de volgorde waarin de kabel loopt.
+Voor een aftakking tikt u op **Nieuwe aftakking**, dan op de kabel en dan op het punt.
+
+- **Tot het verste punt** — met deze lengte rekent de app het spanningsverlies en de kortsluitstroom uit.
+- **Met reserve** — zoveel meter komt op de stuklijst.
+- **Groen of rood** — zo lang mag de kabel zijn. Rood is te lang: neem een dikkere kabel of een kortere weg.
+- **… m in het schema zetten** — neemt de gemeten lengte over in het schema.
+- **Hoogte en reserve** — hoe hoog de kabel loopt (gewoonlijk 2,5 m) en hoeveel u extra koopt.
+
+<img src="img/d_kabels.jpg" width="420" alt="Kabelplan van een woning">
 
 </td></tr></table>
 
@@ -346,6 +376,7 @@ In de PDF zitten deze bladen:
 | <img src="img/s1_titelblad.jpg" width="340" alt="Titelblad"> | **Titelblad** — vóór elk bord: adres, klant, installateur, spanning en aard van de stroom (bv. 1N~ 230 V), de lijst van de bladen en de **legende** van de symbolen. |
 | <img src="img/s2_eendraadschema.jpg" width="340" alt="Eendraadschema"> | **Eendraadschema** — met de namen van de toestellen (-Q0, -FD1, -F1…), de kabels en de nummers van de punten. |
 | <img src="img/s3_situatieschema.jpg" width="340" alt="Situatieschema"> | **Situatieschema** — het grondplan met de punten, de natte zones, een overzicht van de punten en een legende. |
+| <img src="img/s8_kabelplan.jpg" width="340" alt="Kabelplan"> | **Kabelplan** — de weg van de kabels, met per kring de lengte en de langste toegelaten lengte. Alleen als u kabels legde. |
 | <img src="img/s4_bordaanzicht.jpg" width="340" alt="Bordaanzicht"> | **Bordaanzicht** — het bord van voren, met vrije plaatsen. |
 | <img src="img/s6_stuklijst.jpg" width="340" alt="Stuklijst"> | **Stuklijst** — alles wat u moet kopen: toestellen, punten, meters kabel en de kast. |
 | <img src="img/s5_berekeningen.jpg" width="340" alt="Berekeningen"> | **Berekeningen** — per kring de stromen en het spanningsverlies, voor wie het wil nakijken. |
@@ -507,6 +538,7 @@ Klaar. Op het tabblad **AI** werken de knoppen met Claude nu meteen.
 - **Zware toestellen** zoals oven en kookplaat: elk op een eigen kring. Een laadpaal krijgt een differentieel
   van type B, naast het hoofddifferentieel.
 - **Spanningsverlies:** hoogstens 3 % voor verlichting en 5 % voor de rest. Lange, dunne kabels verliezen te veel.
+- **Kabellengte:** staat in het schema minder kabel dan op het plan, dan waarschuwt de app en neemt ze de juiste lengte over.
 - **Kortsluiting:** de automaat moet bij een kortsluiting snel genoeg uitschakelen, en sterk genoeg zijn
   voor de stroom van het net.
 - **Natte zones** in de badkamer (V1/V2) en de spatzone rond de lavabo.

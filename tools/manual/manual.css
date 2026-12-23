@@ -72,7 +72,7 @@ figcaption{margin-top:1.8mm;font-size:8.5pt;line-height:1.35;color:var(--muted)}
 .grid4 .pic{height:52mm;overflow:hidden;border:.25mm solid var(--rule-strong)}
 .grid4 .pic img{border:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
 .grid4 figcaption,.grid6 figcaption{color:var(--ink)}.grid4 figcaption{font-size:9.5pt}
-.grid6{grid-template-columns:repeat(3,58mm)}
+.grid6{grid-template-columns:repeat(4,45mm);gap:7mm 4.5mm}
 
 /* title block at the foot of every sheet, as on the drawings */
 footer{position:absolute;left:12mm;right:12mm;bottom:9mm;height:12mm;display:grid;grid-template-columns:58mm 72mm 1fr 24mm 24mm;border:.3mm solid var(--ink);border-top-width:.6mm}

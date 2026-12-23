@@ -1,6 +1,6 @@
 # Simple ElektroCAD — beginner's manual
 
-*Version 1.0.6 and later · Android and Windows 10/11 · [Nederlands](manual-nl.md) · [Français](manual-fr.md) · [Русский](manual-ru.md)*
+*Version 1.0.7 and later · Android and Windows 10/11 · [Nederlands](manual-nl.md) · [Français](manual-fr.md) · [Русский](manual-ru.md)*
 
 With Simple ElektroCAD you draw the electrical installation of a house or apartment. You get:
 
@@ -172,7 +172,10 @@ Not happy with something? Tap **↶**. That undoes any step.
 Try it: set the cable to 1.5 mm². The breaker turns red. That means: this cable is too thin for this
 breaker. The number on the **AI** tab goes up. Tap **↶** to put it back.
 
-With **‹ 1/6 ›** you page through the sheets. **Overview** shows the schema more compactly.
+Under every breaker is the **name of the circuit**, e.g. «Stopcontacten keuken» (kitchen sockets). The app makes it
+from the points and the room. Prefer your own name? Fill in **Label** on the breaker.
+
+With **‹ 1/7 ›** you page through the sheets. **Overview** shows the schema more compactly.
 
 </td></tr></table>
 
@@ -185,7 +188,7 @@ With **‹ 1/6 ›** you page through the sheets. **Overview** shows the schema 
 <td>
 
 Tap **Blocks** at the bottom. You see the schema as a list, from top to bottom:
-the **TELLER** (the meter), the **main RCD**, the **circuits** (A Keuken, B Living…) and in each circuit
+the **TELLER** (the meter), the **main RCD**, the **circuits** (A: -F1 – Stopcontacten keuken, B: -F2 – Stopcontacten living…) and in each circuit
 the **points** (A.1, A.2…: sockets, lights).
 
 To add a socket:
@@ -233,6 +236,7 @@ Tap **Plan** at the bottom. At the top are the buttons:
   room bigger or smaller.
 - **Place** — put sockets, lights and switches. Every tap places a new point.
   Sockets and switches jump to the wall by themselves.
+- **Cable** — draw the route of the cable and measure its length. See the next sheet.
 - **Furniture** — cupboard, table, bath, shower, washbasin. They only show where things are; they are not
   part of the schema.
 - **Supply and earthing** — put the meter, the earthing disconnector and the earth electrode on the plan.
@@ -245,12 +249,38 @@ Tap **Plan** at the bottom. At the top are the buttons:
 <td width="33%"><img src="img/en/08_plan.png" width="250" alt="Plan on the phone"></td>
 <td>
 
-Before placing, choose a **circuit**, e.g. «A Keuken». The new point then goes into that circuit.
+Before placing, choose a **circuit**, e.g. «A · -F1 – Stopcontacten keuken». The new point then goes into that circuit.
 
 Have a look at the bathroom. Around the bath and the shower is a dashed line with **V1** and **V2**. Those
 are the wet zones. No socket or switch may go there. If you put one there anyway, the app reports an error.
 
 <img src="img/d_badkamer.jpg" width="420" alt="Bathroom with wet zones V1 and V2">
+
+</td></tr></table>
+
+<!-- page -->
+
+<table><tr>
+<td width="33%"><img src="img/en/25_cable.png" width="250" alt="Cables on the phone"></td>
+<td>
+
+**Laying and measuring cables.** This tells you how much cable you need, and whether it gets too long.
+
+1. Tap **Cable**.
+2. Choose the **circuit**.
+3. Tap **Lay**. The app draws the cable from the board past all points and measures it. It also counts the pieces
+   up and down.
+
+Does the cable run differently? **Drag the line.** Or draw it yourself: tap each point, in the order the cable runs.
+For a branch, tap **New branch**, then the cable, then the point.
+
+- **To the farthest point** — with this length the app works out the voltage drop and the short-circuit current.
+- **With spare** — this many metres go on the parts list.
+- **Green or red** — how long the cable may be. Red is too long: take a thicker cable or a shorter route.
+- **Put … m in the schema** — takes the measured length over into the schema.
+- **Height and spare** — how high the cable runs (usually 2.5 m) and how much extra you buy.
+
+<img src="img/d_kabels.jpg" width="420" alt="Cable plan of a house">
 
 </td></tr></table>
 
@@ -347,6 +377,7 @@ The PDF holds these sheets:
 | <img src="img/s1_titelblad.jpg" width="340" alt="Title sheet"> | **Title sheet** (*titelblad*) — before each board: address, customer, installer, voltage and kind of current (e.g. 1N~ 230 V), the list of sheets and the **legend** of the symbols. |
 | <img src="img/s2_eendraadschema.jpg" width="340" alt="Single-line diagram"> | **Single-line diagram** (*eendraadschema*) — with the names of the devices (-Q0, -FD1, -F1…), the cables and the point numbers. |
 | <img src="img/s3_situatieschema.jpg" width="340" alt="Situation plan"> | **Situation plan** (*situatieschema*) — the floor plan with the points, the wet zones, an overview of the points and a legend. |
+| <img src="img/s8_kabelplan.jpg" width="340" alt="Cable plan"> | **Cable plan** (*kabelplan*) — the route of the cables, with the length and the longest allowed length per circuit. Only if you laid cables. |
 | <img src="img/s4_bordaanzicht.jpg" width="340" alt="Board view"> | **Board view** (*bordaanzicht*) — the board from the front, with free spaces. |
 | <img src="img/s6_stuklijst.jpg" width="340" alt="Parts list"> | **Parts list** (*stuklijst*) — everything you need to buy: devices, points, metres of cable and the enclosure. |
 | <img src="img/s5_berekeningen.jpg" width="340" alt="Calculations"> | **Calculations** (*berekeningen*) — currents and voltage drop per circuit, for whoever wants to check them. |
@@ -507,6 +538,7 @@ Done. On the **AI** tab the buttons with Claude now work straight away.
 - **Heavy appliances** such as the oven and hob: each on its own circuit. A charging point gets an RCD of
   type B, beside the main RCD.
 - **Voltage drop:** at most 3 % for lighting and 5 % for the rest. Long, thin cables lose too much.
+- **Cable length:** if the schema says less cable than the plan, the app warns you and takes the right length over.
 - **Short circuit:** the breaker must switch off fast enough in a short circuit, and be strong enough for
   the current of the grid.
 - **Wet zones** in the bathroom (V1/V2) and the splash zone around the washbasin.

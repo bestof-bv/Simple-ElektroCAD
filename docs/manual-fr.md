@@ -1,6 +1,6 @@
 # Simple ElektroCAD — manuel pour débutants
 
-*Version 1.0.6 et ultérieure · Android et Windows 10/11 · [Nederlands](manual-nl.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
+*Version 1.0.7 et ultérieure · Android et Windows 10/11 · [Nederlands](manual-nl.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
 
 Avec Simple ElektroCAD, vous dessinez l'installation électrique d'une maison ou d'un appartement.
 Vous obtenez :
@@ -178,7 +178,10 @@ schéma et qui l'a dessiné.*
 Essayez : mettez le câble à 1,5 mm². Le disjoncteur devient rouge. Cela signifie : ce câble est trop fin
 pour ce disjoncteur. Le nombre sur l'onglet **IA** augmente. Touchez **↶** pour revenir en arrière.
 
-Avec **‹ 1/6 ›**, vous feuilletez les feuilles. **Vue d'ensemble** montre le schéma de façon plus compacte.
+Sous chaque disjoncteur se trouve le **nom du circuit**, p. ex. « Stopcontacten keuken » (prises cuisine). L'application
+le compose à partir des points et de la pièce. Vous préférez le vôtre ? Remplissez **Libellé** du disjoncteur.
+
+Avec **‹ 1/7 ›**, vous feuilletez les feuilles. **Vue d'ensemble** montre le schéma de façon plus compacte.
 
 </td></tr></table>
 
@@ -191,7 +194,7 @@ Avec **‹ 1/6 ›**, vous feuilletez les feuilles. **Vue d'ensemble** montre le
 <td>
 
 Touchez **Blocs** en bas. Vous voyez le schéma sous forme de liste, de haut en bas :
-le **TELLER** (le compteur), le **différentiel général**, les **circuits** (A Keuken, B Living…) et dans
+le **TELLER** (le compteur), le **différentiel général**, les **circuits** (A : -F1 – Stopcontacten keuken, B : -F2 – Stopcontacten living…) et dans
 chaque circuit les **points** (A.1, A.2… : prises, points lumineux).
 
 Pour ajouter une prise :
@@ -239,6 +242,7 @@ Touchez **Plan** en bas. En haut se trouvent les boutons :
   sur un bord ou un coin pour l'agrandir ou la réduire.
 - **Placer** — poser des prises, des points lumineux et des interrupteurs. Chaque toucher pose un
   nouveau point. Les prises et les interrupteurs se collent d'eux-mêmes au mur.
+- **Câble** — dessiner le parcours du câble et mesurer sa longueur. Voir la feuille suivante.
 - **Mobilier** — armoire, table, baignoire, douche, lavabo. Ils montrent seulement où les choses se
   trouvent ; ils ne font pas partie du schéma.
 - **Raccordement et terre** — placer le compteur, le sectionneur de terre et la prise de terre sur le plan.
@@ -251,13 +255,39 @@ Touchez **Plan** en bas. En haut se trouvent les boutons :
 <td width="33%"><img src="img/fr/08_plan.png" width="250" alt="Plan sur le téléphone"></td>
 <td>
 
-Avant de placer, choisissez un **circuit**, p. ex. « A Keuken ». Le nouveau point va alors dans ce circuit.
+Avant de placer, choisissez un **circuit**, p. ex. « A · -F1 – Stopcontacten keuken ». Le nouveau point va alors dans ce circuit.
 
 Regardez la salle de bains. Autour de la baignoire et de la douche se trouve une ligne pointillée avec
 **V1** et **V2**. Ce sont les volumes de la salle de bains. Aucune prise ni aucun interrupteur ne peut s'y
 trouver. Si vous en placez un quand même, l'application signale une erreur.
 
 <img src="img/d_badkamer.jpg" width="420" alt="Salle de bain avec les zones humides V1 et V2">
+
+</td></tr></table>
+
+<!-- page -->
+
+<table><tr>
+<td width="33%"><img src="img/fr/25_cable.png" width="250" alt="Câbles sur le téléphone"></td>
+<td>
+
+**Poser et mesurer les câbles.** Vous savez ainsi combien de câble il faut, et s'il n'est pas trop long.
+
+1. Touchez **Câble**.
+2. Choisissez le **circuit**.
+3. Touchez **Poser**. L'application dessine le câble du tableau vers tous les points et le mesure. Elle compte
+   aussi les montées et les descentes.
+
+Le câble passe ailleurs ? **Tirez sur la ligne.** Ou dessinez-le vous-même : touchez chaque point, dans l'ordre du câble.
+Pour une dérivation, touchez **Nouvelle dérivation**, puis le câble, puis le point.
+
+- **Jusqu'au point le plus éloigné** — avec cette longueur, l'application calcule la chute de tension et le court-circuit.
+- **Avec réserve** — ces mètres vont dans la liste de matériel.
+- **Vert ou rouge** — la longueur permise. Rouge : trop long. Prenez un câble plus gros ou un chemin plus court.
+- **Mettre … m dans le schéma** — reprend la longueur mesurée dans le schéma.
+- **Hauteur et réserve** — la hauteur du câble (d'habitude 2,5 m) et ce que vous achetez en plus.
+
+<img src="img/d_kabels.jpg" width="420" alt="Plan des câbles d'une maison">
 
 </td></tr></table>
 
@@ -356,6 +386,7 @@ Le PDF contient ces feuilles :
 | <img src="img/s1_titelblad.jpg" width="340" alt="Page de titre"> | **Page de titre** (*titelblad*) — avant chaque tableau : adresse, client, installateur, tension et nature du courant (p. ex. 1N~ 230 V), liste des feuilles et **légende** des symboles. |
 | <img src="img/s2_eendraadschema.jpg" width="340" alt="Schéma unifilaire"> | **Schéma unifilaire** (*eendraadschema*) — avec les noms des appareils (-Q0, -FD1, -F1…), les câbles et les numéros des points. |
 | <img src="img/s3_situatieschema.jpg" width="340" alt="Plan de position"> | **Plan de position** (*situatieschema*) — le plan avec les points, les volumes de la salle de bains, un récapitulatif des points et une légende. |
+| <img src="img/s8_kabelplan.jpg" width="340" alt="Plan des câbles"> | **Plan des câbles** (*kabelplan*) — le parcours des câbles, avec la longueur par circuit et la longueur maximale. Seulement si vous avez posé des câbles. |
 | <img src="img/s4_bordaanzicht.jpg" width="340" alt="Vue du tableau"> | **Vue du tableau** (*bordaanzicht*) — le tableau de face, avec les places libres. |
 | <img src="img/s6_stuklijst.jpg" width="340" alt="Liste de matériel"> | **Liste de matériel** (*stuklijst*) — tout ce qu'il faut acheter : appareils, points, mètres de câble et coffret. |
 | <img src="img/s5_berekeningen.jpg" width="340" alt="Calculs"> | **Calculs** (*berekeningen*) — courants et chute de tension par circuit, pour qui veut les vérifier. |
@@ -524,6 +555,7 @@ C'est fait. Sur l'onglet **IA**, les boutons avec Claude fonctionnent maintenant
   recharge reçoit un différentiel de type B, à côté du différentiel principal.
 - **Chute de tension :** au plus 3 % pour l'éclairage et 5 % pour le reste. Les câbles longs et fins
   perdent trop.
+- **Longueur de câble :** si le schéma indique moins de câble que le plan, l'application avertit et reprend la bonne longueur.
 - **Court-circuit :** le disjoncteur doit couper assez vite en cas de court-circuit, et être assez
   robuste pour le courant du réseau.
 - **Volumes** de la salle de bains (V1/V2) et la zone d'éclaboussures autour du lavabo.

@@ -188,7 +188,8 @@ class ManualShots {
         val plus = onAllNodesWithContentDescription(tr("Добавить"))[2] // supply, main RCD, circuit A
         mark(1, plus); shot("07_blocks")
         plus.performClick(); waitForIdle()
-        val sockets = onNode(hasText(tr("Розетки"), substring = true) and hasClickAction())
+        // the menu lies over the list, where a circuit may have the same word in its name
+        val sockets = onAllNodes(hasText(tr("Розетки"), substring = true) and hasClickAction()).onLast()
         mark(2, sockets); shot("21_picker_groups")
         sockets.performClick(); waitForIdle(); shot("22_picker_sockets")
     }
