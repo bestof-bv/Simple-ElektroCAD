@@ -463,6 +463,13 @@ class AppViewModel(
 
     fun autoCable(levelId: String, circuitId: String) = commit(CableRoutes.auto(_project.value, levelId, circuitId), record = false)
 
+    /** Lays the circuits that have no cable on this level yet; returns how many. */
+    fun autoCables(levelId: String): Int {
+        val (n, laid) = CableRoutes.autoAll(_project.value, levelId)
+        if (laid > 0) commit(n, record = false)
+        return laid
+    }
+
     fun shortenCable(levelId: String, runId: String) = commit(CableRoutes.removeLast(_project.value, levelId, runId), record = false)
 
     fun removeCables(levelId: String, circuitId: String) = commit(CableRoutes.removeAll(_project.value, levelId, circuitId), record = false)

@@ -596,7 +596,6 @@ PRO не активна.	PRO is niet actief.	PRO n'est pas actif.	PRO is not act
 Этот аппарат на другой линии. Выберите её в списке внизу.	Dit toestel hangt aan een andere kring. Kies die in de lijst onderaan.	Cet appareil est sur un autre circuit. Choisissez-le dans la liste en bas.	This device is on another circuit. Pick that circuit in the list below.
 Кабель	Kabel	Câble	Cable
 Линия	Kring	Circuit	Circuit
-Кабеля ещё нет. Нажмите «Проложить» или касайтесь плана: от щита к каждой точке. Касание точки подключает её.	Er ligt nog geen kabel. Tik op „Aanleggen”, of tik op het plan: van het bord naar elk punt. Tik op een punt om het aan te sluiten.	Il n'y a pas encore de câble. Touchez « Poser », ou touchez le plan : du tableau vers chaque point. Touchez un point pour le raccorder.	There is no cable yet. Tap "Lay", or tap the plan: from the board to each point. Tap a point to connect it.
 До самой дальней точки {0} м · весь кабель {1} м · с запасом {2} м	Tot het verste punt {0} m · hele kabel {1} m · met reserve {2} m	Jusqu'au point le plus éloigné {0} m · câble complet {1} m · avec réserve {2} m	To the farthest point {0} m · whole cable {1} m · with spare {2} m
 В схеме длина не указана: расчёт берёт длину с плана.	In het schema staat geen lengte: de berekening neemt die van het plan.	Aucune longueur dans le schéma : le calcul prend celle du plan.	The schema has no length: the calculation uses the one from the plan.
 В схеме {0} м — меньше, чем на плане.	In het schema {0} m — korter dan op het plan.	Dans le schéma {0} m — plus court que sur le plan.	In the schema {0} m — shorter than on the plan.
@@ -608,10 +607,16 @@ PRO не активна.	PRO is niet actief.	PRO n'est pas actif.	PRO is not act
 Записать {0} м в схему	{0} m in het schema zetten	Mettre {0} m dans le schéma	Put {0} m in the schema
 Новая ветка	Nieuwe aftakking	Nouvelle dérivation	New branch
 − отрезок	− stuk	− tronçon	− piece
-Высота и запас	Hoogte en reserve	Hauteur et réserve	Height and spare
 Удалить кабель	Kabel verwijderen	Supprimer le câble	Remove the cable
 Тяните за линию, чтобы изменить путь. «Новая ветка»: коснитесь кабеля, затем точки.	Sleep aan de lijn om de weg te veranderen. „Nieuwe aftakking”: tik op de kabel en dan op een punt.	Tirez sur la ligne pour changer le parcours. « Nouvelle dérivation » : touchez le câble, puis un point.	Drag the line to change its route. "New branch": tap the cable, then a point.
 Высота прокладки, м (0 = в полу)	Hoogte van de kabel, m (0 = in de vloer)	Hauteur du câble, m (0 = dans le sol)	Height of the cable, m (0 = in the floor)
 Высота этажа, м	Hoogte van een verdieping, m	Hauteur d'un étage, m	Height of a storey, m
 Запас кабеля, %	Reserve kabel, %	Réserve de câble, %	Spare cable, %
 Подъёмы и спуски считаются сами: от этой высоты до розетки, выключателя, светильника или щита.	De app telt de stukken omhoog en omlaag zelf mee: van deze hoogte tot het stopcontact, de schakelaar, het lichtpunt of het bord.	L'app compte elle-même les montées et descentes : de cette hauteur jusqu'à la prise, l'interrupteur, le point lumineux ou le tableau.	The app adds the pieces up and down by itself: from this height to the socket, switch, light or board.
+Настройки кабеля	Kabelinstellingen	Réglages du câble	Cable settings
+Кабеля ещё нет. «Проложить» предложит путь через двери и коридор. Или касайтесь точек сами, от щита.	Er ligt nog geen kabel. „Aanleggen” stelt een weg voor door de deuren en de gang. Of tik zelf op de punten, vanaf het bord.	Il n'y a pas encore de câble. « Poser » propose un parcours par les portes et le couloir. Ou touchez vous-même les points, à partir du tableau.	There is no cable yet. "Lay" proposes a route through the doors and the corridor. Or tap the points yourself, starting at the board.
+Отверстий в стенах: {0} — там нет дверного проёма.	Gaten in muren: {0} — daar is geen deuropening.	Trous dans les murs : {0} — pas de porte à cet endroit.	Holes in walls: {0} — there is no doorway there.
+Проложено линий: {0}	Kringen aangelegd: {0}	Circuits posés : {0}	Circuits laid: {0}
+Проложить все	Alles aanleggen	Tout poser	Lay all
+Вести кабель через двери и коридор	Kabel door de deuren en de gang leggen	Faire passer le câble par les portes et le couloir	Lay the cable through the doors and the corridor
+Без галочки «Проложить» ведёт кабель напрямую, сквозь стены.	Zonder vinkje legt „Aanleggen” de kabel recht door de muren.	Sans cette coche, « Poser » fait passer le câble tout droit, à travers les murs.	Without the tick, "Lay" runs the cable straight through the walls.

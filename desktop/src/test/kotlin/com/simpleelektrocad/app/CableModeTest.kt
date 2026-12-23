@@ -26,6 +26,7 @@ import com.simpleelektrocad.core.model.CableRoutes
 import com.simpleelektrocad.core.model.circuits
 import java.io.File
 import java.io.OutputStream
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -73,7 +74,11 @@ class CableModeTest {
 
             // pulling the line makes the cable longer
             val before = measure()!!.farthestM
-            touch { down(Offset(520f, 386f)); repeat(20) { moveBy(Offset(0f, 4f)) }; up() }
+            val lvl = vm.project.value.plan.levels.single()
+            assertEquals(0, CableRoutes.holes(lvl, first), "through the doorways")
+            val (a, b) = CableRoutes.ofCircuit(lvl, first).single().points.map { CableRoutes.at(lvl, it) }.zipWithNext().maxBy { (a, b) -> abs(a.first - b.first) }
+            // the plan as it stands in this window: 40.2 px per metre from (213, 249)
+            touch { down(Offset(213f + 40.2f * ((a.first + b.first) / 2).toFloat(), 249f + 40.2f * a.second.toFloat())); repeat(20) { moveBy(Offset(0f, 4f)) }; up() }
             assertTrue(measure()!!.farthestM > before + 0.3, "$before → ${measure()!!.farthestM}")
 
             val m = measure()!!.farthestM

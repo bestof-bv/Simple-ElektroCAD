@@ -23,10 +23,11 @@ data class CablePoint(val x: Double, val y: Double, val itemId: String? = null)
  *   adds the rise or drop from there to its own height.
  * @param storeyM height of a storey, added when a circuit goes on on another level.
  * @param reservePct extra on the total for the material list (ends, waste).
+ * @param viaDoors a proposed cable goes through the doorways and the corridor; false: straight on, through the walls.
  */
 @Serializable
-data class CableSettings(val routeHeightM: Double = 2.5, val storeyM: Double = 2.8, val reservePct: Int = 10) {
-    fun sanitized() = CableSettings(routeHeightM.coerceIn(0.0, 10.0), storeyM.coerceIn(1.5, 10.0), reservePct.coerceIn(0, 50))
+data class CableSettings(val routeHeightM: Double = 2.5, val storeyM: Double = 2.8, val reservePct: Int = 10, val viaDoors: Boolean = true) {
+    fun sanitized() = copy(routeHeightM = routeHeightM.coerceIn(0.0, 10.0), storeyM = storeyM.coerceIn(1.5, 10.0), reservePct = reservePct.coerceIn(0, 50))
 }
 
 /** What a pointer is on while cables are edited: bend [index] of a run, or ([insert]) the piece before it. */
@@ -208,7 +209,13 @@ object CableRoutes {
             if (target.itemId == null) target = target.copy(x = if (abs(target.x - a.first) < 0.2) a.first else target.x, y = if (abs(target.y - a.second) < 0.2) a.second else target.y)
             if (key(lvl, last) == key(lvl, target)) return p to run.id
         }
-        val more = listOfNotNull(last?.let { bend(lvl, at(lvl, it), target.x to target.y) }, target)
+        val a = last?.let { at(lvl, it) }
+        // to a device: the way through the doorways, as in a proposal
+        val more = (if (a != null && device != null && p.plan.cabling.viaDoors && lvl.rooms.isNotEmpty()) {
+            val paths = CablePaths(lvl, listOf(a, target.x to target.y))
+            paths.way(mapOf(paths.node(a.first, a.second) to 0.0), setOf(paths.node(target.x, target.y)))
+                ?.let { way -> tidy(lvl, way.mapIndexed { i, n -> if (i == way.lastIndex) target else CablePoint(paths.x(n), paths.y(n), if (i == 0) last.itemId else null) }).drop(1) }
+        } else null) ?: listOfNotNull(a?.let { bend(lvl, it, target.x to target.y) }, target)
         return p.onLevel(lvl.id) { l -> l.copy(cables = l.cables.map { if (it.id == run.id) it.copy(points = it.points + more) else it }) } to run.id
     }
 
@@ -276,8 +283,9 @@ object CableRoutes {
 
     /**
      * Proposes the runs of a circuit on a level (replacing those that are there): from the board, every device is joined
-     * to the nearest point already reached, with right-angled bends. When the board is on another level the cable comes
-     * up straight above it. Nothing changes when there is nothing to join.
+     * to the nearest point already reached, through the doorways and the corridor ([CableSettings.viaDoors]) or straight
+     * through the walls, with right-angled bends. When the board is on another level the cable comes up straight above it.
+     * Nothing changes when there is nothing to join.
      */
     fun auto(p: Project, levelId: String, circuitId: String): Project {
         val lvl = Plans.level(p, levelId) ?: return p
@@ -290,6 +298,8 @@ object CableRoutes {
             ?: p.plan.levels.firstNotNullOfOrNull { l -> l.items.firstOrNull { it.blockId == board?.id } }?.let { CablePoint(it.x, it.y) }
             ?: open.removeAt(0)
         if (open.isEmpty()) return p
+        if (p.plan.cabling.viaDoors && lvl.rooms.isNotEmpty())
+            return removeAll(p, lvl.id, circuitId).onLevel(lvl.id) { it.copy(cables = it.cables + throughDoors(lvl, circuitId, start, open)) }
         val reached = mutableListOf(start)
         val runs = mutableListOf<PlanCable>()
         while (open.isNotEmpty()) {
@@ -300,6 +310,69 @@ object CableRoutes {
             if (i >= 0) runs[i] = runs[i].copy(points = runs[i].points + piece) else runs += PlanCable(circuitId = circuitId, points = listOf(a) + piece)
         }
         return removeAll(p, lvl.id, circuitId).onLevel(lvl.id) { it.copy(cables = it.cables + runs) }
+    }
+
+    /** Proposes the runs of every circuit that has devices but no cable on this level yet; returns how many were laid. */
+    fun autoAll(p: Project, levelId: String): Pair<Project, Int> {
+        val open = withoutCable(p, levelId)
+        return open.fold(p) { q, id -> auto(q, levelId, id) } to open.size
+    }
+
+    /** Circuits with devices to join on a level where they have no cable yet. */
+    fun withoutCable(p: Project, levelId: String): List<String> {
+        val lvl = Plans.level(p, levelId) ?: return emptyList()
+        val laid = lvl.cables.map { it.circuitId }.toSet()
+        return p.roots.flatMap { it.circuits() }.filter { k ->
+            if (k.id in laid) return@filter false
+            val need = targets(k); val board = Plans.boardOf(p, k.id)?.id
+            // from the board (on any level) to a device, or between two devices
+            val ends = lvl.items.count { it.blockId in need }
+            ends > 1 || ends == 1 && p.plan.levels.any { l -> l.items.any { it.blockId == board } }
+        }.map { it.id }
+    }
+
+    /** Holes to drill for the cable of a circuit on a level: where it goes to another room or outdoors beside a doorway. */
+    fun holes(level: PlanLevel, circuitId: String): Int =
+        CablePaths(level, emptyList()).holes(ofCircuit(level, circuitId).flatMap { c -> c.points.map { at(level, it) }.zipWithNext() })
+
+    private fun throughDoors(level: PlanLevel, circuitId: String, start: CablePoint, open: List<CablePoint>): List<PlanCable> {
+        val paths = CablePaths(level, (open + start).map { it.x to it.y })
+        fun node(c: CablePoint) = paths.node(c.x, c.y)
+        val devices = (open + start).groupBy(::node)
+        val left = open.map(::node).toMutableSet()
+        val runs = mutableListOf<MutableList<Int>>()
+        val joints = mutableSetOf(node(start))
+        // cheapest at a device, where the cable is connected anyway; a junction box on the way costs a metre
+        val reached = hashMapOf(node(start) to 0.0)
+        left -= node(start)
+        while (left.isNotEmpty()) {
+            val way = paths.way(reached, left) ?: break
+            val run = runs.firstOrNull { it.last() == way.first() }
+            if (run != null) run += way.drop(1) else { runs += way.toMutableList(); joints += way.first() }
+            for (n in way) if (n in left) { left -= n; reached[n] = 0.0 } else reached.putIfAbsent(n, 1.0)
+        }
+        fun points(n: Int): List<CablePoint> = devices[n] ?: listOf(CablePoint(paths.x(n), paths.y(n)))
+        val fixed = joints.map { paths.x(it) to paths.y(it) }.toSet()
+        val laid = runs.map { r -> PlanCable(circuitId = circuitId, points = tidy(level, r.flatMapIndexed { i, n -> if (i == 0) points(n).takeLast(1) else points(n) }, fixed)) }.toMutableList()
+        // devices in one place (above each other) hang on one another
+        devices[node(start)]?.filter { it.itemId != null && it != start && it != laid.firstOrNull()?.points?.first() }?.forEach { laid += PlanCable(circuitId = circuitId, points = listOf(start, it)) }
+        return laid.filter { it.points.size > 1 }
+    }
+
+    /** Leaves out the points in a straight line and steps of less than 20 cm; devices, doorways and [fixed] points stay. */
+    private fun tidy(level: PlanLevel, points: List<CablePoint>, fixed: Set<Pair<Double, Double>> = emptySet()): List<CablePoint> {
+        fun keep(c: CablePoint) = c.itemId != null || (c.x to c.y) in fixed
+        fun pass(l: List<CablePoint>, drop: (CablePoint, CablePoint, CablePoint) -> Boolean): List<CablePoint> {
+            val out = mutableListOf<CablePoint>()
+            for ((i, c) in l.withIndex()) if (i == 0 || i == l.lastIndex || keep(c) || !drop(out.last(), c, l[i + 1])) out += c
+            return out
+        }
+        fun straight(a: CablePoint, b: CablePoint, c: CablePoint) = (abs(a.x - b.x) < 1e-6 && abs(b.x - c.x) < 1e-6) || (abs(a.y - b.y) < 1e-6 && abs(b.y - c.y) < 1e-6)
+        val lines = pass(points, ::straight)
+        return pass(lines) { a, b, c ->
+            fun step(p: CablePoint, q: CablePoint) = hypot(q.x - p.x, q.y - p.y) < 0.2 && Plans.roomAt(level, p.x, p.y) == Plans.roomAt(level, q.x, q.y)
+            step(a, b) || step(b, c)
+        }
     }
 
     /**

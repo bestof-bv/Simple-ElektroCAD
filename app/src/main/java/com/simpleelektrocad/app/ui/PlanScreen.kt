@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -538,10 +539,13 @@ private fun CablePanel(
     val calcs by vm.calcs.collectAsStateWithLifecycle()
     val m = remember(project, cable.id) { CableRoutes.measure(project, cable.id) }
     val given = project.findBlock(cable.id)?.cableLengthM
+    val ui = LocalPlatform.current
+    val holes = remember(project, cable.id, levelId) { Plans.level(project, levelId)?.let { CableRoutes.holes(it, cable.id) } ?: 0 }
+    val open = remember(project, levelId) { CableRoutes.withoutCable(project, levelId).size }
     val max = calcs.firstOrNull { it.circuitId == cable.id }?.maxLengthM
     ChoiceField(tr("Линия"), circuits, cable, { it.name }) { onCircuit(it.id) }
     val small = MaterialTheme.typography.bodySmall
-    if (m == null) Text(tr("Кабеля ещё нет. Нажмите «Проложить» или касайтесь плана: от щита к каждой точке. Касание точки подключает её."), style = small)
+    if (m == null) Text(tr("Кабеля ещё нет. «Проложить» предложит путь через двери и коридор. Или касайтесь точек сами, от щита."), style = small)
     else {
         Text(tr("До самой дальней точки {0} м · весь кабель {1} м · с запасом {2} м", metres(m.farthestM), metres(m.totalM), metres(m.orderM)), style = MaterialTheme.typography.titleSmall)
         val short = CableRoutes.tooShort(given, m)
@@ -552,17 +556,22 @@ private fun CablePanel(
             Text(if (long) tr("Слишком длинно: по ΔU и Ik допустимо до {0} м.", metres(kotlin.math.floor(max))) else tr("По ΔU и Ik допустимо до {0} м.", metres(kotlin.math.floor(max))),
                 style = small, color = if (long) Tokens.Error else Tokens.Success)
         }
+        if (holes > 0) Text(tr("Отверстий в стенах: {0} — там нет дверного проёма.", holes), style = small)
         if (m.missing > 0) Text(tr("Точек без кабеля: {0}", m.missing), style = small, color = Tokens.Error)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
         OutlinedButton(onClick = { vm.autoCable(levelId, cable.id); onRun(null) }) { Text(tr("Проложить")) }
+        if (open > 0) OutlinedButton(onClick = {
+            val n = vm.autoCables(levelId); onRun(null)
+            ui.toast(tr("Проложено линий: {0}", n))
+        }) { Text(tr("Проложить все")) }
         if (m != null && given != m.farthestM) Button(onClick = { vm.setLength(cable.id, m.farthestM) }) { Text(tr("Записать {0} м в схему", metres(m.farthestM))) }
         FilterChip(selected = run == null, onClick = { onRun(null) }, label = { Text(tr("Новая ветка")) })
         if (run != null) TextButton(onClick = {
             vm.shortenCable(levelId, run)
             if (Plans.level(vm.project.value, levelId)?.cables?.none { it.id == run } != false) onRun(null)
         }) { Text(tr("− отрезок")) }
-        TextButton(onClick = onSettings) { Text(tr("Высота и запас")) }
+        TextButton(onClick = onSettings) { Text(tr("Настройки кабеля")) }
         if (m != null) IconButton(onClick = { vm.removeCables(levelId, cable.id); onRun(null) }) { Icon(Icons.Default.Delete, tr("Удалить кабель")) }
     }
     if (m != null) Text(tr("Тяните за линию, чтобы изменить путь. «Новая ветка»: коснитесь кабеля, затем точки."), style = small)
@@ -573,20 +582,26 @@ private fun CableSettingsDialog(c: CableSettings, onSave: (CableSettings) -> Uni
     var height by remember { mutableStateOf(fmtNum(c.routeHeightM)) }
     var storey by remember { mutableStateOf(fmtNum(c.storeyM)) }
     var reserve by remember { mutableStateOf("${c.reservePct}") }
+    var viaDoors by remember { mutableStateOf(c.viaDoors) }
     fun d(s: String) = s.replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0 }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(tr("Высота и запас")) },
+        title = { Text(tr("Настройки кабеля")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(height, { height = it }, label = { Text(tr("Высота прокладки, м (0 = в полу)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(storey, { storey = it }, label = { Text(tr("Высота этажа, м")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(reserve, { reserve = it.filter(Char::isDigit) }, label = { Text(tr("Запас кабеля, %")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth().clickable { viaDoors = !viaDoors }, verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(viaDoors, { viaDoors = it })
+                    Text(tr("Вести кабель через двери и коридор"))
+                }
+                Text(tr("Без галочки «Проложить» ведёт кабель напрямую, сквозь стены."), style = MaterialTheme.typography.bodySmall)
                 Text(tr("Подъёмы и спуски считаются сами: от этой высоты до розетки, выключателя, светильника или щита."), style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(CableSettings(d(height) ?: c.routeHeightM, d(storey) ?: c.storeyM, reserve.toIntOrNull() ?: c.reservePct)); onClose() }) { Text(tr("Сохранить")) }
+            TextButton(onClick = { onSave(CableSettings(d(height) ?: c.routeHeightM, d(storey) ?: c.storeyM, reserve.toIntOrNull() ?: c.reservePct, viaDoors)); onClose() }) { Text(tr("Сохранить")) }
         },
         dismissButton = { TextButton(onClick = onClose) { Text(tr("Отмена")) } },
     )

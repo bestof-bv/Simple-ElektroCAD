@@ -178,4 +178,86 @@ class CableRoutesTest {
         val plain = PlanLayout().layout(p, p.plan.levels.single())
         assertTrue(plain.shapes.none { it is Shape.Line && it.color == Shape.Color.ACCENT })
     }
+
+    // ------------------------------------------------------------------ proposals through the doorways
+
+    /** Room A, hall under A and B, room B: A and B share a wall, both have a door to the hall. */
+    private fun house(doors: Boolean = true, hall: String = "Hal"): Project {
+        val root = Block.create(BlockType.AANSLUITING).copy(ampere = 40, children = listOf(circuit, other))
+        var p = Plans.addLevel(Project(root = root), "Gelijkvloers")
+        val l = p.plan.levels.single().id
+        fun door(side: WallSide) = if (doors) listOf(PlanOpening(side = side, offset = 0.5, width = 0.9)) else emptyList()
+        fun room(name: String, x: Double, y: Double, w: Double, h: Double, o: List<PlanOpening>) {
+            val (n, r) = Plans.addRoom(p, l, name, w, h)
+            p = Plans.updateRoom(n, l, r!!.copy(x = x, y = y, openings = o))
+        }
+        room("Bureau", 0.0, 0.0, 4.0, 4.0, door(WallSide.S)); room("Slaapkamer", 4.0, 0.0, 4.0, 4.0, door(WallSide.S))
+        room(hall, 0.0, 4.0, 8.0, 1.5, emptyList())
+        p = Plans.place(p, l, circuit.id, BlockType.VERDEELBORD, 3.9, 1.0).first
+        return Plans.place(p, l, circuit.id, BlockType.STOPCONTACT, 4.1, 1.0).first
+    }
+
+    @Test fun theProposalGoesThroughTheDoorwaysAndTheHall() {
+        val q = house(); val p = CableRoutes.auto(q, q.level.id, circuit.id)
+        val way = p.level.cables.single().points.map { CableRoutes.at(p.level, it) }
+        assertTrue(way.any { (_, y) -> y > 4.0 }, "through the hall: $way")
+        assertEquals(0, CableRoutes.holes(p.level, circuit.id))
+        // every piece is level or upright, the rooms are left at their doors
+        for ((a, b) in way.zipWithNext()) assertTrue(abs(a.first - b.first) < 0.2 || abs(a.second - b.second) < 0.2, "$a – $b")
+        assertEquals(0, CableRoutes.measure(p, circuit.id)!!.missing)
+        // straight on: through the wall, much shorter
+        val s = q.copy(plan = q.plan.copy(cabling = q.plan.cabling.copy(viaDoors = false)))
+        val straight = CableRoutes.auto(s, s.level.id, circuit.id)
+        assertEquals(1, CableRoutes.holes(straight.level, circuit.id))
+        assertTrue(CableRoutes.measure(straight, circuit.id)!!.totalM + 5 < CableRoutes.measure(p, circuit.id)!!.totalM)
+        // tapping the device by hand takes the same way
+        val item = q.level.items.first { it.blockId != Plans.boardOf(q, circuit.id)!!.id }
+        val (hand, _) = assertNotNull(CableRoutes.extend(q, q.level.id, circuit.id, null, 0.0, 0.0, item.id))
+        assertEquals(0, CableRoutes.holes(hand.level, circuit.id))
+    }
+
+    @Test fun withoutDoorwaysTheWallIsPierced() {
+        val q = house(doors = false); val p = CableRoutes.auto(q, q.level.id, circuit.id)
+        assertEquals(0, CableRoutes.measure(p, circuit.id)!!.missing)
+        assertEquals(1, CableRoutes.holes(p.level, circuit.id))
+    }
+
+    @Test fun theCorridorIsPreferredToAnotherRoom() {
+        // from the left room to the right one: through the hall below or the just as near bedroom above
+        val root = Block.create(BlockType.AANSLUITING).copy(ampere = 40, children = listOf(circuit, other))
+        var p = Plans.addLevel(Project(root = root), "Gelijkvloers")
+        val l = p.plan.levels.single().id
+        for ((n, box, o) in listOf(
+            Triple("Links", listOf(0.0, 0.0, 3.0, 6.0), listOf(PlanOpening(side = WallSide.E, offset = 1.0), PlanOpening(side = WallSide.E, offset = 4.1))),
+            Triple("Slaapkamer", listOf(3.0, 0.0, 4.0, 3.0), emptyList()), Triple("Nachthal", listOf(3.0, 3.0, 4.0, 3.0), emptyList()),
+            Triple("Rechts", listOf(7.0, 0.0, 3.0, 6.0), listOf(PlanOpening(side = WallSide.W, offset = 1.0), PlanOpening(side = WallSide.W, offset = 4.1))),
+        )) { val (q, r) = Plans.addRoom(p, l, n, box[2], box[3]); p = Plans.updateRoom(q, l, r!!.copy(x = box[0], y = box[1], openings = o)) }
+        p = Plans.place(p, l, circuit.id, BlockType.VERDEELBORD, 0.1, 2.8).first
+        p = Plans.place(p, l, circuit.id, BlockType.STOPCONTACT, 9.9, 2.8).first
+        p = CableRoutes.auto(p, l, circuit.id)
+        val c = p.level.cables.single().points.map { CableRoutes.at(p.level, it) }
+        assertTrue(c.zipWithNext().any { (a, b) -> a.second > 3 && b.second > 3 && minOf(a.first, b.first) < 3.2 && maxOf(a.first, b.first) > 6.8 }, "$c")
+        assertEquals(0, CableRoutes.holes(p.level, circuit.id))
+    }
+
+    @Test fun allCircuitsAtOnceKeepTheCablesThatAreThere() {
+        var p = Examples.all[3].build()
+        val l = p.level.id; val ids = p.root.circuits().map { it.id }.toList()
+        assertEquals(0, CableRoutes.autoAll(p, l).second)
+        assertTrue(ids.sumOf { CableRoutes.holes(p.level, it) } == 0, "the example house needs no holes")
+        val first = CableRoutes.ofCircuit(p.level, ids[0])
+        for (id in ids.drop(1)) p = CableRoutes.removeAll(p, l, id)
+        val (n, laid) = CableRoutes.autoAll(p, l)
+        assertEquals(ids.size - 1, laid)
+        assertEquals(first, CableRoutes.ofCircuit(n.level, ids[0]))
+        for (id in ids) assertEquals(0, CableRoutes.measure(n, id)!!.missing)
+    }
+
+    @Test fun outdoorsAndUpstairsAreReached() {
+        var p = house(); val l = p.level.id
+        p = Plans.place(p, l, circuit.id, BlockType.STOPCONTACT, 11.0, 2.0, free = true).first
+        p = CableRoutes.auto(p, l, circuit.id)
+        assertEquals(0, CableRoutes.measure(p, circuit.id)!!.missing)
+        assertEquals(1, CableRoutes.holes(p.level, circuit.id)) // through the outer wall
+    }
 }
