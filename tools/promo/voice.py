@@ -1,7 +1,7 @@
 """Dutch voice-over: speaks every sentence several ways and keeps the take that speech recognition understands best.
 
 python3 voice.py nl_BE-rdh-medium.onnx sherpa-onnx-whisper-small [s1 ...]   (run in the work folder; pip: piper-tts sherpa-onnx numpy)
-Voice: rdh (nl_BE) by r-dh, trained from scratch on a CC0 dataset, so free for advertising. s7 was picked by hand.
+Voice: rdh (nl_BE) by r-dh, trained from scratch on a CC0 dataset, so free for advertising.
 """
 import wave,glob,re,difflib,shutil,sys,numpy as np,sherpa_onnx
 from piper_tts import PiperVoice, SynthesisConfig
