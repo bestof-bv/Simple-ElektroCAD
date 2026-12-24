@@ -15,6 +15,7 @@ import com.simpleelektrocad.core.io.ProjectJson
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.rules.Finding
+import com.simpleelektrocad.core.i18n.tr
 
 /**
  * Optional online assistant on top of the offline rule engine, using the official Anthropic SDK.
@@ -26,10 +27,21 @@ import com.simpleelektrocad.core.rules.Finding
  *
  * Blocking calls: run them off the main thread.
  */
-class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL) : AutoCloseable {
+/**
+ * @param textModel for text work ([designFromDescription], [review]): Sonnet is enough and costs half
+ * @param photoModel for reading a board photo ([readBoardPhoto]), where Opus reads the devices better
+ * @param baseUrl another API address (tests against a local server); null: the Anthropic API
+ */
+class ClaudeAssistant(
+    apiKey: String,
+    private val textModel: String = TEXT_MODEL,
+    private val photoModel: String = PHOTO_MODEL,
+    baseUrl: String? = null,
+) : AutoCloseable {
 
     companion object {
-        const val DEFAULT_MODEL = "claude-opus-5-5"
+        const val TEXT_MODEL = "claude-sonnet-5-5"
+        const val PHOTO_MODEL = "claude-opus-5-5"
 
         private val SYSTEM = """
             You are an assistant for Belgian residential electrical installations (AREI/RGIE) that helps build an
@@ -37,10 +49,11 @@ class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL)
         """.trimIndent()
 
         private val ALLOWED_TYPES = BlockType.consumers.joinToString(", ") { "${it.name} (${it.nl})" } +
-            ", SCHAKELAAR (light switch)"
+            ", SCHAKELAAR (light switch), WISSELSCHAKELAAR (two-way switch), KRUISSCHAKELAAR (intermediate switch), " +
+            "DIMMER (dimmer), DRUKKNOP (push button), BEWEGINGSMELDER (motion sensor), THERMOSTAAT (thermostat)"
     }
 
-    private val client: AnthropicClient = AnthropicOkHttpClient.builder().apiKey(apiKey).build()
+    private val client: AnthropicClient = AnthropicOkHttpClient.builder().apiKey(apiKey).apply { if (baseUrl != null) baseUrl(baseUrl) }.build()
 
     class AssistantException(message: String) : Exception(message)
 
@@ -170,7 +183,7 @@ class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL)
      */
     fun readBoardPhoto(imageBase64: String, mediaType: String = "image/jpeg", hint: String = ""): PhotoResult {
         val params = MessageCreateParams.builder()
-            .model(model)
+            .model(photoModel)
             .maxTokens(32000L)
             .system(SYSTEM)
             .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
@@ -204,10 +217,10 @@ class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL)
 
         val response = client.beta().messages().create(params)
         if (response.stopReason().orElse(null) == BetaStopReason.REFUSAL) {
-            throw AssistantException("Запрос отклонён моделью.")
+            throw AssistantException(tr("Запрос отклонён моделью."))
         }
         val board = response.content().firstNotNullOfOrNull { it.text().orElse(null)?.text() }
-            ?: throw AssistantException("Пустой ответ модели.")
+            ?: throw AssistantException(tr("Пустой ответ модели."))
         val devices = board.devices.map {
             BoardImport.Device(
                 ref = it.ref, parentRef = it.parentRef, kind = it.kind, tag = it.tag, label = it.label,
@@ -226,7 +239,7 @@ class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL)
     /** Free-text description -> room/item inventory. */
     fun designFromDescription(description: String): Design {
         val params = MessageCreateParams.builder()
-            .model(model)
+            .model(textModel)
             .maxTokens(16000L)
             .system(SYSTEM)
             // Server-side fallback if a request is declined by a safety classifier.
@@ -248,10 +261,10 @@ class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL)
 
         val response = client.beta().messages().create(params)
         if (response.stopReason().orElse(null) == BetaStopReason.REFUSAL) {
-            throw AssistantException("Запрос отклонён моделью. Переформулируйте описание.")
+            throw AssistantException(tr("Запрос отклонён моделью. Переформулируйте описание."))
         }
         val house = response.content().firstNotNullOfOrNull { it.text().orElse(null)?.text() }
-            ?: throw AssistantException("Пустой ответ модели.")
+            ?: throw AssistantException(tr("Пустой ответ модели."))
 
         val rooms = house.rooms.map { r ->
             RoomSpec(
@@ -259,7 +272,7 @@ class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL)
                 items = r.items.mapNotNull { i ->
                     val t = runCatching { BlockType.valueOf(i.type.trim().uppercase()) }.getOrNull()
                         ?: TextParser.detectItem(i.type)
-                    t?.takeIf { it.isConsumer || it == BlockType.SCHAKELAAR }?.let { ItemSpec(it, i.count.coerceIn(1, 100)) }
+                    t?.takeIf { it.isConsumer || it.isSwitch || it == BlockType.THERMOSTAAT }?.let { ItemSpec(it, i.count.coerceIn(1, 100)) }
                 },
             )
         }
@@ -271,7 +284,7 @@ class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL)
         val findingsText = findings.joinToString("\n") { "- [${it.severity}] ${it.ruleId}: ${it.message}" }
             .ifBlank { "(no findings)" }
         val params = MessageCreateParams.builder()
-            .model(model)
+            .model(textModel)
             .maxTokens(16000L)
             .system(SYSTEM)
             .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
@@ -297,7 +310,7 @@ class ClaudeAssistant(apiKey: String, private val model: String = DEFAULT_MODEL)
 
         val response = client.beta().messages().create(params)
         if (response.stopReason().orElse(null) == BetaStopReason.REFUSAL) {
-            throw AssistantException("Запрос отклонён моделью.")
+            throw AssistantException(tr("Запрос отклонён моделью."))
         }
         return response.content().mapNotNull { it.text().orElse(null)?.text() }.joinToString("\n").trim()
     }

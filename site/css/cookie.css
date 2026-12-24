@@ -1,0 +1,7 @@
+/* Cookie question of js/count.js: a bar at the bottom, two equal buttons. */
+.cookie{position:fixed;inset:auto 0 0;z-index:10;display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;padding:var(--s4) max(5vw,var(--s4));background:var(--frame);color:var(--on-frame);border-top:2px solid var(--frame-rule);font-size:var(--fs-small)}
+.cookie p{flex:1 1 320px;margin:0;max-width:80ch}
+.cookie button{flex:0 1 140px;min-height:44px;padding:0 var(--s4);border:1px solid var(--on-frame-muted);border-radius:var(--r-1);background:transparent;color:var(--on-frame);font:600 var(--fs-body) var(--font-sans);cursor:pointer}
+.cookie button:hover{border-color:var(--on-frame);background:var(--frame-rule)}
+.cookie button:focus-visible,.linkish:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.linkish{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}

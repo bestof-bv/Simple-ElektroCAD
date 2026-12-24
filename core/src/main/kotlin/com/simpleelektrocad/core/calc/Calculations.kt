@@ -2,12 +2,14 @@ package com.simpleelektrocad.core.calc
 
 import com.simpleelektrocad.core.model.Block
 import com.simpleelektrocad.core.model.BlockType
+import com.simpleelektrocad.core.model.CableRoutes
 import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.model.Project
 import com.simpleelektrocad.core.model.Standards
 import com.simpleelektrocad.core.model.ancestorsOf
 import com.simpleelektrocad.core.model.circuits
 import com.simpleelektrocad.core.model.consumers
+import com.simpleelektrocad.core.model.find
 import com.simpleelektrocad.core.model.localDescendants
 import kotlin.math.sqrt
 
@@ -16,7 +18,9 @@ import kotlin.math.sqrt
  *  - design current Ib from the connected load,
  *  - Ib ≤ In ≤ Iz check,
  *  - voltage drop ΔU (cumulative from the origin, through sub-board feeders),
- *  - minimum fault current at the end of the cable and magnetic tripping of the breaker (curve B/C/D).
+ *  - minimum fault current at the end of the cable and magnetic tripping of the breaker (curve B/C/D),
+ *  - maximum fault current where the breaker is installed against its breaking capacity Icn,
+ *  - corrected current-carrying capacity Iz' when the laying conditions are given (method, grouping, ambient).
  *
  * Simplified textbook formulas (copper, ρ = 0.0225 Ω·mm²/m, cos φ = 1, U0 = 230 V).
  */
@@ -46,10 +50,31 @@ object Calculations {
         val curve: String,
         val threePhase: Boolean,
         val ul: Double = UL,
+        /** Highest prospective fault current at the breaker (A), from Ik max of the supply through the feeders. */
+        val ikMaxA: Double? = null,
+        /** Breaking capacity of the breaker (kA), null = not specified. */
+        val icnKa: Double? = null,
+        /** Capacity corrected for the laying conditions (A), null when none are given. */
+        val izCorrected: Double? = null,
+        /** Longest cable (m) with which the voltage drop and the magnetic tripping are still right; null when nothing limits it. */
+        val maxLengthM: Double? = null,
     ) {
         val dropOk: Boolean get() = cumulativeDropPct == null || cumulativeDropPct <= dropLimitPct
         val tripOk: Boolean get() = ikMinA == null || ikRequiredA == null || ikMinA >= ikRequiredA
         val loadOk: Boolean get() = inA == null || ib <= inA + 0.01
+        val breakingOk: Boolean get() = ikMaxA == null || icnKa == null || icnKa * 1000 >= ikMaxA - 0.5
+        val deratedOk: Boolean get() = izCorrected == null || inA == null || inA <= izCorrected + 0.01
+    }
+
+    /**
+     * Highest fault current (A) after the given upstream feeder cables: the source impedance follows from
+     * Ik max at the connection point, the loops of the feeders are added.
+     */
+    fun ikMaxAfter(project: Project, feeders: List<Block>): Double {
+        val ik0 = project.effectiveIkMaxKa * 1000
+        val zq = U0 / ik0
+        val feederR = feeders.sumOf { f -> val l = f.cableLengthM; val s = f.cableSection; if (l != null && s != null) loopResistance(l, s) else 0.0 }
+        return U0 / (zq + feederR)
     }
 
     fun magneticFactor(curve: String): Double = when (curve.uppercase()) {
@@ -89,7 +114,9 @@ object Calculations {
         analyze(project, r).map { c -> if (project.hasSeveralSupplies) c.copy(name = "${project.titleOf(r)} · ${c.name}") else c }
     }
 
-    fun analyze(project: Project, root: Block): List<CircuitCalc> {
+    fun analyze(project: Project, given: Block): List<CircuitCalc> {
+        // a circuit without a length of its own takes the one of its cable on the floor plan
+        val root = CableRoutes.withLengths(project, given)
         val names = Numbering.compute(root)
         val tags = Numbering.tags(root)
         val ibCache = HashMap<String, Double>()
@@ -101,7 +128,7 @@ object Calculations {
             val own = dropPercent(k, ibK)
             val upstream = feeders.sumOf { dropPercent(it, ib(it)) ?: 0.0 }
             val cumulative = own?.let { it + upstream }
-            val onlyLights = k.consumers().isNotEmpty() && k.consumers().all { it.type == BlockType.LICHTPUNT || it.type == BlockType.VENTILATIE }
+            val onlyLights = k.consumers().isNotEmpty() && k.consumers().all { it.type.isLight || it.type == BlockType.VENTILATIE }
             val zs = k.cableLengthM?.let { l ->
                 val s = k.cableSection ?: return@let null
                 project.networkImpedanceOhm +
@@ -110,6 +137,12 @@ object Calculations {
             }
             val ikMin = zs?.let { C_MIN * U0 / it }
             val required = k.ampere?.let { it * magneticFactor(k.effectiveCurve) }
+            val dropLimit = if (onlyLights) project.checks.dropLimitLightPct else project.checks.dropLimitOtherPct
+            val byDrop = dropPercent(k.copy(cableLengthM = 1.0), ibK)?.takeIf { it > 0 }?.let { (dropLimit - upstream) / it }
+            val byTrip = required?.let { req -> k.cableSection?.let { s ->
+                val before = project.networkImpedanceOhm + feeders.sumOf { f -> val fl = f.cableLengthM; val fs = f.cableSection; if (fl != null && fs != null) loopResistance(fl, fs) else 0.0 }
+                (C_MIN * U0 / req - before) / loopResistance(1.0, s)
+            } }
             CircuitCalc(
                 circuitId = k.id,
                 name = listOfNotNull(names[k.id], tags[k.id]).joinToString(" "),
@@ -119,13 +152,17 @@ object Calculations {
                 lengthM = k.cableLengthM,
                 dropPct = own,
                 cumulativeDropPct = cumulative,
-                dropLimitPct = if (onlyLights) DROP_LIMIT_LIGHT else DROP_LIMIT_OTHER,
+                dropLimitPct = dropLimit,
                 zsOhm = zs,
                 ikMinA = ikMin,
                 ikRequiredA = required,
                 curve = k.effectiveCurve,
                 threePhase = isThreePhase(k),
                 ul = lineVoltage(k),
+                ikMaxA = ikMaxAfter(project, feeders),
+                icnKa = k.breakingCapacityKa,
+                izCorrected = Standards.izCorrected(k),
+                maxLengthM = listOfNotNull(byDrop, byTrip).minOrNull()?.coerceAtLeast(0.0),
             )
         }
     }
@@ -161,6 +198,8 @@ object Calculations {
         if (root.poles < 3) return null
         // only circuits of the board itself: sub-board circuits are already inside their feeder's Ib
         val own = analyze(project, root).filter { c -> root.ancestorsOf(c.circuitId).none { it.type == BlockType.VERDEELBORD } }
+            // an inverter feeds the board: it is no load on the phases
+            .filter { c -> root.find(c.circuitId)?.consumers()?.any { it.type == BlockType.OMVORMER } != true }
         val calcs = own.filter { !it.threePhase }.sortedByDescending { it.ib }
         val load = linkedMapOf("L1" to 0.0, "L2" to 0.0, "L3" to 0.0)
         val names = linkedMapOf<String, MutableList<String>>("L1" to mutableListOf(), "L2" to mutableListOf(), "L3" to mutableListOf())

@@ -1,0 +1,141 @@
+/* Look of the user manual: a set of drawing sheets. Tokens from DESIGN.md (light values). */
+@font-face{font-family:Plex;font-weight:400;src:url(fonts/ibm-plex-sans-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Plex;font-weight:600;src:url(fonts/ibm-plex-sans-latin-600-normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Plex;font-weight:700;src:url(fonts/ibm-plex-sans-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Plex;font-style:italic;font-weight:400;src:url(fonts/ibm-plex-sans-latin-400-italic.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Plex;font-weight:400;src:url(fonts/ibm-plex-sans-latin-ext-400-normal.woff2);unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F,U+20A0-20AB}
+@font-face{font-family:Plex;font-weight:600;src:url(fonts/ibm-plex-sans-latin-ext-600-normal.woff2);unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F,U+20A0-20AB}
+@font-face{font-family:Plex;font-weight:700;src:url(fonts/ibm-plex-sans-latin-ext-700-normal.woff2);unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F,U+20A0-20AB}
+@font-face{font-family:Plex;font-style:italic;font-weight:400;src:url(fonts/ibm-plex-sans-latin-ext-400-italic.woff2);unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F,U+20A0-20AB}
+@font-face{font-family:Plex;font-weight:400;src:url(fonts/ibm-plex-sans-cyrillic-400-normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Plex;font-weight:600;src:url(fonts/ibm-plex-sans-cyrillic-600-normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Plex;font-weight:700;src:url(fonts/ibm-plex-sans-cyrillic-700-normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Plex;font-style:italic;font-weight:400;src:url(fonts/ibm-plex-sans-cyrillic-400-italic.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:PlexMono;font-weight:500;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2)}
+
+:root{--paper:#fff;--table:#f3f4f5;--rule:#d3d7dc;--rule-strong:#8a939c;--muted:#555;--ink:#111;--frame:#1e2328;--primary:#1565c0;--primary-tint:#e3eefa;--signal:#f9a825;--on-frame:#e8eaec;--on-frame-muted:#a3abb3}
+@page{size:297mm 210mm;margin:0}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact}
+body{margin:0;font:400 10pt/1.48 Plex,'DejaVu Sans',sans-serif;color:var(--ink);font-variant-numeric:lining-nums}
+.page{position:relative;width:297mm;height:210mm;padding:12mm;overflow:hidden;break-after:page;background:var(--paper)}
+.body{position:relative;height:168mm;font-size:var(--fs,10pt)}   /* --fs: pdf.js takes the largest size that fits the sheet */
+.cover .body,.opener .body{--fs:10pt}
+p{margin:0 0 2.6mm;break-inside:avoid}strong{font-weight:600}a{color:var(--primary);text-decoration:none}
+h1,h2,h3,h4{margin:0;text-wrap:balance}
+.ic{width:1.25em;height:1.25em;vertical-align:-.28em;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ic.dots{fill:currentColor;stroke:none}
+.nb{white-space:nowrap}
+code{font:500 .92em PlexMono,monospace}
+
+/* heading of a sheet */
+.head{display:flex;align-items:flex-start;gap:5mm;min-height:18mm;margin-bottom:7mm}
+.head h2,.head h3,.head .h{margin:0;font-size:24pt;line-height:1.1;font-weight:700;letter-spacing:-.01em}
+.head .h{color:var(--rule-strong)}
+.head .why{margin:1.6mm 0 0;font-size:11.5pt;line-height:1.35;color:var(--muted);max-width:246mm}
+.no{display:inline-flex;align-items:center;justify-content:center;background:var(--primary);color:#fff;font-weight:600;border-radius:.5mm}
+.head .no{flex:none;width:17mm;height:17mm;font-size:30pt;line-height:1}
+
+/* text beside pictures */
+.row{display:flex;gap:9mm;align-items:flex-start}
+.text{flex:1;min-width:0;max-width:128mm}
+.text.two{max-width:none;columns:2;column-gap:9mm}
+.text.full{column-gap:14mm}
+.text h3{font-size:1.35em;line-height:1.25;font-weight:600;margin:6mm 0 2.4mm;break-after:avoid}
+.text.two h3:first-child{margin-top:0}
+ul,ol{margin:0 0 3mm;padding:0;list-style:none}
+li{position:relative;margin:0 0 1.9mm;padding-left:4.6mm;break-inside:avoid}
+li p{margin:0 0 1.4mm}
+ul>li:before{content:"";position:absolute;left:.4mm;top:.62em;width:1.5mm;height:1.5mm;background:var(--rule-strong)}
+li>ul,li>ol{margin:1.4mm 0 0}li li{margin-bottom:1mm}
+ol,ul.keyed{counter-reset:n}
+ol>li,ul.keyed>li{counter-increment:n;padding-left:8mm;margin-bottom:2.8mm}
+ol>li:before,ul.keyed>li:before{content:counter(n);position:absolute;left:0;top:.2mm;width:5mm;height:5mm;background:var(--primary);color:#fff;font:600 8.5pt/5mm Plex;text-align:center;border-radius:.5mm}
+blockquote{margin:2mm 0;padding:2.2mm 3.4mm;background:var(--table);border-left:.8mm solid var(--rule-strong);break-inside:avoid}
+blockquote p{margin:0 0 2mm}blockquote p:last-child{margin:0}
+table{width:100%;border-collapse:collapse;margin:1mm 0 4mm;break-inside:avoid}
+th{font-size:8.5pt;font-weight:600;text-align:left;color:var(--muted);padding:0 3mm 1.4mm 0;border-bottom:.5mm solid var(--ink)}
+td{padding:1.9mm 3mm 1.9mm 0;border-bottom:.2mm solid var(--rule);vertical-align:top}
+td:first-child{font-weight:600;width:34%}
+.menu{max-width:none}.menu td:first-child{width:26%}.menu h3{margin-top:0}
+
+/* pictures with numbered markers */
+figure{margin:0;flex:none}
+.pic{position:relative}
+.pic img{display:block;width:100%;height:auto;border:.25mm solid var(--rule-strong);border-radius:1mm}
+.sheet .pic img{border-radius:0}
+.pic i{position:absolute;border:.45mm solid var(--primary);border-radius:.6mm}
+.pic b{position:absolute;transform:translate(-50%,-50%);width:4.8mm;height:4.8mm;background:var(--primary);color:#fff;font:600 8.5pt/4.8mm Plex;text-align:center;border-radius:.5mm;box-shadow:0 0 0 .35mm #fff}
+figcaption{margin-top:1.8mm;font-size:8.5pt;line-height:1.35;color:var(--muted)}
+.grid4,.grid6{flex:none;display:grid;gap:5mm 6mm}
+.grid4{grid-template-columns:78mm 78mm;margin-left:auto}
+.grid4 .pic{height:52mm;overflow:hidden;border:.25mm solid var(--rule-strong)}
+.grid4 .pic img{border:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+.grid4 figcaption,.grid6 figcaption{color:var(--ink)}.grid4 figcaption{font-size:9.5pt}
+.grid6{grid-template-columns:repeat(4,45mm);gap:7mm 4.5mm}
+
+/* title block at the foot of every sheet, as on the drawings */
+footer{position:absolute;left:12mm;right:12mm;bottom:9mm;height:12mm;display:grid;grid-template-columns:58mm 72mm 1fr 24mm 24mm;border:.3mm solid var(--ink);border-top-width:.6mm}
+footer>div{padding:1.5mm 2.4mm;border-left:.2mm solid var(--ink);overflow:hidden;white-space:nowrap}
+footer>div:first-child{border-left:0}footer>.wide{grid-column:span 2}
+small{display:block;font-size:6.5pt;line-height:1.3;color:var(--muted)}
+footer span{display:block;font-size:9pt;line-height:1.35;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.me{display:flex;gap:2.4mm;align-items:center;background:var(--frame);color:#fff}.me small{color:var(--on-frame-muted)}
+footer .logo{width:7mm;height:7mm;flex:none}
+
+/* cover: a drawing whose title block carries the title */
+.cover{padding:8mm}
+.cover .body{height:194mm;border:.5mm solid var(--ink)}
+.cover .body:before{content:"";position:absolute;inset:5mm;border:.35mm solid var(--ink)}
+.ruler span{position:absolute;font-size:7.5pt;line-height:5mm;color:var(--muted)}
+.ruler .c{top:0;transform:translateX(-50%)}.ruler .r{left:0;width:5mm;text-align:center;transform:translateY(-50%)}
+.drawing{position:absolute;left:8mm;right:8mm;top:9mm;height:121mm;overflow:hidden}
+.drawing svg{width:100%;height:100%}.drawing text{font-family:Plex,sans-serif}
+.block{position:absolute;left:5mm;right:5mm;bottom:5mm;height:58mm;background:var(--frame);color:#fff;border-top:1.4mm solid var(--signal);display:grid;grid-template-columns:1fr 84mm}
+.name{display:flex;align-items:center;gap:9mm;padding:0 10mm}
+.name .logo{width:27mm;height:27mm;flex:none}
+.name h1{font-size:40pt;line-height:1.02;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.name p{margin:2.6mm 0 0;font-size:16pt;color:var(--on-frame)}
+.cells{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr)}
+.cells>div{padding:3mm 3.4mm;white-space:nowrap;border-left:.2mm solid #4a525a;border-bottom:.2mm solid #4a525a}
+.cells>div:nth-child(n+5){border-bottom:0}
+.cells small{font-size:7.5pt;color:var(--on-frame-muted)}.cells span{display:block;font-size:11pt;line-height:1.25;font-weight:600}
+
+/* contents */
+.toc{display:grid;grid-template-columns:1fr 1fr;gap:16mm}
+.toc li{margin:0;padding:0;break-inside:auto}.toc li:before{display:none}
+.toc a{display:flex;align-items:center;gap:3.4mm;color:var(--ink);padding:2.35mm 0;border-bottom:.2mm solid var(--rule);font-size:12.5pt;line-height:1.25}
+.toc .t{flex:1}.toc .pg{font-weight:600;color:var(--primary)}
+.toc .no{width:6.4mm;height:6.4mm;font-size:10pt}
+.toc .steps{background:var(--table);padding:5mm 7mm 4mm;align-self:start}.toc .steps>p{font-size:12.5pt;font-weight:600;margin:0 0 1mm}
+
+/* what you need and installation */
+.three{display:grid;grid-template-columns:74mm 1fr 1fr;gap:10mm}
+.three h3{font-size:14pt;font-weight:600;margin-bottom:3.4mm}
+.need{background:var(--table);padding:5mm 5mm 3mm;align-self:start}
+
+/* the nine steps as circuits on a busbar */
+.opener{background:var(--frame);color:#fff}
+.opener h2{font-size:34pt;line-height:1.08;font-weight:700;letter-spacing:-.015em}
+.opener .lead{margin:4mm 0 0;font-size:12.5pt;line-height:1.45;max-width:170mm;color:var(--on-frame)}
+.bus{position:absolute;left:0;bottom:4mm;width:273mm;height:110mm}
+.bus svg{position:absolute;inset:0;fill:none;stroke:#fff;stroke-width:.5;stroke-linecap:round}.bus circle{fill:#fff}.bus .thick{stroke-width:1.1}
+.bus a{position:absolute;bottom:64mm;width:25mm;margin-left:-4.5mm;color:#fff;display:flex;flex-direction:column-reverse;gap:2.4mm}
+.bus .no{width:9mm;height:9mm;font-size:15pt;background:var(--signal);color:#1a1200}
+.bus .t{font-size:9.5pt;line-height:1.25;font-weight:600;hyphens:manual}
+.bus>.pg{position:absolute;top:89mm;width:20mm;margin-left:-10mm;text-align:center;font-size:8.5pt;color:var(--on-frame-muted)}
+.opener footer{border-color:var(--on-frame-muted)}.opener footer>div{border-color:var(--on-frame-muted)}.opener small{color:var(--on-frame-muted)}
+
+/* order of work, glossary, questions */
+.nine ol{display:grid;grid-template-columns:repeat(3,1fr);border:.3mm solid var(--ink);margin-bottom:6mm}
+.nine ol>li{margin:0;padding:4.4mm 5mm 4mm 15mm;min-height:29mm;border:.1mm solid var(--rule-strong)}
+.nine ol>li:before{left:4mm;top:4.2mm;width:7.6mm;height:7.6mm;font-size:13pt;line-height:7.6mm}
+.nine>p{max-width:190mm}
+.words{margin:0;columns:2;column-gap:14mm}
+.words>div{display:grid;grid-template-columns:36mm 1fr;gap:3mm;padding:1.9mm 0;border-bottom:.2mm solid var(--rule);break-inside:avoid;line-height:1.42}
+dt{font-weight:600}dd{margin:0}
+.faq{columns:3;column-gap:11mm}.faq section{break-inside:avoid;margin-bottom:5.4mm}
+.faq h4{font-size:1.14em;line-height:1.28;font-weight:600;margin-bottom:1.2mm;color:var(--primary)}.faq p{margin:0}
+.strip{margin-top:9mm}
+/* wide pictures above each other */
+.stack{display:flex;flex-direction:column;gap:4mm}
