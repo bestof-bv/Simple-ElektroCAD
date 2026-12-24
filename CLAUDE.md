@@ -23,6 +23,16 @@ Build and test:
 node --experimental-transform-types --no-warnings --test supabase/tests/*.test.ts
 ```
 
+GitHub runs them on every push (`tests.yml`, `windows.yml`); `release.yml` tests again before it publishes.
+
+## Claude Code in this repo
+
+- Skills `.claude/skills/release` and `.claude/skills/manual`: the steps for a release and for the manuals, in order.
+- Agent `translations`: compares NL, FR, EN and RU texts. Read-only; use it when asked or before a release with changed texts.
+- Hook `.claude/hooks/siblings.py`: after a commit it names files that belong together but were left out (four manuals and
+  their PDFs, three pages, the design tokens, the icons).
+- `python3 tools/version.py [X.Y.Z]` shows or sets the version in the manuals and screenshots.
+
 ## Design tokens
 
 One set of tokens, defined three times with the same names and values. Change all three together.
