@@ -21,6 +21,8 @@ Everything else in the app (schema, plan, board, AREI check, PDF/DXF) stays free
 | `migrations/20261221000000_pro.sql` | tables `subscriptions`, `mollie_payments`, `ai_usage`; row-level security; usage functions |
 | `migrations/20261221120000_ai_cost.sql` | AI spend per user (`ai_usage.cost`, `add_ai_usage`, `ai_month_cost`) |
 | `functions/pro/handler.ts` | the edge function logic (no imports, plain `fetch`); `index.ts` starts it |
+| `migrations/20261224090000_downloads.sql` | table `downloads` and `count_download()` for the website's download counter |
+| `functions/count/handler.ts` | download counter: takes the beacon of `site/js/count.js`; test `tests/count.test.ts` |
 | `config.toml` | `verify_jwt = false` for `pro` (it checks tokens itself; Mollie sends none) |
 | `tests/pro.test.ts` | tests against fake Supabase/Mollie/Anthropic: `node --experimental-transform-types --test supabase/tests/pro.test.ts` |
 | `../core/src/main/resources/pro.properties` | project URL and anon (publishable) key used by the app |
@@ -70,3 +72,17 @@ Everything else in the app (schema, plan, board, AREI check, PDF/DXF) stays free
 Usage is counted per user and day in `ai_usage` (requests, tokens and cost). Every answer is priced
 from its token usage; once a user's spend this month reaches `AI_MONTHLY_LIMIT`, AI answers 429
 until the 1st of next month. The limit is internal: `/status` and the app show only the tokens used this month (`aiTokens`).
+
+## Download counter of the website
+
+A click on a download button of the website sends a beacon to `/functions/v1/count`; the button itself stays a
+direct link to the file. The table `downloads` keeps one row per day, file (`apk`, `nano`, `exe`, `msi`), page
+language and source (host the visitor came from, or `direct`), with a count. No cookies, no IP address, no user agent.
+Links in a campaign can name themselves: `https://simple-ecad.hvac-service.be/?utm_source=facebook-groep`.
+Updates from inside the app and downloads from GitHub are not in it; GitHub's own count per file includes everything.
+
+```sql
+select source, sum(count) from downloads where day > current_date - 30 group by 1 order by 2 desc;
+```
+
+Deploy: `supabase functions deploy count --no-verify-jwt`.

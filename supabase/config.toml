@@ -5,3 +5,7 @@ project_id = "simple-elektrocad"
 # Mollie webhooks carry no JWT and the AI proxy receives the user's token in x-api-key:
 # the function checks tokens itself.
 verify_jwt = false
+
+[functions.count]
+# Called by the visitors of the website, who have no account: the function checks origin and values.
+verify_jwt = false
