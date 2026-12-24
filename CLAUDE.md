@@ -82,7 +82,7 @@ Device groups use the IEC wire colours `Tokens.category(Category)` / `--wire-*`;
   `desktop/installer/app.ico` (exe + installers), `desktop/src/main/resources/icon.png` (window),
   `site/img/icon-512.png` (favicon). Redraw all of them together.
 - **Website images**: `site/img/*.webp`, real app screens and sheets; no stock photos, no CDN.
-- **Manual images**: `docs/img/<lang>/NN_name.png` (screenshots per language), `docs/img/sN_*.jpg` (sheets, shared).
+- **Manual images**: `docs/img/<lang>/NN_name.png` (screenshots per language; the Russian ones are in `docs/img/` itself), `docs/img/sN_*.jpg` (sheets, shared).
 
 ## User manual
 

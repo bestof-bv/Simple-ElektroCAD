@@ -12,7 +12,7 @@ language" in CLAUDE.md. Look of the sheets: `DESIGN.md` → User manual.
    from `core/src/main/resources/i18n/texts.tsv`, letter for letter.
 2. **Screenshots**, when a screen changed. Per language, into a scratch folder first:
    `./gradlew -q :desktop:test --tests '*ManualShots*' -PmanualShots=<dir> -PmanualLang=<lang>`.
-   Copy only the pictures that really changed to `docs/img/<lang>/`, with `marks.tsv`. A renumbered list means other
+   Copy only the pictures that really changed to `docs/img/<lang>/` (Russian: `docs/img/` itself), with `marks.tsv`. A renumbered list means other
    `mark(n, …)` numbers in `ManualShots.kt`.
 3. **PDFs**, all four; the languages can run at the same time:
    `python3 tools/manual/mk.py docs/manual-<lang>.md <tmp>/<lang>.html && node tools/manual/pdf.js <tmp>/<lang>.html $PWD/docs/manual-<lang>.pdf`.
