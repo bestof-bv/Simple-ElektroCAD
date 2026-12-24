@@ -362,7 +362,7 @@ object RuleEngine {
         if (inverters.isEmpty()) return out
         val kva = inverters.sumOf { it.effectivePowerW } / 1000.0
         if (kva > 10) out += Finding("PV_10KVA", Severity.WARNING,
-            tr("Инверторы вместе {0} kVA: правила AREI 7.112 для жилья действуют до 10 kVA, выше нужна защита развязки (Synergrid C10/11).", fmt(kva)), inverters.first().id)
+            tr("Инверторы вместе {0} kVA: глава 7.112 AREI действует до 10 kVA. Выше этого предела уточните условия Synergrid C10/11 у сетевого оператора.", fmt(kva)), inverters.first().id)
         for (i in inverters) {
             if (i.children.isEmpty()) out += Finding("PV_EMPTY", Severity.WARNING, tr("К инвертору не подключены ни панели, ни батарея."), i.id)
             if (i.descendants().any { it.type == BlockType.ZONNEPANELEN } && i.descendants().none { it.type == BlockType.DC_SCHEIDER })

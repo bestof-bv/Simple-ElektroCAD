@@ -373,6 +373,7 @@ Kijk daarna naar het schema. Niet wat u wilde? Tik op **↶**.
 3. Tik op **Toepassen (offline)**.
 
 De app maakt zelf de kringen, automaten, differentiëlen en kabels, volgens het AREI.
+U mag in het Nederlands, Frans, Engels of Russisch schrijven.
 
 Later iets bijzetten of weghalen? Typ bv. «Garage: +2 stopcontacten» of «-1 lichtpunt» en tik opnieuw
 op **Toepassen (offline)**.
@@ -432,13 +433,13 @@ Nu u alles kent, maakt u uw eigen project. Volg deze volgorde:
 4. Ga naar **Plan**. Voeg met **+ Kamer** elke kamer toe, met haar maten. Zet er deuren en ramen in.
 5. Tik op **Uit het schema**. De app zet de punten uit het schema op het plan. Schuif ze naar de juiste plaats.
 6. Kijk in **Schema** of **Blokken** de automaten, kabels en kabellengtes na.
-7. Ga naar **AI → Keuring volgens AREI** en herstel de fouten, tot er «0 fouten» staat.
+7. Ga naar **AI → Keuring volgens AREI** en herstel de fouten, tot er «Fouten: 0» staat.
 8. Kijk in **Bord** of alles in de kast past.
-9. Maak de PDF: **⋮ → PDF exporteren**.
+9. Maak de PDF: **⋮ → PDF exporteren (EPLAN A3, alle bladen)**.
 
 Hebt u nog een bord nodig, bv. voor de garage of een verdieping? Ga naar **Schema → Borden → Bord toevoegen…**.
-Kies **onderverdeelbord** als het bord gevoed wordt vanuit een ander bord. Kies **eigen aansluiting** als
-het een eigen meter heeft.
+Kies **Onderbord — vanuit een kring van een ander bord** als het bord gevoed wordt vanuit een ander bord.
+Kies **Aparte aansluiting (eigen meter)** als het een eigen meter heeft.
 
 ---
 
@@ -504,7 +505,7 @@ de volgende maand pauzeren. De rest van de app werkt dan gewoon verder.
 | Wat u ziet | Wat u doet |
 |---|---|
 | «Betaling nog niet bevestigd» | Wacht een minuut. Tik dan op **Status vernieuwen**. |
-| «Betaling mislukt» | Tik opnieuw op **PRO nemen** en betaal nog eens. |
+| «De betaling is mislukt» | Tik opnieuw op **PRO nemen** en betaal nog eens. |
 | De AI zegt dat het gebruik voor deze maand op is | Wacht tot de 1e van de maand. De rest van de app werkt. |
 | «Meld u opnieuw aan» | Tik op **⋮ → PRO** en vraag een nieuwe code. |
 | Geen internet | De AI werkt niet. Al de rest wel. |
@@ -594,7 +595,7 @@ Klaar. Op het tabblad **AI** werken de knoppen met Claude nu meteen.
   ledarmatuur, projector, noodverlichting, bel en accumulatieverwarming. U vindt ze in het menu **+**.
 - **Vrij plaatsen:** een punt hoeft niet tegen de muur, bv. een lichtpunt midden in de kamer.
 - **Buiten:** u kunt ook punten in de tuin of op het terras zetten. Die kringen moeten op 30 mA.
-- **Ander kring kiezen:** selecteer het punt op het plan en kies in het menu een andere kring.
+- **Andere kring kiezen:** selecteer het punt op het plan en kies in het menu een andere kring.
 - **Wissel- en kruisschakelaar** (een lamp op twee of drie plaatsen bedienen) staan in de lijst van toestellen.
 - **Andere toestellen in het bord** (bv. een contactor of overspanningsbeveiliging): vul zelf de breedte in.
 

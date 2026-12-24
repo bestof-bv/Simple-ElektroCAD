@@ -151,7 +151,7 @@ schéma et qui l'a dessiné.*
    - le **numéro du tableau** ;
    - vos coordonnées d'**installateur** : société, **qualité** (p. ex. installateur ou propriétaire), adresse,
      **numéro de TVA**, téléphone et e-mail ;
-   - vos initiales sous **Dessiné par**, la **date** et la **version** des plans (1, 2, …).
+   - vos initiales sous **Dessiné par (Getekend)**, la **date** et la **version** des plans (1, 2, …).
    Le RGIE demande que ces données figurent sur chaque feuille.
 3. Faites défiler vers le bas. Vous y trouvez les données du raccordement au réseau.
    Vous ne les connaissez pas ? Laissez-les telles quelles. Les valeurs par défaut conviennent à la
@@ -446,11 +446,12 @@ Maintenant que vous connaissez tout, faites votre propre projet. Suivez cet ordr
 6. Vérifiez les disjoncteurs, câbles et longueurs de câble dans **Schéma** ou **Blocs**.
 7. Allez dans **IA → Contrôle selon le RGIE** et corrigez les erreurs, jusqu'à « Erreurs : 0 ».
 8. Vérifiez dans **Tableau** si tout tient dans le coffret.
-9. Faites le PDF : **⋮ → Exporter PDF**.
+9. Faites le PDF : **⋮ → Exporter PDF (EPLAN A3, toutes les feuilles)**.
 
 Besoin d'un autre tableau, p. ex. pour le garage ou un étage ? Allez dans **Schéma → Tableaux →
-Ajouter un tableau…**. Choisissez **sous-tableau** s'il est alimenté par un autre tableau. Choisissez
-**alimentation séparée** s'il a son propre compteur.
+Ajouter un tableau…**. Choisissez
+**Sous-tableau — depuis un circuit d'un autre tableau** s'il est alimenté par un autre tableau. Choisissez
+**Raccordement séparé (compteur propre)** s'il a son propre compteur.
 
 ---
 

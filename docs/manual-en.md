@@ -146,7 +146,7 @@ Not happy with something? Tap **↶**. That undoes any step.
    - the **board number**;
    - your details as **installer**: company, **capacity** (e.g. installer or owner), address, **VAT number**,
      phone and e-mail;
-   - your initials under **Drawn by**, the **date** and the **version** of the drawings (1, 2, …).
+   - your initials under **Drawn by (Getekend)**, the **date** and the **version** of the drawings (1, 2, …).
    The AREI asks for these details on every sheet.
 3. Scroll down. There you find the details of the grid connection.
    Don't know them? Just leave them as they are. The defaults suit most Belgian homes.
@@ -436,10 +436,11 @@ Now that you know everything, make your own project. Follow this order:
 6. Check the breakers, cables and cable lengths in **Schema** or **Blocks**.
 7. Go to **AI → AREI check** and fix the errors, until it says «Errors: 0».
 8. Check in **Board** whether everything fits in the enclosure.
-9. Make the PDF: **⋮ → Export PDF**.
+9. Make the PDF: **⋮ → Export PDF (EPLAN A3, all sheets)**.
 
 Need another board, e.g. for the garage or a floor? Go to **Schema → Boards → Add board…**.
-Choose **sub-board** if it is fed from another board. Choose **separate supply** if it has its own meter.
+Choose **Sub-board — fed from a circuit of another board** if it is fed from another board.
+Choose **Separate supply (own meter)** if it has its own meter.
 
 ---
 
@@ -487,7 +488,7 @@ Everything you saw above is and stays **free**: schema, plan, board, AREI check,
 
 | | |
 |---|---|
-| Price | **€ 9,99 excl. VAT per month** (you pay € 12,09 incl. 21 % VAT) |
+| Price | **€ 9.99 excl. VAT per month** (you pay € 12.09 incl. 21 % VAT) |
 | Payment | via Mollie: Bancontact, iDEAL or card. Then automatically every month. |
 | Cancel | whenever you like, in the app. PRO keeps working until the end of the paid month. |
 
@@ -654,7 +655,7 @@ Java is probably missing. Click **Java downloaden** in the Start menu, or open
 Only for the AI (PRO). Everything else works offline.
 
 **What does PRO cost?**
-€ 9,99 excl. VAT per month. See [PRO](#pro-ai-with-a-subscription). Everything else is free.
+€ 9.99 excl. VAT per month. See [PRO](#pro-ai-with-a-subscription). Everything else is free.
 
 **Do I get an invoice?**
 Yes. Mollie sends a confirmation to your e-mail address after every payment.
