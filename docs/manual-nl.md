@@ -1,6 +1,6 @@
 # Simple ElektroCAD — handleiding voor beginners
 
-*Versie 1.0.8 en hoger · Android en Windows 10/11 · [Français](manual-fr.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
+*Versie 1.1.0 en hoger · Android en Windows 10/11 · [Français](manual-fr.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
 
 Met Simple ElektroCAD tekent u de elektrische installatie van een woning of appartement. U krijgt:
 

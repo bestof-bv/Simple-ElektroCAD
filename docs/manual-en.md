@@ -1,6 +1,6 @@
 # Simple ElektroCAD — beginner's manual
 
-*Version 1.0.8 and later · Android and Windows 10/11 · [Nederlands](manual-nl.md) · [Français](manual-fr.md) · [Русский](manual-ru.md)*
+*Version 1.1.0 and later · Android and Windows 10/11 · [Nederlands](manual-nl.md) · [Français](manual-fr.md) · [Русский](manual-ru.md)*
 
 With Simple ElektroCAD you draw the electrical installation of a house or apartment. You get:
 
