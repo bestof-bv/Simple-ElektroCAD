@@ -12,7 +12,7 @@ for PRO. The look is set in `DESIGN.md`: read it before you change anything visu
 | `app/` | Android, Jetpack Compose + Material 3. Flavors `claude` and `nano`. UI in `app/src/main/java/com/simpleelektrocad/app/ui/`. |
 | `desktop/` | Compose Desktop for Windows. **Reuses the app UI sources** (`sourceSets.main { kotlin.srcDir("../app/src/main/java") }`) and adds only the platform seam in `desktop/src/main/kotlin`. Launcher exe via launch4j, installers in `desktop/installer/` (Inno Setup + WiX). |
 | `site/` | Static website (plain HTML + CSS, no build step), deployed by `.github/workflows/pages.yml`. |
-| `supabase/` | Edge functions `pro` (Mollie subscription + AI proxy) and `count` (website download counter), migrations, tests. |
+| `supabase/` | Edge functions `pro` (Mollie subscription + AI proxy) and `count` (website visits and downloads), migrations, tests. |
 | `docs/` | User manuals `manual-{nl,fr,en,ru}.md` + PDFs, screenshots in `docs/img/<lang>/`. |
 | `tools/` | Helper scripts: `i18n_merge.py`, `manual/` (PDF build), `promo/` (promotional video from `PromoVideo.kt`: `voice.py`, then `make.py`; the website copy is `site/video/promo-nl.mp4`). |
 

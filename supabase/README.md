@@ -22,7 +22,8 @@ Everything else in the app (schema, plan, board, AREI check, PDF/DXF) stays free
 | `migrations/20261221120000_ai_cost.sql` | AI spend per user (`ai_usage.cost`, `add_ai_usage`, `ai_month_cost`) |
 | `functions/pro/handler.ts` | the edge function logic (no imports, plain `fetch`); `index.ts` starts it |
 | `migrations/20261224090000_downloads.sql` | table `downloads` and `count_download()` for the website's download counter |
-| `functions/count/handler.ts` | download counter: takes the beacon of `site/js/count.js`; test `tests/count.test.ts` |
+| `migrations/20261224130000_visits.sql` | table `visits` and `count_visit()` for the website's visit counter |
+| `functions/count/handler.ts` | download and visit counters: takes the beacon of `site/js/count.js`; test `tests/count.test.ts` |
 | `config.toml` | `verify_jwt = false` for `pro` (it checks tokens itself; Mollie sends none) |
 | `tests/pro.test.ts` | tests against fake Supabase/Mollie/Anthropic: `node --experimental-transform-types --test supabase/tests/pro.test.ts` |
 | `../core/src/main/resources/pro.properties` | project URL and anon (publishable) key used by the app |
@@ -73,7 +74,7 @@ Usage is counted per user and day in `ai_usage` (requests, tokens and cost). Eve
 from its token usage; once a user's spend this month reaches `AI_MONTHLY_LIMIT`, AI answers 429
 until the 1st of next month. The limit is internal: `/status` and the app show only the tokens used this month (`aiTokens`).
 
-## Download counter of the website
+## Visit and download counters of the website
 
 A click on a download button of the website sends a beacon to `/functions/v1/count`; the button itself stays a
 direct link to the file. The table `downloads` keeps one row per day, file (`apk`, `nano`, `exe`, `msi`), page
@@ -83,6 +84,14 @@ Updates from inside the app and downloads from GitHub are not in it; GitHub's ow
 
 ```sql
 select source, sum(count) from downloads where day > current_date - 30 group by 1 order by 2 desc;
+```
+
+Opened pages go to the table `visits`: one row per day, language and source, with `views` (everybody), `new_ones`
+(visitors who agreed to the cookie that day) and `returning_ones` (visitors with the cookie, once per day). The cookie `stat`
+holds only two dates, or `no` after a refusal; without consent only the view is counted.
+
+```sql
+select day, sum(views) views, sum(new_ones) as first_time, sum(returning_ones) as came_back from visits group by 1 order by 1 desc;
 ```
 
 Deploy: `supabase functions deploy count --no-verify-jwt`.

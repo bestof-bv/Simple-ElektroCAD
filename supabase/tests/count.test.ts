@@ -1,4 +1,4 @@
-// Tests for the "count" edge function (download counter of the website).
+// Tests for the "count" edge function (download and visit counters of the website).
 // Run: node --experimental-transform-types --test supabase/tests/count.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -27,6 +27,16 @@ test("a click is counted with file, language and source only", async () => {
   assert.equal(calls[0].url, "https://ref.supabase.co/rest/v1/rpc/count_download");
   assert.deepEqual(JSON.parse(calls[0].init.body), { p_file: "apk", p_lang: "nl", p_source: "google.com" });
   assert.ok(!JSON.stringify(calls).includes("10.1.2.3"), "no IP address goes to the database");
+});
+
+test("an opened page is counted, with the kind of visit", async () => {
+  for (const visit of ["view", "back", "new"]) {
+    const { status, calls } = await send({ visit, lang: "fr", source: "instagram" });
+    assert.equal(status, 204);
+    assert.equal(calls[0].url, "https://ref.supabase.co/rest/v1/rpc/count_visit");
+    assert.deepEqual(JSON.parse(calls[0].init.body), { p_visit: visit, p_lang: "fr", p_source: "instagram" });
+  }
+  assert.equal((await send({ visit: "all", lang: "nl" })).status, 400);
 });
 
 test("other sites, unknown values and broken bodies are refused", async () => {
