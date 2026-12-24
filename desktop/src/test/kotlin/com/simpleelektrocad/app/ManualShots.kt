@@ -50,7 +50,7 @@ class ManualShots {
     private val lang = System.getProperty("manualLang").orEmpty().ifBlank { "ru" }
 
     private val ui = object : PlatformUi {
-        override val version = "1.1.0"
+        override val version = "1.1.1"
         override val installKind = com.simpleelektrocad.core.update.Updates.Kind.SETUP_EXE
         override fun openUrl(url: String) {}
         override fun toast(text: String, long: Boolean) {}

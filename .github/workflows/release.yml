@@ -114,7 +114,7 @@ jobs:
           Windows 10/11 (64-bit): SimpleElektroCAD-$NAME.msi or SimpleElektroCAD-Setup-$NAME.exe. The installer is not signed: SmartScreen -> More info -> Run anyway.
           Windows needs Java 17 or newer (free, not included): https://adoptium.net/temurin/releases/?os=windows&arch=x64&package=jre&version=21 (JRE, .msi). Without it the app opens that page itself.
           User manual with screenshots: SimpleElektroCAD-Handleiding-NL-$NAME.pdf (Nederlands), SimpleElektroCAD-Manuel-FR-$NAME.pdf (français), SimpleElektroCAD-Manual-EN-$NAME.pdf (English), SimpleElektroCAD-Handleiding-RU-$NAME.pdf (русский).
-          Always the latest manual: https://bestof-bv.github.io/Simple-ElektroCAD/manual/manual-nl.pdf (also -fr, -en, -ru)."
+          Always the latest manual: https://simple-ecad.hvac-service.be/manual/manual-nl.pdf (also -fr, -en, -ru)."
           gh release edit "$TAG" --draft=false
           # publish the website again: its download buttons link straight to the new files
           gh workflow run pages.yml --ref "${{ github.ref_name }}"

@@ -1,6 +1,6 @@
 # Simple ElektroCAD — руководство для начинающих
 
-*Версия 1.1.0 и новее · Android и Windows 10/11 · [Nederlands](manual-nl.md) · [Français](manual-fr.md) · [English](manual-en.md)*
+*Версия 1.1.1 и новее · Android и Windows 10/11 · [Nederlands](manual-nl.md) · [Français](manual-fr.md) · [English](manual-en.md)*
 
 В Simple ElektroCAD вы рисуете электропроводку дома или квартиры. В итоге получаете:
 
