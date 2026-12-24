@@ -22,6 +22,7 @@
 <meta property="og:image" content="https://simple-ecad.hvac-service.be/img/eendraadschema.webp">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Simple ElektroCAD","applicationCategory":"DesignApplication","operatingSystem":"Android, Windows","keywords":"eendraadschema, AREI, situatieschema, elektrisch schema woning, bordaanzicht, stuklijst, keuring","url":"https://simple-ecad.hvac-service.be/","description":"Gratis app om het eendraadschema, situatieschema en bord van een woning te tekenen en automatisch te controleren volgens het AREI (België). Afdrukken als A3-bladen in PDF of DXF.","inLanguage":["nl","fr","en","ru"],"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoObject", "name": "zo werkt Simple ElektroCAD", "description": "In 48 seconden van een korte tekst naar een volledige set bladen. Met geluid.", "thumbnailUrl": "https://simple-ecad.hvac-service.be/img/promo.webp", "contentUrl": "https://simple-ecad.hvac-service.be/video/promo-nl.mp4", "uploadDate": "2026-12-24T12:00:00+00:00", "duration": "PT48S", "inLanguage": "nl"}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/tokens.css">
@@ -83,6 +84,7 @@ header p{font-size:var(--fs-body-lg);color:var(--on-frame-muted)}
 .card p{color:var(--muted);margin:0}
 .tag{font:500 12px var(--font-mono);color:var(--primary);display:block;margin-bottom:var(--s1)}
 .soft{background:var(--table)}
+.promo{display:block;width:100%;max-width:960px;height:auto;aspect-ratio:16/9;margin-top:var(--s5);background:var(--frame);border-radius:var(--r-2);box-shadow:var(--shadow-sheet)}
 .sheets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s5);margin-top:var(--s6)}
 .sheets figure{margin:0}
 .sheets img{border-radius:var(--r-0);background:#fff;box-shadow:var(--shadow-sheet)}
@@ -164,6 +166,14 @@ footer a{color:var(--on-frame)}
     </div>
   </div>
 </header>
+
+<section class="band soft" id="video">
+  <div class="wrap">
+    <h2 data-i="vTitle">Zie hoe het werkt</h2>
+    <p data-i="vLead">In 48 seconden van een korte tekst naar een volledige set bladen. Met geluid.</p>
+    <video class="promo" controls playsinline preload="none" width="1920" height="1080" poster="img/promo.webp" aria-label="Video: zo werkt Simple ElektroCAD"><source src="video/promo-nl.mp4" type="video/mp4"></video>
+  </div>
+</section>
 
 <section class="band" id="functies">
   <div class="wrap">
