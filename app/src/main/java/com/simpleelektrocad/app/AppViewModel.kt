@@ -33,6 +33,10 @@ import com.simpleelektrocad.core.model.PlanOpening
 import com.simpleelektrocad.core.model.Plans
 import com.simpleelektrocad.core.model.PlanObject
 import com.simpleelektrocad.core.model.PlanTarget
+import com.simpleelektrocad.core.model.PlanUnderlay
+import com.simpleelektrocad.core.model.Underlays
+import com.simpleelektrocad.core.model.CircuitLines
+import com.simpleelektrocad.core.io.DxfReader
 import com.simpleelektrocad.core.model.ObjectPreset
 import com.simpleelektrocad.core.model.Drop
 import com.simpleelektrocad.core.model.Moves
@@ -476,6 +480,66 @@ class AppViewModel(
     fun removeCables(levelId: String, circuitId: String, layer: PlanLayer = PlanLayer.ALL) =
         commit(CableRoutes.removeAll(_project.value, levelId, circuitId, layer), record = false)
 
+    // ------------------------------------------------------------------ the architect's plan under a level
+
+    private val _loadingUnderlay = MutableStateFlow(false)
+    val loadingUnderlay: StateFlow<Boolean> = _loadingUnderlay.asStateFlow()
+
+    /**
+     * Puts the picture or DXF file [name] under a level. Reading a large drawing takes a while, so it runs beside the
+     * screen; [onMessage] gets what went wrong or what the user should check, [onDone] is called when the plan is there.
+     */
+    fun loadUnderlay(levelId: String, name: String, read: () -> ByteArray, jpeg: (ByteArray) -> String, onMessage: (String) -> Unit, onDone: () -> Unit = {}) {
+        if (_loadingUnderlay.value) return
+        _loadingUnderlay.value = true
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.Default) {
+                runCatching {
+                    val bytes = read()
+                    val kind = Underlays.kindOf(bytes)
+                    Underlays.refusal(kind)?.let { error(it) }
+                    val level = Plans.level(_project.value, levelId) ?: error(tr("Не удалось прочитать файл"))
+                    if (kind == Underlays.Kind.DXF) DxfReader.read(name, bytes.inputStream()).let { d ->
+                        Underlays.placed(d.underlay, level) to when {
+                            d.skipped > 0 -> tr("Чертёж очень большой: мелкие детали не показаны.")
+                            d.guessed -> tr("В файле нет верных единиц. Проверьте масштаб по двум точкам.")
+                            else -> null
+                        }
+                    } else Underlays.fromJpeg(name, jpeg(bytes), level) to tr("Теперь задайте масштаб: отметьте две точки с известным расстоянием.")
+                }
+            }
+            _loadingUnderlay.value = false
+            r.onSuccess { (u, note) ->
+                commit(Underlays.set(_project.value, levelId, u), record = false)
+                note?.let(onMessage); onDone()
+            }.onFailure { onMessage(if (it is OutOfMemoryError) tr("Файл слишком большой для этого устройства.") else tr("Ошибка: {0}", it.message ?: it.javaClass.simpleName)) }
+        }
+    }
+
+    fun setUnderlay(levelId: String, f: (PlanUnderlay) -> PlanUnderlay) {
+        val u = Plans.level(_project.value, levelId)?.underlay ?: return
+        val n = f(u)
+        if (n != u) commit(Underlays.set(_project.value, levelId, n), record = false)
+    }
+
+    /** Like [setUnderlay] while a slider moves: one undo step at [endDrag]. */
+    fun previewUnderlay(levelId: String, f: (PlanUnderlay) -> PlanUnderlay) {
+        val base = dragBase ?: _project.value.also { dragBase = it }
+        val u = Plans.level(base, levelId)?.underlay ?: return
+        _project.value = Underlays.set(base, levelId, f(u))
+    }
+
+    fun removeUnderlay(levelId: String) = commit(Underlays.set(_project.value, levelId, null), record = false)
+
+    /** A room between two corners tapped on the plan; null when they are too close together. */
+    fun addRoomAt(levelId: String, name: String, ax: Double, ay: Double, bx: Double, by: Double): String? {
+        val (n, room) = Plans.addRoomAt(_project.value, levelId, name, ax, ay, bx, by)
+        if (room != null) commit(n)
+        return room?.id
+    }
+
+    fun setCircuitLines(l: CircuitLines) = commit(_project.value.let { it.copy(plan = it.plan.copy(circuitLines = l)) }, record = false)
+
     fun setCabling(c: CableSettings) = commit(_project.value.let { it.copy(plan = it.plan.copy(cabling = c.sanitized())) }, record = false)
 
     /** Project when the current drag began: every step is applied to it, the whole drag is one undo step. */
@@ -490,6 +554,7 @@ class AppViewModel(
                 Plans.moveItem(base, levelId, i.id, i.x + dx, i.y + dy)
             }
             is PlanTarget.Room -> Plans.dragRoom(base, levelId, target.roomId, target.edges, dx, dy)
+            is PlanTarget.Underlay -> Underlays.set(base, levelId, Plans.level(base, levelId)?.underlay?.let { it.copy(x = it.x + dx, y = it.y + dy) })
             is PlanTarget.Cable -> CableRoutes.drag(base, levelId, target, dx, dy)
             is PlanTarget.Obj -> Plans.dragObject(base, levelId, target.objectId, target.edges, dx, dy)
             is PlanTarget.Opening -> {

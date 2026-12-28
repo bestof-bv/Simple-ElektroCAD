@@ -55,6 +55,8 @@ class PromoVideo {
         override fun toast(text: String, long: Boolean) {}
         override fun save(fileName: String, mime: String, write: (OutputStream) -> Unit) {}
         override fun openText(onText: (String) -> Unit) {}
+        override fun openFile(title: String, pattern: String, onFile: (String, () -> ByteArray) -> Unit) {}
+        override fun jpeg(bytes: ByteArray, maxSide: Int) = ""
         override fun pickPhoto(onPhoto: (Photo) -> Unit) {}
         override val takePhoto: ((onPhoto: (Photo) -> Unit) -> Unit)? = null
     }

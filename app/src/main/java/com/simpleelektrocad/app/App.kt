@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.VerticalSplit
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.AlertDialog
@@ -80,6 +81,7 @@ import com.simpleelektrocad.app.ui.ProfileDialog
 import com.simpleelektrocad.app.ui.ProjectDialog
 import com.simpleelektrocad.app.ui.SchemaScreen
 import com.simpleelektrocad.app.ui.ProDialog
+import com.simpleelektrocad.app.ui.SplitScreen
 import com.simpleelektrocad.core.model.Examples
 import com.simpleelektrocad.core.rules.Severity
 import com.simpleelektrocad.core.i18n.tr
@@ -113,7 +115,8 @@ private fun AppContent(vm: AppViewModel) {
 
     val errors = findings.count { it.severity == Severity.ERROR }
     val tabs = listOf(
-        MainTab(0, tr("Схема"), Icons.Default.AccountTree), MainTab(1, tr("План"), Icons.Default.Map), MainTab(4, tr("Щит"), Icons.Default.ViewModule),
+        MainTab(0, tr("Схема"), Icons.Default.AccountTree), MainTab(1, tr("План"), Icons.Default.Map),
+        MainTab(SPLIT, tr("Рядом"), Icons.Default.VerticalSplit), MainTab(4, tr("Щит"), Icons.Default.ViewModule),
         MainTab(2, tr("Блоки"), Icons.Default.Widgets), MainTab(3, tr("ИИ"), Icons.Default.AutoAwesome, errors),
     )
     val actions: @Composable RowScope.() -> Unit = {
@@ -159,22 +162,25 @@ private fun AppContent(vm: AppViewModel) {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= WIDE_FROM
+        // side by side needs the width: turned upright, the plan stays
+        val shown = if (wide) tab else if (tab == SPLIT) 1 else tab
         CompositionLocalProvider(LocalWide provides wide) {
             Scaffold(
                 topBar = {
-                    if (wide) WideTopBar(project.name, tabs, tab, { tab = it }, actions)
+                    if (wide) WideTopBar(project.name, tabs, shown, { tab = it }, actions)
                     else TopAppBar(title = { Text(project.name, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) }, actions = actions)
                 },
                 bottomBar = {
                     if (!wide) NavigationBar {
-                        tabs.forEach { t ->
-                            NavigationBarItem(selected = tab == t.id, onClick = { tab = t.id }, icon = { TabIcon(t) }, label = { Text(t.name) })
+                        tabs.filter { it.id != SPLIT }.forEach { t ->
+                            NavigationBarItem(selected = shown == t.id, onClick = { tab = t.id }, icon = { TabIcon(t) }, label = { Text(t.name) })
                         }
                     }
                 },
             ) { padding ->
                 Box(Modifier.padding(padding)) {
-                    when (tab) {
+                    when (shown) {
+                        SPLIT -> SplitScreen(vm, page) { page = it }
                         0 -> SchemaScreen(vm, page) { page = it }
                         1 -> PlanScreen(vm, onShowBlock = { id -> vm.select(id); tab = 0 })
                         2 -> BlocksScreen(vm)
@@ -253,6 +259,9 @@ private fun AppContent(vm: AppViewModel) {
         confirmButton = { TextButton(onClick = { showExamples = false }) { Text(tr("Закрыть")) } },
     )
 }
+
+/** The tab with the schema and the plan side by side, only in a wide window. */
+private const val SPLIT = 5
 
 private class MainTab(val id: Int, val name: String, val icon: ImageVector, val errors: Int = 0)
 

@@ -57,6 +57,10 @@ is the power cable:
 | `group-7` | #80700A | olive |
 | `group-8` | #1A237E | navy |
 
+Circuit lines on the situatieschema (kringlijnen) are thin dashed arcs: the group colour from a switch to its lamps, accent blue
+along the other points. When one circuit is looked at, the devices of the others are `rule-strong` (= drawing FAINT); in print none are.
+The architect's plan (grondplan) lies below everything else, pale: 35 % for a picture, 50 % for lines.
+
 Every cable and wire on a plan is **dashed** (3.2 pt, gap 3.4 pt, coloured); walls and symbols are solid black, furniture
 dashed black, wet zones dotted black.
 

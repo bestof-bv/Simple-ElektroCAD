@@ -300,7 +300,7 @@ class ClaudeAssistant(
                 list. ${if (question.isNotBlank()) "The user also asks: $question" else ""}
 
                 SCHEMA:
-                ${ProjectJson.encode(project)}
+                ${ProjectJson.encode(com.simpleelektrocad.core.model.Underlays.strip(project))}
 
                 FINDINGS:
                 $findingsText

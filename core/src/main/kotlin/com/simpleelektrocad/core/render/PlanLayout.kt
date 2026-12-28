@@ -5,6 +5,8 @@ import com.simpleelektrocad.core.model.Block
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.CablePoint
 import com.simpleelektrocad.core.model.CableRoutes
+import com.simpleelektrocad.core.model.CircuitLines
+import com.simpleelektrocad.core.model.CircuitLinks
 import com.simpleelektrocad.core.model.localDescendants
 import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.model.ObjectKind
@@ -52,6 +54,8 @@ class PlanLayout {
         val originY: Float,
         /** e.g. 100 for 1:100. */
         val ratio: Int,
+        /** What the scale was chosen for: left, top, right, bottom in metres. */
+        val extents: List<Double> = emptyList(),
     ) {
         fun toMetres(px: Float, py: Float): Pair<Double, Double> = ((px - originX) / scale).toDouble() to ((py - originY) / scale).toDouble()
         fun toSheet(x: Double, y: Double): Pair<Float, Float> = (originX + x * scale).toFloat() to (originY + y * scale).toFloat()
@@ -323,6 +327,7 @@ class PlanLayout {
                     copy(x = minOf(a, c), y = minOf(b, d), w = abs(c - a), h = abs(d - b))
                 }
                 is Text -> { val (a, b) = r(x, y); copy(x = a, y = b) }
+                is Shape.Underlay -> this
             }
         }
 
@@ -369,6 +374,9 @@ class PlanLayout {
      * @param roomHits add hit boxes "room:<id>" for the rooms
      * @param cables draw the cable runs (null: the ordinary situatieschema)
      * @param layer only the devices and cables of the power or the lighting part
+     * @param screen on the plan screen the underlay shows when it is visible, on a printed sheet only when it is to be printed
+     * @param active the circuit that stands out when only its lines are shown; on a printed sheet all circuits are alike
+     * @param extents what must fit on the sheet instead of the level itself: keeps the drawing still while the underlay is moved
      */
     fun layout(
         project: Project,
@@ -379,6 +387,9 @@ class PlanLayout {
         roomHits: Boolean = false,
         cables: CableView? = null,
         layer: PlanLayer = PlanLayer.ALL,
+        screen: Boolean = false,
+        active: String? = null,
+        extents: List<Double>? = null,
     ): Sheet {
         val (aL, aT, aR, aB) = area
         val shapes = mutableListOf<Shape>()
@@ -391,9 +402,14 @@ class PlanLayout {
         // extents of rooms and items
         val xs = level.rooms.flatMap { listOf(it.x, it.x + it.w) } + level.items.map { it.x } + level.objects.flatMap { listOf(it.x, it.x + it.w) }
         val ys = level.rooms.flatMap { listOf(it.y, it.y + it.h) } + level.items.map { it.y } + level.objects.flatMap { listOf(it.y, it.y + it.h) }
-        val minX = xs.minOrNull() ?: 0.0; val minY = ys.minOrNull() ?: 0.0
-        val bw = maxOf(4.0, (xs.maxOrNull() ?: 10.0) - minX) + 0.4
-        val bh = maxOf(3.0, (ys.maxOrNull() ?: 6.0) - minY) + 0.4
+        val under = level.underlay?.takeIf { if (screen) it.visible else it.print }
+        val around = under?.bounds()
+        val fit = extents ?: listOf(
+            listOfNotNull(xs.minOrNull(), around?.get(0)).minOrNull() ?: 0.0, listOfNotNull(ys.minOrNull(), around?.get(1)).minOrNull() ?: 0.0,
+            listOfNotNull(xs.maxOrNull(), around?.get(2)).maxOrNull() ?: 10.0, listOfNotNull(ys.maxOrNull(), around?.get(3)).maxOrNull() ?: 6.0)
+        val minX = fit[0]; val minY = fit[1]
+        val bw = maxOf(4.0, fit[2] - minX) + 0.4
+        val bh = maxOf(3.0, fit[3] - minY) + 0.4
         val availW = planR - planL; val availH = planB - planT
         val ratio = ratios.firstOrNull { r -> bw * PT_PER_M_AT_1_1 / r <= availW && bh * PT_PER_M_AT_1_1 / r <= availH }
         val scale = if (ratio != null) PT_PER_M_AT_1_1 / ratio else minOf(availW / bw, availH / bh).toFloat()
@@ -404,6 +420,8 @@ class PlanLayout {
         fun sy(y: Double) = (oy + y * scale).toFloat()
 
         shapes += Text(aL + 6, aT - 14, "${((if (cables == null) "Situatieschema" else "Kabelplan") + if (layer == PlanLayer.ALL) "" else " ${layer.nl}").uppercase()} — ${level.name.uppercase()}", 14f, bold = true, underline = true)
+
+        if (under != null) shapes += Shape.Underlay(under, sx(under.x), sy(under.y), scale, listOf(planL - DIM, planT - DIM, planR + DIM, planB + DIM))
 
         val boxes = mutableListOf<FloatArray>() // occupied boxes (x, y, w, h): symbols, labels, door swings
         drawWalls(level, scale, ::sx, ::sy, shapes, boxes)
@@ -447,7 +465,7 @@ class PlanLayout {
             }
             if (roomHits) hits += HitBox(OBJECT_PREFIX + o.id, l, t, w, h)
         }
-        if (level.rooms.isEmpty()) {
+        if (level.rooms.isEmpty() && under == null) {
             shapes += Text((planL + planR) / 2, (planT + planB) / 2, "Nog geen kamers — voeg kamers toe", 11f, anchor = Anchor.MIDDLE, color = Color.MUTED)
         }
         dimensions(level, ::sx, ::sy, shapes)
@@ -476,6 +494,23 @@ class PlanLayout {
         }
         // every group of lamps has its colour, for its wires and the numbers of its devices
         val groups = if (cables == null) emptyMap() else CableRoutes.groupColors(project, Color.groups.size).mapValues { Color.groups[it.value] }
+        // circuit lines: which points belong together; the cable plan shows the cables instead
+        val lines = if (cables == null) project.plan.circuitLines else CircuitLines.NONE
+        val only = active.takeIf { lines == CircuitLines.ACTIVE }
+        val links = if (lines == CircuitLines.NONE) emptyList() else CircuitLinks.of(project, level, layer).filter { only == null || it.circuitId == only }
+        if (links.isNotEmpty()) {
+            val colors = CableRoutes.groupColors(project, Color.groups.size)
+            val at = placed.associateBy { it.item.id }
+            for (k in links) {
+                val a = at[k.from.id] ?: continue; val b = at[k.to.id] ?: continue
+                val way = CableRoutes.line(a.x.toDouble(), a.y.toDouble(), b.x.toDouble(), b.y.toDouble(), minOf(24.0, 0.13 * kotlin.math.hypot(b.x - a.x, b.y - a.y)))
+                    .map { (x, y) -> x.toFloat() to y.toFloat() }
+                cable(way, shapes, 1f, k.groupId?.let { colors[it] }?.let { Color.groups[it] } ?: Color.ACCENT)
+                for ((p, q) in way.zipWithNext()) boxes += floatArrayOf(minOf(p.first, q.first) - 1f, minOf(p.second, q.second) - 1f, abs(p.first - q.first) + 2f, abs(p.second - q.second) + 2f)
+            }
+        }
+        /** Not the circuit that is being looked at. */
+        fun faint(pl: Placed) = only != null && !Plans.isBoard(pl.block) && CircuitLinks.circuitOf(project, pl.block.id) != only
         if (cables != null) drawCables(project, level.copy(cables = CableRoutes.part(project, level, layer)), cables, names, groups, scale, ::sx, ::sy, shapes, boxes)
         for (pl in placed) {
             val type = pl.block.type
@@ -484,7 +519,8 @@ class PlanLayout {
             else if (pl.block.type == BlockType.OMVORMER) ApplianceSymbols.draw(type, pl.x, pl.y, 17f, sym, bidirectional = pl.block.isBidirectional)
             else if (Plans.isBoard(pl.block)) boardSymbol(pl.x, pl.y, pl.ny != 0f || !pl.onWall, sym)
             else multiSymbol(type, pl.block.outlets, pl.x, pl.y, sym, pl.block.splashProof)
-            shapes += if (type in wallMounted && pl.block.smart.isEmpty()) sym.map { it.turn(pl.quarter, pl.x, pl.y) } else sym
+            val turned = if (type in wallMounted && pl.block.smart.isEmpty()) sym.map { it.turn(pl.quarter, pl.x, pl.y) } else sym
+            shapes += if (faint(pl)) turned.map { it.colored(Color.FAINT) } else turned
             val sel = selected != null && (selected == pl.item.blockId || selected == ITEM_PREFIX + pl.item.id)
             val half = 13f + (outletsOf(pl.block) - 1) * 7f
             // a multiple socket runs along its wall
@@ -561,7 +597,7 @@ class PlanLayout {
             val room = Plans.roomAt(level, pl.item.x, pl.item.y)
             val bounds = room?.let { floatArrayOf(sx(it.x) + 3f, sy(it.y) + 3f, sx(it.x + it.w) - 3f, sy(it.y + it.h) - 3f) }
             val color = if (cables == null || layer == PlanLayer.POWER) null else groups[CableRoutes.groupOf(project, pl.block)]
-            shapes += label(label, pl, boxes, bounds, color ?: Color.ACCENT)
+            shapes += label(label, pl, boxes, bounds, if (faint(pl)) Color.FAINT else color ?: Color.ACCENT)
         }
 
         // scale bar: 0 – 1 – 5 m (or 0 – 1 m when 5 m does not fit)
@@ -576,8 +612,8 @@ class PlanLayout {
         shapes += Text(aL + 14f + five * scale, barY + 3f, "m" + (ratio?.let { "    Schaal 1:$it (A3)" } ?: ""), 8f, color = Color.MUTED)
 
         if (cables != null) cablePanel(project, level, cables, layer, names, groups, aR - PANEL_W, aT, aR, aB, shapes)
-        else panel(project, level, placed, names, pointNo, aR - PANEL_W, aT, aR, aB, shapes)
-        return Sheet(shapes, hits, scale, ox, oy, ratio ?: 0)
+        else panel(project, level, placed, names, pointNo, links.isNotEmpty(), aR - PANEL_W, aT, aR, aB, shapes)
+        return Sheet(shapes, hits, scale, ox, oy, ratio ?: 0, fit)
     }
 
     // ------------------------------------------------------------------ walls, doors, windows
@@ -877,7 +913,7 @@ class PlanLayout {
 
     // ------------------------------------------------------------------ panel: overview, legend, remarks
 
-    private fun panel(project: Project, level: PlanLevel, placed: List<Placed>, names: Map<String, String>, pointNo: Map<String, Int>,
+    private fun panel(project: Project, level: PlanLevel, placed: List<Placed>, names: Map<String, String>, pointNo: Map<String, Int>, lines: Boolean,
                       l: Float, t: Float, r: Float, b: Float, out: MutableList<Shape>) {
         val w = r - l
         // overview of the points per circuit
@@ -947,6 +983,11 @@ class PlanLayout {
                 symbol(type, l + 22f, y, out)
                 out += Text(l + 46f, y + 3f, "${legendText(type)} ($n)", 8f)
             }
+            y += 22f
+        }
+        if (lines && y < b - remarksH - 30f) {
+            cable(CableRoutes.line(l + 8.0, y + 2.0, l + 36.0, y + 2.0, -6.0).map { (px, py) -> px.toFloat() to py.toFloat() }, out, 1f, Color.ACCENT)
+            out += Text(l + 46f, y + 3f, "Kringlijn: punten van dezelfde kring", 8f)
             y += 22f
         }
         if (hasDoor && y < b - remarksH - 30f) {
@@ -1227,9 +1268,11 @@ class PlanLayout {
         (if (cables == null) "Situatieschema" else "Kabelplan") + if (layer == PlanLayer.ALL) "" else " ${layer.nl.substringBefore(' ')}"
 
     /** A whole sheet for the plan screen: frame, title block and the plan of [level] (with [cables]: the cable plan). */
-    fun sheet(project: Project, level: PlanLevel, selected: String?, sheetText: String? = null, cables: CableView? = null, layer: PlanLayer = PlanLayer.ALL): Pair<Drawing, Sheet> {
+    fun sheet(project: Project, level: PlanLevel, selected: String?, sheetText: String? = null, cables: CableView? = null, layer: PlanLayer = PlanLayer.ALL,
+              active: String? = null, extents: List<Double>? = null): Pair<Drawing, Sheet> {
         val kind = kind(cables, layer)
-        val plan = layout(project, level, selected = selected, itemHitId = { ITEM_PREFIX + it.id }, roomHits = true, cables = cables, layer = layer)
+        val plan = layout(project, level, selected = selected, itemHitId = { ITEM_PREFIX + it.id }, roomHits = true, cables = cables, layer = layer,
+            screen = true, active = active, extents = extents)
         val frame = SheetFrame.shapes(project, level.name, kind, sheetText ?: kind, plan.ratio.takeIf { it > 0 }?.let { "Schaal 1:$it" } ?: "")
         return Drawing(SheetFrame.PAGE_W, SheetFrame.PAGE_H, frame + plan.shapes, plan.hits, "$kind · ${level.name}") to plan
     }

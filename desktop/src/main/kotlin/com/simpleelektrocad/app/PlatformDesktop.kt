@@ -30,18 +30,20 @@ import com.simpleelektrocad.core.update.Updates
 /** An image file chosen on the computer. */
 class Photo(private val file: File) {
     /** JPEG with the long side at most [maxSide] px, base64. */
-    fun base64Jpeg(maxSide: Int = 1800): String {
-        val src = ImageIO.read(file) ?: error(tr("Не удалось открыть изображение"))
-        val k = minOf(1.0, maxSide.toDouble() / maxOf(src.width, src.height))
-        val img = BufferedImage((src.width * k).toInt(), (src.height * k).toInt(), BufferedImage.TYPE_INT_RGB)
-        img.createGraphics().apply {
-            setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
-            drawImage(src, 0, 0, img.width, img.height, Color.WHITE, null); dispose()
-        }
-        val out = ByteArrayOutputStream()
-        ImageIO.write(img, "jpg", out)
-        return Base64.getEncoder().encodeToString(out.toByteArray())
+    fun base64Jpeg(maxSide: Int = 1800): String = jpegOf(ImageIO.read(file), maxSide)
+}
+
+private fun jpegOf(image: BufferedImage?, maxSide: Int): String {
+    val src = image ?: error(tr("Не удалось открыть изображение"))
+    val k = minOf(1.0, maxSide.toDouble() / maxOf(src.width, src.height))
+    val img = BufferedImage((src.width * k).toInt(), (src.height * k).toInt(), BufferedImage.TYPE_INT_RGB)
+    img.createGraphics().apply {
+        setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+        drawImage(src, 0, 0, img.width, img.height, Color.WHITE, null); dispose()
     }
+    val out = ByteArrayOutputStream()
+    ImageIO.write(img, "jpg", out)
+    return Base64.getEncoder().encodeToString(out.toByteArray())
 }
 
 class DesktopSettings : Settings {
@@ -60,7 +62,8 @@ object Pdf {
         for ((i, d) in sheets.withIndex()) {
             doc.setPageSize(Rectangle(d.width, d.height))
             if (i == 0) doc.open() else doc.newPage()
-            val g = w.directContent.createGraphicsShapes(d.width, d.height)
+            // pictures (the plan under a level) go in as JPEG: as pixels they would make the file many megabytes
+            val g = w.directContent.createGraphicsShapes(d.width, d.height, true, 0.85f)
             Java2D.draw(g, d)
             g.dispose()
         }
@@ -72,20 +75,50 @@ object Pdf {
 private object Java2D {
     private fun color(c: Shape.Color) = Color(c.rgb)
 
+    /** The architect's plan: it lies on white paper, so instead of see-through it is mixed with white. */
+    private fun underlay(g: Graphics2D, s: Shape.Underlay) {
+        val t = g.transform; val clip = g.clip
+        val (l, top, r, b) = s.clip
+        g.clip(Rectangle2D.Float(l, top, r - l, b - top))
+        g.translate(s.cx.toDouble(), s.cy.toDouble()); g.rotate(Math.toRadians(s.plan.rotation))
+        fun pale(v: Int) = (255 - (255 - v) * s.alpha).toInt().coerceIn(0, 255)
+        s.plan.image?.let { data -> ImageIO.read(Base64.getDecoder().decode(data).inputStream()) }?.let { src ->
+            val img = BufferedImage(src.width, src.height, BufferedImage.TYPE_INT_RGB)
+            for (y in 0 until src.height) for (x in 0 until src.width) {
+                val c = src.getRGB(x, y)
+                img.setRGB(x, y, (pale(c shr 16 and 255) shl 16) or (pale(c shr 8 and 255) shl 8) or pale(c and 255))
+            }
+            val m = java.awt.geom.AffineTransform(s.width / src.width.toDouble(), 0.0, 0.0, s.height / src.height.toDouble(), -s.width / 2.0, -s.height / 2.0)
+            g.drawImage(img, m, null)
+        }
+        g.color = pale(0x11).let { Color(it, it, it) }; g.stroke = BasicStroke(Shape.Underlay.LINE)
+        for (layer in s.layers) {
+            val v = layer.segments(); val k = s.perMm
+            val p = Path2D.Float()
+            for (i in v.indices step 4) {
+                if (i == 0 || v[i] != v[i - 2] || v[i + 1] != v[i - 1]) p.moveTo(v[i] * k, v[i + 1] * k)
+                p.lineTo(v[i + 2] * k, v[i + 3] * k)
+            }
+            if (v.isNotEmpty()) g.draw(p)
+        }
+        g.transform = t; g.clip = clip
+    }
+
     fun draw(g: Graphics2D, d: Drawing) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
         fun stroke(width: Float, c: Shape.Color = Shape.Color.INK) {
             g.stroke = BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND); g.color = color(c)
         }
         for (s in d.shapes) when (s) {
+            is Shape.Underlay -> underlay(g, s)
             is Shape.Line -> { stroke(s.width, s.color); g.draw(Line2D.Float(s.x1, s.y1, s.x2, s.y2)) }
             is Shape.Polyline -> if (s.points.isNotEmpty()) {
-                stroke(s.width)
+                stroke(s.width, s.color)
                 val p = Path2D.Float().apply { moveTo(s.points[0].first, s.points[0].second); s.points.drop(1).forEach { lineTo(it.first, it.second) } }
                 g.draw(p)
             }
             is Shape.Circle -> {
-                stroke(s.width)
+                stroke(s.width, s.color)
                 val e = Ellipse2D.Float(s.cx - s.r, s.cy - s.r, 2 * s.r, 2 * s.r)
                 if (s.filled) g.fill(e) else g.draw(e)
             }
@@ -132,6 +165,12 @@ class DesktopPlatform(private val frame: () -> Frame?, private val onToast: (Str
     override fun openText(onText: (String) -> Unit) {
         choose(tr("Открыть"), FileDialog.LOAD, pattern = "*.json")?.let { onText(it.readText()) }
     }
+
+    override fun openFile(title: String, pattern: String, onFile: (String, () -> ByteArray) -> Unit) {
+        choose(title, FileDialog.LOAD, pattern = pattern)?.let { f -> onFile(f.name) { f.readBytes() } }
+    }
+
+    override fun jpeg(bytes: ByteArray, maxSide: Int): String = jpegOf(ImageIO.read(bytes.inputStream()), maxSide)
 
     override fun pickPhoto(onPhoto: (Photo) -> Unit) {
         choose(tr("Фото щита или схемы"), FileDialog.LOAD, pattern = "*.jpg;*.jpeg;*.png")?.let { onPhoto(Photo(it)) }

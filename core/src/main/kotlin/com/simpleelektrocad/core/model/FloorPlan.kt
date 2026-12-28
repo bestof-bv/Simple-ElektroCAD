@@ -13,6 +13,8 @@ data class FloorPlan(
     val levels: List<PlanLevel> = emptyList(),
     /** Heights and reserve that turn the cable runs on the plan into metres. */
     val cabling: CableSettings = CableSettings(),
+    /** Lines between the points of a circuit on the situatieschema; in print ACTIVE is the same as ALL. */
+    val circuitLines: CircuitLines = CircuitLines.NONE,
 )
 
 @Serializable
@@ -25,6 +27,8 @@ data class PlanLevel(
     val objects: List<PlanObject> = emptyList(),
     /** Cable runs of the circuits, drawn on the cable plan (kabelplan). */
     val cables: List<PlanCable> = emptyList(),
+    /** The plan of the architect to draw over. */
+    val underlay: PlanUnderlay? = null,
 )
 
 /** A free object on the plan (furniture, appliance outline, …): a rectangle or an ellipse in metres. */
@@ -183,6 +187,8 @@ sealed interface PlanTarget {
     data class Obj(val objectId: String, val edges: Set<WallSide>) : PlanTarget
     /** Bend [index] of a cable run at ([x], [y]); with [insert] a new bend there in the piece that ends at [index]. */
     data class Cable(val cableId: String, val index: Int, val insert: Boolean, val x: Double, val y: Double) : PlanTarget
+    /** The plan of the architect under the level. */
+    data object Underlay : PlanTarget
     enum class Part { START, END, BODY }
 }
 
@@ -220,6 +226,17 @@ object Plans {
             if (x + ww > 20.0) { x = 0.0; y = lvl.rooms.maxOf { it.y + it.h } }
         }
         val room = PlanRoom(name = name.ifBlank { "Kamer ${lvl.rooms.size + 1}" }, x = x, y = y, w = ww, h = hh)
+        return p.withLevel(lvl.id) { it.copy(rooms = it.rooms + room) } to room
+    }
+
+    /** A room between two opposite corners, drawn over the underlay; its walls stick to those of the other rooms. Null when it is too small. */
+    fun addRoomAt(p: Project, levelId: String, name: String, ax: Double, ay: Double, bx: Double, by: Double): Pair<Project, PlanRoom?> {
+        val lvl = level(p, levelId) ?: return p to null
+        val xs = lvl.rooms.flatMap { listOf(it.x, it.x + it.w) }; val ys = lvl.rooms.flatMap { listOf(it.y, it.y + it.h) }
+        val l = stick(minOf(ax, bx), xs); val r = stick(maxOf(ax, bx), xs)
+        val t = stick(minOf(ay, by), ys); val b = stick(maxOf(ay, by), ys)
+        if (r - l < 0.5 || b - t < 0.5) return p to null
+        val room = PlanRoom(name = name.ifBlank { "Kamer ${lvl.rooms.size + 1}" }, x = l, y = t, w = r - l, h = b - t)
         return p.withLevel(lvl.id) { it.copy(rooms = it.rooms + room) } to room
     }
 

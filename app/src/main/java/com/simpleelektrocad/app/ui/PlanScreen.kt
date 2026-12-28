@@ -26,6 +26,8 @@ import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FitScreen
+import androidx.compose.material.icons.filled.HighlightAlt
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
@@ -56,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
@@ -73,6 +76,8 @@ import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.Boards
 import com.simpleelektrocad.core.model.CableRoutes
 import com.simpleelektrocad.core.model.CableSettings
+import com.simpleelektrocad.core.model.CircuitLines
+import com.simpleelektrocad.core.model.CircuitLinks
 import com.simpleelektrocad.core.model.circuitTitle
 import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.model.ObjectKind
@@ -142,14 +147,22 @@ private fun layerName(l: PlanLayer) = when (l) {
     PlanLayer.LIGHT -> tr("Свет")
 }
 
-private enum class Mode { SELECT, PLACE, OBJECT, CABLE }
+private fun linesName(l: CircuitLines) = when (l) {
+    CircuitLines.ALL -> tr("Все")
+    CircuitLines.ACTIVE -> tr("Активная")
+    CircuitLines.NONE -> tr("Нет")
+}
+
+/** UNDERLAY moves the architect's plan, SCALE takes two points on it, TRACE two corners of a room. */
+private enum class Mode { SELECT, PLACE, OBJECT, CABLE, UNDERLAY, SCALE, TRACE }
 
 /**
  * Floor plan (situatieschema): levels with rooms; devices are put on the plan for a chosen circuit
  * and appear in the eendraadschema at once (and disappear from it when removed here).
+ * @param linked beside the schema: what is selected there is selected here, and the other way round
  */
 @Composable
-fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
+fun PlanScreen(vm: AppViewModel, linked: Boolean = false, onShowBlock: (String) -> Unit) {
     val ui = LocalPlatform.current
     val project by vm.project.collectAsStateWithLifecycle()
     var levelId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -189,6 +202,19 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
     var run by remember(cable?.id, levelId) { mutableStateOf<String?>(null) }
     var cableSettings by remember { mutableStateOf(false) }
 
+    val lines = project.plan.circuitLines
+    var linesMenu by remember { mutableStateOf(false) }
+    /** The circuit that stands out when only its lines are shown. */
+    val active = if (lines != CircuitLines.ACTIVE) null else circuits.filter { !it.group }.let { all -> all.firstOrNull { it.id == circuitId } ?: all.firstOrNull() }
+
+    val loading by vm.loadingUnderlay.collectAsStateWithLifecycle()
+    /** The first of the two points to be tapped, then with the second one while the distance is asked. */
+    var first by remember(mode, levelId) { mutableStateOf<Pair<Double, Double>?>(null) }
+    var second by remember(mode, levelId) { mutableStateOf<Pair<Double, Double>?>(null) }
+    var traceName by remember { mutableStateOf("") }
+    /** What fits on the sheet, held while the underlay is dragged: else the drawing would move along with it. */
+    var held by remember { mutableStateOf<List<Double>?>(null) }
+
     if (level == null) {
         Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
             Card {
@@ -206,8 +232,8 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
         return
     }
 
-    val (drawing, sheet) = remember(project, level.id, selected, mode == Mode.CABLE, cable?.id, layer) {
-        PlanLayout().sheet(project, level, selected, cables = if (mode == Mode.CABLE) PlanLayout.CableView(cable?.id ?: "") else null, layer = layer)
+    val (drawing, sheet) = remember(project, level.id, selected, mode == Mode.CABLE, cable?.id, layer, active?.id, held) {
+        PlanLayout().sheet(project, level, selected, cables = if (mode == Mode.CABLE) PlanLayout.CableView(cable?.id ?: "") else null, layer = layer, active = active?.id, extents = held)
     }
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
@@ -225,6 +251,18 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
         ?.let { id -> level.rooms.firstOrNull { it.id == id } }
     val selObject = selected?.takeIf { it.startsWith(PlanLayout.OBJECT_PREFIX) }?.removePrefix(PlanLayout.OBJECT_PREFIX)
         ?.let { id -> level.objects.firstOrNull { it.id == id } }
+    if (linked) {
+        val shown by vm.selected.collectAsStateWithLifecycle()
+        LaunchedEffect(shown) {
+            val id = shown ?: return@LaunchedEffect
+            (if (project.findBlock(id)?.type == BlockType.AUTOMAAT) id else CircuitLinks.circuitOf(project, id))?.let { circuitId = it }
+            if (selItem?.blockId == id || mode != Mode.SELECT) return@LaunchedEffect
+            val on = (listOf(level) + project.plan.levels).firstOrNull { l -> l.items.any { it.blockId == id } }
+            if (on != null) levelId = on.id
+            selected = on?.items?.first { it.blockId == id }?.let { PlanLayout.ITEM_PREFIX + it.id }
+        }
+        LaunchedEffect(selItem?.id) { selItem?.let { vm.select(it.blockId) } }
+    }
     val unplaced = remember(project, circuit, layer) {
         when {
             circuit == null -> emptyList()
@@ -249,9 +287,10 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
 
     /** Taps up to 10 m around the building count (garden, terrace, drive); further out is the margin of the sheet. */
     fun nearPlan(x: Double, y: Double, px: Float): Boolean {
-        if (level.rooms.isEmpty()) return x > -0.5 && y > -0.5
-        val l = level.rooms.minOf { it.x } - 10; val t = level.rooms.minOf { it.y } - 10
-        val r = level.rooms.maxOf { it.x + it.w } + 10; val b = level.rooms.maxOf { it.y + it.h } + 10
+        val under = level.underlay?.takeIf { it.visible }?.bounds()
+        if (level.rooms.isEmpty() && under == null) return x > -0.5 && y > -0.5
+        val l = minOf(level.rooms.minOfOrNull { it.x } ?: 1e9, under?.get(0) ?: 1e9) - 10; val t = minOf(level.rooms.minOfOrNull { it.y } ?: 1e9, under?.get(1) ?: 1e9) - 10
+        val r = maxOf(level.rooms.maxOfOrNull { it.x + it.w } ?: -1e9, under?.get(2) ?: -1e9) + 10; val b = maxOf(level.rooms.maxOfOrNull { it.y + it.h } ?: -1e9, under?.get(3) ?: -1e9) + 10
         return x in l..r && y in t..b && px < sheetRight
     }
 
@@ -289,7 +328,25 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                 val laid = vm.layCable(level.id, c.id, run, x, y, item)
                 if (laid == null) ui.toast(tr("Этот аппарат на другой линии. Выберите её в списке линий.")) else run = laid
             }
-            Mode.SELECT -> selected = drawing.hit(px, py)
+            Mode.SELECT -> {
+                selected = drawing.hit(px, py)
+                // the circuit of the device is the one to look at
+                val item = selected?.takeIf { it.startsWith(PlanLayout.ITEM_PREFIX) }?.removePrefix(PlanLayout.ITEM_PREFIX)?.let { id -> level.items.firstOrNull { it.id == id } }
+                if (active != null && item != null) CircuitLinks.circuitOf(project, item.blockId)?.let { circuitId = it }
+            }
+            Mode.UNDERLAY -> {}
+            Mode.SCALE -> if (px < sheetRight) { if (first == null) first = x to y else second = x to y }
+            Mode.TRACE -> {
+                if (!nearPlan(x, y, px)) return
+                val a = first
+                if (a == null) first = x to y
+                else {
+                    val id = vm.addRoomAt(level.id, traceName.trim(), a.first, a.second, x, y)
+                    if (id == null) ui.toast(tr("Комната слишком маленькая: коснитесь противоположного угла."))
+                    else traceName = ""
+                    first = null
+                }
+            }
         }
     }
 
@@ -309,6 +366,8 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                     // drag a device, a door or window (ends resize it), furniture, or the selected room (edges resize)
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
+                        // two points are being taken: a finger moves the sheet
+                        if (mode == Mode.SCALE || mode == Mode.TRACE) return@awaitEachGesture
                         val sh = currentSheet.value
                         val lv = currentLevel.value
                         val k = scale * sh.scale
@@ -317,7 +376,8 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                         val laying = currentCable.value
                         // a device where its symbol is drawn (against the wall), else what the model finds there
                         val onSymbol = currentDrawing.value.hit((down.position.x - offset.x) / scale, (down.position.y - offset.y) / scale)
-                        val target = if (laying != null) CableRoutes.grip(lv, laying, mx, my, 18.0 / k + 0.1) { c, i -> CableRoutes.inLayer(currentProject.value, lv, c, i, currentLayer.value) } ?: return@awaitEachGesture
+                        val target = if (mode == Mode.UNDERLAY) (if (lv.underlay?.visible == true) PlanTarget.Underlay else return@awaitEachGesture)
+                        else if (laying != null) CableRoutes.grip(lv, laying, mx, my, 18.0 / k + 0.1) { c, i -> CableRoutes.inLayer(currentProject.value, lv, c, i, currentLayer.value) } ?: return@awaitEachGesture
                         else onSymbol?.takeIf { it.startsWith(PlanLayout.ITEM_PREFIX) }?.let { PlanTarget.Item(it.removePrefix(PlanLayout.ITEM_PREFIX)) } ?: Plans.hit(
                             currentProject.value, lv, mx, my, tol = 18.0 / k,
                             selectedRoom = sel?.takeIf { it.startsWith(PlanLayout.ROOM_PREFIX) }?.removePrefix(PlanLayout.ROOM_PREFIX),
@@ -325,6 +385,11 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                         ) ?: return@awaitEachGesture
                         var total = Offset.Zero
                         val start = awaitTouchSlopOrCancellation(down.id) { ch, over -> ch.consume(); total += over } ?: return@awaitEachGesture
+                        if (target == PlanTarget.Underlay) {
+                            // two fingers zoom
+                            if (currentEvent.changes.count { it.pressed } > 1) return@awaitEachGesture
+                            held = sh.extents
+                        }
                         when (target) {
                             is PlanTarget.Item -> selected = PlanLayout.ITEM_PREFIX + target.itemId
                             is PlanTarget.Obj -> selected = PlanLayout.OBJECT_PREFIX + target.objectId
@@ -337,9 +402,10 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                             vm.drag(lv.id, target, (total.x / k).toDouble(), (total.y / k).toDouble())
                         }
                         vm.endDrag()
+                        held = null
                     }
                 }
-                .pointerInput(drawing, mode, circuit, variant, fromSchema, existing, free, preset, cable, run) {
+                .pointerInput(drawing, mode, circuit, variant, fromSchema, existing, free, preset, cable, run, active) {
                     detectTapGestures { p -> onTap((p.x - offset.x) / scale, (p.y - offset.y) / scale) }
                 },
         ) {
@@ -350,6 +416,15 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                 drawRect(Color.White, size = androidx.compose.ui.geometry.Size(drawing.width, drawing.height))
                 drawIntoCanvas { ShapeRenderer.draw(it.nativeCanvas, drawing) }
             }
+            // the points tapped so far
+            fun at(p: Pair<Double, Double>) = sheet.toSheet(p.first, p.second).let { (x, y) -> Offset(offset.x + x * scale, offset.y + y * scale) }
+            val marks = listOfNotNull(first, second).map(::at)
+            if (marks.size == 2) drawLine(Tokens.Primary, marks[0], marks[1], 2.dp.toPx())
+            for (m in marks) {
+                val a = 12.dp.toPx()
+                drawLine(Tokens.Primary, m - Offset(a, 0f), m + Offset(a, 0f), 2.dp.toPx()); drawLine(Tokens.Primary, m - Offset(0f, a), m + Offset(0f, a), 2.dp.toPx())
+                drawCircle(Tokens.Primary, 6.dp.toPx(), m, style = Stroke(2.dp.toPx()))
+            }
         }
     }
 
@@ -357,6 +432,15 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
     fun showLayer(l: PlanLayer) {
         layer = l; selected = null; run = null
         if (!l.offers(type)) variant = Variant(if (l == PlanLayer.LIGHT) BlockType.LICHTPUNT else BlockType.STOPCONTACT)
+    }
+    fun openUnderlay() = ui.openFile(tr("План архитектора: JPG, PNG или DXF"), "*.dxf;*.jpg;*.jpeg;*.png") { name, read ->
+        vm.loadUnderlay(level.id, name, read, { ui.jpeg(it, 2400) }, { ui.toast(it, long = true) }) { mode = Mode.UNDERLAY }
+    }
+    val linesChips = @Composable {
+        PanelLabel(tr("Линии групп"))
+        Actions { CircuitLines.entries.forEach { l -> FilterChip(selected = lines == l, onClick = { vm.setCircuitLines(l) }, label = { Text(linesName(l)) }) } }
+        if (active != null) ChoiceField(tr("Активная линия"), circuits.filter { !it.group }, active, { it.name.trim() }) { circuitId = it.id }
+        if (lines != CircuitLines.NONE) Text(tr("Дуги показывают, какие точки на одной линии. На печати видны все линии. Путь кабеля смотрите в режиме «Кабель»."), style = MaterialTheme.typography.bodySmall)
     }
     val levelsMenu = @Composable {
         DropdownMenu(expanded = levelMenu, onDismissRequest = { levelMenu = false }) {
@@ -403,6 +487,18 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
             mode == Mode.CABLE -> {
                 if (cable == null) Text(tr("В схеме нет линий (automaat): добавьте их на вкладке «Блоки»."), style = MaterialTheme.typography.bodySmall)
                 else CablePanel(vm, project, level.id, layer, cable, cableCircuits, run, { cableId = it }, { run = it }) { cableSettings = true }
+            }
+            mode == Mode.UNDERLAY -> UnderlayPanel(vm, level, loading, ::openUnderlay, onScale = { mode = Mode.SCALE }, onTrace = { mode = Mode.TRACE })
+            mode == Mode.SCALE -> {
+                Text(if (first == null) tr("Коснитесь первой точки, например угла дома.") else tr("Коснитесь второй точки. Чем дальше она от первой, тем точнее."), style = MaterialTheme.typography.titleSmall)
+                Text(tr("Возьмите две точки, расстояние между которыми вы знаете: по размеру на плане или по замеру. Чтобы попасть точнее, увеличьте лист."), style = MaterialTheme.typography.bodySmall)
+                Actions { OutlinedButton(onClick = { mode = Mode.UNDERLAY }) { Text(tr("Отмена")) } }
+            }
+            mode == Mode.TRACE -> {
+                Text(if (first == null) tr("Коснитесь угла комнаты.") else tr("Коснитесь противоположного угла."), style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(traceName, { traceName = it }, label = { Text(tr("Название комнаты")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text(tr("Стены прилипают к соседним комнатам. Двери и окна добавьте потом в меню комнаты."), style = MaterialTheme.typography.bodySmall)
+                Actions { OutlinedButton(onClick = { mode = Mode.SELECT }) { Text(tr("Готово")) } }
             }
             mode == Mode.OBJECT && preset.kind != ObjectKind.FURNITURE -> {
                 ChoiceField(tr("Ввод и заземление"), ObjectPreset.supply, preset, { "${it.label} · ${it.nl}" }) { preset = it }
@@ -485,6 +581,8 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                     Tool(tr("Кабель"), Icons.Default.Cable, mode == Mode.CABLE) { mode = Mode.CABLE; selected = null; run = null; list = 1 },
                     Tool(tr("Комната"), Icons.Default.Add, false) { selected = null; addingRoom = true },
                     Tool(tr("Закрепить всё"), if (allLocked) Icons.Default.Lock else Icons.Default.LockOpen, allLocked) { vm.setLocked(level.id, null, !allLocked) },
+                    Tool(tr("Подложка"), Icons.Default.Image, mode == Mode.UNDERLAY || mode == Mode.SCALE) { mode = Mode.UNDERLAY; selected = null },
+                    Tool(tr("Обвести комнату"), Icons.Default.HighlightAlt, mode == Mode.TRACE) { mode = if (mode == Mode.TRACE) Mode.SELECT else Mode.TRACE; selected = null },
                 ))
                 PanelTabs(listOf(tr("Компоненты"), tr("Линии")), list) { list = it }
                 if (list == 0) {
@@ -501,22 +599,23 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                 } else {
                     val rows = remember(project) { circuitRows(project) { k -> CableRoutes.measure(project, k.id)?.let { tr("{0} м", metres(it.farthestM)) } ?: "" } }
                     // while placing, a circuit is where the device goes; else its cable is shown
-                    CircuitList(rows.filter { !it.board || Boards.all(project).size > 1 }, if (mode == Mode.PLACE) circuit?.id else if (mode == Mode.CABLE) cable?.id else null) { r ->
+                    CircuitList(rows.filter { !it.board || Boards.all(project).size > 1 }, if (mode == Mode.PLACE) circuit?.id else if (mode == Mode.CABLE) cable?.id else active?.id) { r ->
                         if (r.board) return@CircuitList
-                        if (mode == Mode.PLACE && circuits.any { it.id == r.id }) circuitId = r.id
+                        if ((mode == Mode.PLACE || active != null && mode != Mode.CABLE) && circuits.any { it.id == r.id }) circuitId = r.id
                         else { if (cableCircuits.none { it.id == r.id }) layer = PlanLayer.ALL; cableId = r.id; mode = Mode.CABLE; selected = null; run = null }
                     }
-                    Text(tr("Коснитесь линии, чтобы увидеть её кабель и длину."), style = MaterialTheme.typography.bodySmall)
+                    Text(if (active != null && mode != Mode.CABLE) tr("Коснитесь линии, чтобы выделить её на плане.") else tr("Коснитесь линии, чтобы увидеть её кабель и длину."), style = MaterialTheme.typography.bodySmall)
                 }
             },
             rightTitle = tr("Параметры"),
             right = {
                 params()
-                if (selected == null) {
+                if (selected == null && mode != Mode.UNDERLAY && mode != Mode.SCALE && mode != Mode.TRACE) {
                     // nothing selected: what the sheet shows
                     HorizontalDivider()
                     PanelLabel(tr("Что на листе"))
                     Actions { PlanLayer.entries.forEach { l -> FilterChip(selected = layer == l, onClick = { showLayer(l) }, label = { Text(layerName(l)) }) } }
+                    if (mode != Mode.CABLE) linesChips()
                 }
             },
         ) {
@@ -541,6 +640,18 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
                         }
                     }
                 }
+                Box {
+                    FilterChip(selected = lines != CircuitLines.NONE, onClick = { linesMenu = true }, label = { Text(tr("Линии групп: {0}", linesName(lines))) })
+                    DropdownMenu(expanded = linesMenu, onDismissRequest = { linesMenu = false }) {
+                        CircuitLines.entries.forEach { l -> DropdownMenuItem(text = { Text(linesName(l)) }, onClick = { linesMenu = false; vm.setCircuitLines(l) }) }
+                        if (lines == CircuitLines.ACTIVE) {
+                            HorizontalDivider()
+                            circuits.filter { !it.group }.forEach { c -> DropdownMenuItem(text = { Text((if (c.id == active?.id) "✓ " else "") + c.name.trim()) }, onClick = { linesMenu = false; circuitId = c.id }) }
+                        }
+                    }
+                }
+                FilterChip(selected = mode == Mode.UNDERLAY || mode == Mode.SCALE, onClick = { mode = Mode.UNDERLAY; selected = null }, label = { Text(tr("Подложка")) }, leadingIcon = { Icon(Icons.Default.Image, null) })
+                FilterChip(selected = mode == Mode.TRACE, onClick = { mode = Mode.TRACE; selected = null }, label = { Text(tr("Обвести комнату")) }, leadingIcon = { Icon(Icons.Default.HighlightAlt, null) })
                 FilterChip(selected = allLocked, onClick = { vm.setLocked(level.id, null, !allLocked) },
                     label = { Text(tr("Закрепить всё")) }, leadingIcon = { Icon(if (allLocked) Icons.Default.Lock else Icons.Default.LockOpen, null) })
                 AssistChip(onClick = { addingRoom = true }, label = { Text(tr("Комната")) }, leadingIcon = { Icon(Icons.Default.Add, null) })
@@ -560,6 +671,11 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
         }
     }
 
+    val p1 = first; val p2 = second
+    if (mode == Mode.SCALE && p1 != null && p2 != null) DistanceDialog(
+        now = kotlin.math.hypot(p2.first - p1.first, p2.second - p1.second),
+        onSave = { m -> vm.setUnderlay(level.id) { it.calibrated(p1.first, p1.second, p2.first, p2.second, m) }; mode = Mode.UNDERLAY },
+    ) { second = null; first = null }
     if (cableSettings) CableSettingsDialog(project.plan.cabling, vm::setCabling) { cableSettings = false }
     if (addingRoom) {
         val r = selRoom
@@ -630,7 +746,7 @@ fun PlanScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
     }
 }
 
-private fun metres(v: Double) = String.format(java.util.Locale.ROOT, if (v % 1.0 == 0.0) "%.0f" else "%.1f", v).replace('.', ',')
+internal fun metres(v: Double) = String.format(java.util.Locale.ROOT, if (v % 1.0 == 0.0) "%.0f" else "%.1f", v).replace('.', ',')
 
 @Composable
 private fun LockBox(locked: Boolean, onChange: (Boolean) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {

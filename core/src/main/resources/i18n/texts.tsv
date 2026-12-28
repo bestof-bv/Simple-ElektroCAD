@@ -647,3 +647,49 @@ PRO не активна.	PRO is niet actief.	PRO n'est pas actif.	PRO is not act
 Куда добавить	Toevoegen aan	Ajouter à	Add to
 Коснитесь аппарата на чертеже или линии в списке. Параметры появятся здесь.	Tik op een toestel op de tekening of op een kring in de lijst. De eigenschappen komen hier.	Touchez un appareil sur le dessin ou un circuit dans la liste. Ses propriétés s’affichent ici.	Tap a device on the drawing or a circuit in the list. Its properties appear here.
 Коснитесь блока в списке. Его параметры появятся здесь.	Tik op een blok in de lijst. De eigenschappen komen hier.	Touchez un bloc dans la liste. Ses propriétés s’affichent ici.	Tap a block in the list. Its properties appear here.
+Это не файл DXF или он повреждён.	Dit is geen DXF-bestand of het is beschadigd.	Ce n'est pas un fichier DXF ou il est endommagé.	This is not a DXF file or it is damaged.
+В файле DXF нет линий, которые можно показать.	In het DXF-bestand staan geen lijnen die getoond kunnen worden.	Le fichier DXF ne contient aucune ligne à afficher.	The DXF file has no lines that can be shown.
+DWG программа не читает. Сохраните чертёж в CAD как DXF и загрузите его.	DWG kan de app niet lezen. Bewaar de tekening in uw CAD-programma als DXF en laad die.	L'app ne lit pas le DWG. Enregistrez le dessin en DXF dans votre logiciel CAO et chargez-le.	The app can't read DWG. Save the drawing as DXF in your CAD program and load that.
+PDF программа пока не читает. Сохраните страницу как картинку (JPG или PNG).	PDF kan de app nog niet lezen. Bewaar de pagina als afbeelding (JPG of PNG).	L'app ne lit pas encore le PDF. Enregistrez la page comme image (JPG ou PNG).	The app can't read PDF yet. Save the page as a picture (JPG or PNG).
+Это двоичный DXF. Сохраните чертёж как текстовый DXF (ASCII).	Dit is een binaire DXF. Bewaar de tekening als tekst-DXF (ASCII).	C'est un DXF binaire. Enregistrez le dessin en DXF texte (ASCII).	This is a binary DXF. Save the drawing as a text DXF (ASCII).
+Рядом	Naast elkaar	Côte à côte	Side by side
+Чертёж очень большой: мелкие детали не показаны.	De tekening is erg groot: kleine details worden niet getoond.	Le dessin est très grand : les petits détails ne sont pas affichés.	The drawing is very large: small details are not shown.
+В файле нет верных единиц. Проверьте масштаб по двум точкам.	In het bestand staat geen juiste eenheid. Controleer de schaal met twee punten.	Le fichier n'indique pas d'unité correcte. Vérifiez l'échelle avec deux points.	The file has no correct unit. Check the scale with two points.
+Теперь задайте масштаб: отметьте две точки с известным расстоянием.	Stel nu de schaal in: tik twee punten aan waarvan u de afstand kent.	Réglez maintenant l'échelle : touchez deux points dont vous connaissez la distance.	Now set the scale: tap two points whose distance you know.
+Файл слишком большой для этого устройства.	Het bestand is te groot voor dit toestel.	Le fichier est trop grand pour cet appareil.	The file is too large for this device.
+Все	Alle	Toutes	All
+Активная	Actieve kring	Circuit actif	Active circuit
+Нет	Geen	Aucune	None
+Комната слишком маленькая: коснитесь противоположного угла.	De kamer is te klein: tik de hoek schuin ertegenover aan.	La pièce est trop petite : touchez le coin opposé.	The room is too small: tap the opposite corner.
+План архитектора: JPG, PNG или DXF	Grondplan: JPG, PNG of DXF	Plan de l'architecte : JPG, PNG ou DXF	Architect's plan: JPG, PNG or DXF
+Линии групп	Kringlijnen	Lignes de circuit	Circuit lines
+Активная линия	Actieve kring	Circuit actif	Active circuit
+Дуги показывают, какие точки на одной линии. На печати видны все линии. Путь кабеля смотрите в режиме «Кабель».	De bogen tonen welke punten op dezelfde kring zitten. Op de afdruk staan alle kringen. De weg van de kabel ziet u onder «Kabel».	Les arcs montrent quels points sont sur le même circuit. À l'impression, tous les circuits sont visibles. Le trajet du câble se trouve sous « Câble ».	The arcs show which points are on the same circuit. In print all circuits show. The way of the cable is under “Cable”.
+Коснитесь первой точки, например угла дома.	Tik het eerste punt aan, bijvoorbeeld een hoek van het huis.	Touchez le premier point, par exemple un coin de la maison.	Tap the first point, for example a corner of the house.
+Коснитесь второй точки. Чем дальше она от первой, тем точнее.	Tik het tweede punt aan. Hoe verder van het eerste, hoe nauwkeuriger.	Touchez le deuxième point. Plus il est loin du premier, plus c'est précis.	Tap the second point. The farther from the first, the more accurate.
+Возьмите две точки, расстояние между которыми вы знаете: по размеру на плане или по замеру. Чтобы попасть точнее, увеличьте лист.	Neem twee punten waarvan u de afstand kent: van een maat op het plan of van een meting. Zoom in om preciezer te tikken.	Prenez deux points dont vous connaissez la distance : une cote du plan ou une mesure. Agrandissez pour toucher plus précisément.	Take two points whose distance you know: from a size on the plan or a measurement. Zoom in to tap more precisely.
+Коснитесь угла комнаты.	Tik een hoek van de kamer aan.	Touchez un coin de la pièce.	Tap a corner of the room.
+Коснитесь противоположного угла.	Tik de hoek schuin ertegenover aan.	Touchez le coin opposé.	Tap the opposite corner.
+Название комнаты	Naam van de kamer	Nom de la pièce	Name of the room
+Стены прилипают к соседним комнатам. Двери и окна добавьте потом в меню комнаты.	De muren kleven aan de kamers ernaast. Deuren en ramen voegt u later toe in het menu van de kamer.	Les murs se collent aux pièces voisines. Ajoutez ensuite les portes et fenêtres dans le menu de la pièce.	The walls stick to the rooms beside it. Add doors and windows later in the menu of the room.
+Подложка	Grondplan	Plan de fond	Background plan
+Обвести комнату	Kamer overtrekken	Tracer une pièce	Trace a room
+Коснитесь линии, чтобы выделить её на плане.	Tik op een kring om ze op het plan te laten uitkomen.	Touchez un circuit pour le mettre en évidence sur le plan.	Tap a circuit to make it stand out on the plan.
+Линии групп: {0}	Kringlijnen: {0}	Lignes de circuit : {0}	Circuit lines: {0}
+Загружаю план…	Het plan wordt geladen…	Chargement du plan…	Loading the plan…
+Загрузите план архитектора и обведите по нему комнаты.	Laad het grondplan en teken de kamers eroverheen.	Chargez le plan de l'architecte et dessinez les pièces par-dessus.	Load the architect's plan and draw the rooms over it.
+Подходит картинка (JPG, PNG) или чертёж DXF. DWG сначала сохраните в CAD как DXF.	Een afbeelding (JPG, PNG) of een DXF-tekening. Bewaar een DWG eerst als DXF in uw CAD-programma.	Une image (JPG, PNG) ou un dessin DXF. Enregistrez d'abord un DWG en DXF dans votre logiciel CAO.	A picture (JPG, PNG) or a DXF drawing. Save a DWG as DXF in your CAD program first.
+Загрузить план	Plan laden	Charger le plan	Load plan
+{0} × {1} м · тяните план пальцем, чтобы передвинуть	{0} × {1} m · versleep het plan om het te verplaatsen	{0} × {1} m · faites glisser le plan pour le déplacer	{0} × {1} m · drag the plan to move it
+Масштаб по двум точкам	Schaal met twee punten	Échelle avec deux points	Scale with two points
+Показывать	Tonen	Afficher	Show
+Заменить	Vervangen	Remplacer	Replace
+Удалить подложку	Grondplan verwijderen	Supprimer le plan de fond	Remove background plan
+Насыщенность: {0} %	Dekking: {0} %	Opacité : {0} %	Opacity: {0} %
+Поворот: {0}°	Draaiing: {0}°	Rotation : {0}°	Rotation: {0}°
+Печатать вместе с планом	Mee afdrukken	Imprimer avec le plan	Print with the plan
+Слои чертежа	Lagen van de tekening	Calques du dessin	Layers of the drawing
+Расстояние между точками	Afstand tussen de punten	Distance entre les points	Distance between the points
+Расстояние, м	Afstand, m	Distance, m	Distance, m
+Сейчас на плане: {0} м	Nu op het plan: {0} m	Actuellement sur le plan : {0} m	Now on the plan: {0} m
+Применить	Toepassen	Appliquer	Apply

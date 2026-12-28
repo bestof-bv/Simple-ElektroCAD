@@ -332,4 +332,5 @@ fun Shape.scaled(k: Float, ox: Float, oy: Float): Shape = when (this) {
     is Shape.Circle -> copy(cx = ox + cx * k, cy = oy + cy * k, r = r * k, width = width * k)
     is Shape.Rect -> copy(x = ox + x * k, y = oy + y * k, w = w * k, h = h * k, width = width * k)
     is Shape.Text -> copy(x = ox + x * k, y = oy + y * k, size = size * k)
+    is Shape.Underlay -> copy(cx = ox + cx * k, cy = oy + cy * k, scale = scale * k, clip = listOf(ox + clip[0] * k, oy + clip[1] * k, ox + clip[2] * k, oy + clip[3] * k))
 }

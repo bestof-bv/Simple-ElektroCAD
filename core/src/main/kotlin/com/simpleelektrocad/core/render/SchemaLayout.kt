@@ -54,6 +54,7 @@ class SchemaLayout(
         fun fy(y: Float) = axis - y
         val flipped = shapes.map { sh ->
             when (sh) {
+                is Shape.Underlay -> sh // only on a floor plan
                 is Line -> sh.copy(y1 = fy(sh.y1), y2 = fy(sh.y2))
                 is Polyline -> sh.copy(points = sh.points.map { it.first to fy(it.second) })
                 is Circle -> sh.copy(cy = fy(sh.cy))

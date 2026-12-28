@@ -19,6 +19,10 @@ interface PlatformUi {
     /** Android: file in the cache + share sheet; desktop: "Save as" dialog. */
     fun save(fileName: String, mime: String, write: (OutputStream) -> Unit)
     fun openText(onText: (String) -> Unit)
+    /** Any file; [onFile] gets its name and a way to read it, to be used off the main thread. [pattern] filters on Windows. */
+    fun openFile(title: String, pattern: String, onFile: (name: String, read: () -> ByteArray) -> Unit)
+    /** A picture file as an upright JPEG with the long side at most [maxSide] px, base64. */
+    fun jpeg(bytes: ByteArray, maxSide: Int): String
     fun pickPhoto(onPhoto: (Photo) -> Unit)
     /** null where there is no camera. */
     val takePhoto: ((onPhoto: (Photo) -> Unit) -> Unit)?
