@@ -39,7 +39,7 @@ import kotlin.math.sin
  *  - an RCD below another RCD gets its own bus row above, fed from the parent bus,
  *  - feeders to sub-boards end in an arrow with the sub-board name and its sheet number,
  *  - the name of every circuit stands under its breaker, below the bus,
- *  - after the boards (with [layout]'s `extras`): one situatieschema per level of the floor plan, with its cable plan,
+ *  - after the boards (with [layout]'s `extras`): one situatieschema per level of the floor plan with its cable plan, the front view of the boards,
  *    the bill of materials (stuklijst) and the calculation report (berekeningen).
  */
 class EplanLayout {
@@ -508,8 +508,7 @@ class EplanLayout {
             val r = points[c.id]?.second
             page.shapes += Text(cx - 5, ty - 3, r?.let { if (it.first == it.last) "${it.first}" else "${it.first}–${it.last}" } ?: "", 8f, anchor = Anchor.END)
             page.shapes += Line(cx, ty, cx + 16f, ty)
-            val end = drawChain(page, c, cx + 16f, ty)
-            hit(page, c, cx + 4f, ty - 14f, maxOf(30f, end - cx), 24f)
+            drawChain(page, c, cx + 16f, ty)
         }
         hit(page, k, cx - 50f, busY - breakerTop - 50f, width - 4f, breakerTop + 58f + name.size * NAME_STEP)
     }
@@ -537,9 +536,10 @@ class EplanLayout {
         else -> 38f
     }
 
-    /** Draws a branch starting at (x, y) going right; returns the end x. */
+    /** Draws a branch starting at (x, y) going right; returns the end x. Every device of it can be picked by itself. */
     private fun drawChain(page: Page, b: Block, x: Float, y: Float): Float {
         var cx = drawLoad(page, b, x, y)
+        hit(page, b, x, y - 13f, maxOf(26f, cx - x), 26f)
         if (b.type == BlockType.VERDEELBORD) return cx
         if (b.type == BlockType.OMVORMER) {
             // the DC side: one row per string or battery, from a common riser
@@ -549,7 +549,6 @@ class EplanLayout {
                 page.shapes += Line(cx, ry, cx + 8f, ry)
                 if (row > 0) page.shapes += Line(cx, y - (row - lastRows) * tapGap, cx, ry)
                 val e = drawChain(page, c, cx + 8f, ry)
-                hit(page, c, cx + 4f, ry - 12f, maxOf(30f, e - cx), 24f)
                 end = maxOf(end, e); lastRows = rows(c) * DC_ROW; row += lastRows
             }
             return end
@@ -1013,15 +1012,6 @@ class EplanLayout {
     private class Row(val cells: List<String>, val error: Boolean = false, val bold: Boolean = false)
 
     private fun extraPages() {
-        for ((r, board) in com.simpleelektrocad.core.model.Boards.all(project)) {
-            if (com.simpleelektrocad.core.model.BoardViews.devices(board).isEmpty()) continue
-            val title = com.simpleelektrocad.core.model.Boards.title(project, r, board)
-            val v = BoardViewLayout.layout(project, r, board, title, selected)
-            val p = Page(board, title, "Bordaanzicht", "${v.arrangement.rows.size} × ${v.arrangement.rowWidth} mod.")
-            p.shapes += v.shapes
-            p.hits += v.hits
-            pages += p
-        }
         for (lvl in project.plan.levels) {
             if (lvl.rooms.isEmpty() && lvl.items.isEmpty()) continue
             val plan = PlanLayout().layout(project, lvl, selected = selected)
@@ -1038,6 +1028,15 @@ class EplanLayout {
                 c.hits += cables.hits
                 pages += c
             }
+        }
+        for ((r, board) in com.simpleelektrocad.core.model.Boards.all(project)) {
+            if (com.simpleelektrocad.core.model.BoardViews.devices(board).isEmpty()) continue
+            val title = com.simpleelektrocad.core.model.Boards.title(project, r, board)
+            val v = BoardViewLayout.layout(project, r, board, title, selected)
+            val p = Page(board, title, "Bordaanzicht", "${v.arrangement.rows.size} × ${v.arrangement.rowWidth} mod.")
+            p.shapes += v.shapes
+            p.hits += v.hits
+            pages += p
         }
         bomPages()
         calcPages()

@@ -38,6 +38,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -72,6 +73,8 @@ import com.simpleelektrocad.core.model.circuitTitle
 import com.simpleelektrocad.core.model.Category
 import com.simpleelektrocad.core.model.Numbering
 import com.simpleelektrocad.core.model.find
+import com.simpleelektrocad.core.model.Project
+import com.simpleelektrocad.core.model.Sources
 import com.simpleelektrocad.core.render.EplanLayout
 import com.simpleelektrocad.core.render.SchemaLayout
 import com.simpleelektrocad.core.rules.Severity
@@ -88,11 +91,20 @@ fun SchemaScreen(vm: AppViewModel, page: Int, onPage: (Int) -> Unit) {
 
     val errorIds = remember(findings) { findings.filter { it.severity == Severity.ERROR }.mapNotNull { it.blockId }.toSet() }
     val drawings = remember(project, errorIds, selected, eplan) {
-        if (eplan) EplanLayout().layout(project, errorIds, selected, covers = false)  // title sheets only in PDF / DXF
+        if (eplan) EplanLayout().layout(project, errorIds, selected, extras = false)  // only the schema: the plan and the board have their own tabs
         else project.roots.map { r -> SchemaLayout().layout(r, project.titleOf(r), errorIds, selected).copy(title = project.titleOf(r)) }
     }
     val pageIdx = page.coerceIn(0, drawings.lastIndex)
     val drawing = drawings[pageIdx]
+
+    DisposableEffect(project, eplan, pageIdx) {
+        val sheet = {
+            if (eplan) EplanLayout().layout(project, extras = false).let { it[pageIdx.coerceAtMost(it.lastIndex)] }
+            else project.roots.let { it[pageIdx.coerceAtMost(it.lastIndex)] }.let { r -> SchemaLayout().layout(r, project.titleOf(r)).copy(title = project.titleOf(r)) }
+        }
+        vm.currentSheet = sheet
+        onDispose { if (vm.currentSheet === sheet) vm.currentSheet = null }
+    }
 
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
@@ -260,6 +272,7 @@ fun BlockPanel(vm: AppViewModel, block: Block) {
     }
     QuickEdit(vm, block)
     calcs.firstOrNull { it.circuitId == block.id }?.let { CalcLine(it) }
+    if (block.type.isSource) SourceLine(project, block, calcs)
     findings.filter { it.blockId == block.id && it.severity != Severity.INFO }.forEach { FindingLine(vm, it) }
     Actions {
         FilledTonalButton(onClick = { editing = true }) { Icon(Icons.Default.Edit, null); Text(tr(" Все свойства")) }
@@ -279,6 +292,24 @@ private fun FindingLine(vm: AppViewModel, f: Finding, onClick: (() -> Unit)? = n
         f.fix?.let { AssistChip(onClick = { vm.applyFix(f) }, label = { Text(tr("Исправить")) }) }
     }
 
+/** What the panels, the inverter and its circuit do together: shown for each of them. */
+@Composable
+private fun SourceLine(project: Project, block: Block, calcs: List<Calculations.CircuitCalc>) {
+    val path = (project.rootOf(block.id)?.ancestorsOf(block.id) ?: return) + block
+    val inverter = path.lastOrNull { it.type == BlockType.OMVORMER } ?: return
+    val c = path.lastOrNull { it.type == BlockType.AUTOMAAT }?.let { k -> calcs.firstOrNull { it.circuitId == k.id } }
+    val peak = Sources.peakW(inverter)
+    fun kilo(w: Int) = fmtNum(Math.round(w / 10.0) / 100.0)
+    Text(
+        listOfNotNull(
+            if (peak > 0) tr("Панели {0} kWp", kilo(peak)) else null,
+            tr("инвертор {0} kVA", kilo(inverter.effectivePowerW)) + if (inverter.powerW == null && peak > 0) tr(" (по панелям)") else "",
+            c?.let { tr("ток линии {0} A, автомат {1} A", fmt1(it.ib).replace('.', ','), it.inA ?: "?") },
+        ).joinToString(" · "),
+        style = MaterialTheme.typography.labelMedium, color = if (c != null && !c.loadOk) Tokens.Error else Color.Unspecified,
+    )
+}
+
 /** Steppers that change the selected block immediately; the drawing, checks and calculations follow live. */
 @Composable
 private fun QuickEdit(vm: AppViewModel, b: Block) {
@@ -293,7 +324,8 @@ private fun QuickEdit(vm: AppViewModel, b: Block) {
         }
         if (hasAmpere) AssistChip(onClick = { vm.cyclePoles(b.id) }, label = { Text("${b.polesText}") })
         if (b.type == BlockType.DIFFERENTIEEL) AssistChip(onClick = { vm.cycleSensitivity(b.id) }, label = { Text("${b.sensitivityMa ?: "?"} mA") })
-        if (b.type.isConsumer || b.type == BlockType.SCHAKELAAR) Stepper("×${b.count}", { vm.stepCount(b.id, -1) }, { vm.stepCount(b.id, +1) })
+        if (b.type == BlockType.ZONNEPANELEN) Stepper(tr("{0} пан.", b.panels ?: "?"), { vm.stepPanels(b.id, -1) }, { vm.stepPanels(b.id, +1) })
+        else if (b.type.isConsumer && !b.type.isSource || b.type == BlockType.SCHAKELAAR) Stepper("×${b.count}", { vm.stepCount(b.id, -1) }, { vm.stepCount(b.id, +1) })
         if (b.type == BlockType.AUTOMAAT) {
             var text by remember(b.id) { mutableStateOf(b.cableLengthM?.let { fmt0(it) } ?: "") }
             OutlinedTextField(

@@ -35,6 +35,7 @@ import com.simpleelektrocad.core.model.PlanObject
 import com.simpleelektrocad.core.model.PlanTarget
 import com.simpleelektrocad.core.model.PlanUnderlay
 import com.simpleelektrocad.core.model.Underlays
+import com.simpleelektrocad.core.model.Sources
 import com.simpleelektrocad.core.model.CircuitLines
 import com.simpleelektrocad.core.io.DxfReader
 import com.simpleelektrocad.core.model.ObjectPreset
@@ -97,6 +98,9 @@ class AppViewModel(
     private val _eplan = MutableStateFlow(prefs.getBoolean("eplan", true))
     val eplan: StateFlow<Boolean> = _eplan.asStateFlow()
     fun setEplan(v: Boolean) { _eplan.value = v; prefs.putBoolean("eplan", v) }
+
+    /** The sheet of the open tab as it is printed (nothing selected), for the SVG export; null on the tabs without a drawing. */
+    var currentSheet: (() -> com.simpleelektrocad.core.render.Drawing)? = null
 
     private val _selected = MutableStateFlow<String?>(null)
     val selected: StateFlow<String?> = _selected.asStateFlow()
@@ -236,7 +240,7 @@ class AppViewModel(
         _selected.value = b.id
     }
 
-    fun updateBlock(b: Block) = editRoot { root -> root.update(b.id) { old -> b.copy(children = old.children) } }
+    fun updateBlock(b: Block) = editRoot { root -> root.update(b.id) { old -> Sources.edited(old, b).copy(children = old.children) } }
 
     fun delete(id: String) {
         val p = _project.value
@@ -314,6 +318,9 @@ class AppViewModel(
     fun stepSection(id: String, d: Int) = edit(id) { b -> b.copy(cableSection = step(Standards.maxAmpereForSection.keys.toList(), b.cableSection, d)) }
 
     fun stepCount(id: String, d: Int) = edit(id) { b -> b.copy(count = (b.count + d).coerceIn(1, 99)) }
+
+    /** Panels in a string; the inverter and the current of the circuit follow. */
+    fun stepPanels(id: String, d: Int) = edit(id) { b -> Sources.withPanels(b, ((b.panels ?: 0) + d).coerceIn(1, 60)) }
 
     /** 1P → 1P+N → 2P → 3P → 4P for a breaker, 2P → 3P → 4P for the other devices. */
     fun cyclePoles(id: String) = edit(id) { b ->

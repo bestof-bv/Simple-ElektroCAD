@@ -693,3 +693,12 @@ PDF программа пока не читает. Сохраните стран
 Расстояние, м	Afstand, m	Distance, m	Distance, m
 Сейчас на плане: {0} м	Nu op het plan: {0} m	Actuellement sur le plan : {0} m	Now on the plan: {0} m
 Применить	Toepassen	Appliquer	Apply
+Панели дают до {0} kWp, а инвертор рассчитан на {1} kVA: часть мощности пропадёт, и ток линии посчитан по инвертору.	De panelen geven tot {0} kWp, maar de omvormer is berekend op {1} kVA: een deel van het vermogen gaat verloren en de stroom van de kring is berekend met de omvormer.	Les panneaux donnent jusqu'à {0} kWc, mais l'onduleur est prévu pour {1} kVA : une partie de la puissance est perdue et le courant du circuit est calculé avec l'onduleur.	The panels give up to {0} kWp, but the inverter is rated {1} kVA: part of the power is lost, and the current of the circuit is calculated from the inverter.
+Подобрать инвертор по панелям: {0} kVA	Omvormer kiezen volgens de panelen: {0} kVA	Choisir l'onduleur selon les panneaux : {0} kVA	Choose the inverter for the panels: {0} kVA
+Цепочка панелей даёт до {0} V, а инвертор выдерживает {1} V и выйдет из строя. Разделите панели на две цепочки.	De string geeft tot {0} V, maar de omvormer verdraagt {1} V en gaat stuk. Verdeel de panelen over twee strings.	La chaîne donne jusqu'à {0} V, mais l'onduleur supporte {1} V et sera détruit. Répartissez les panneaux sur deux chaînes.	The string gives up to {0} V, but the inverter withstands {1} V and will be damaged. Divide the panels over two strings.
+Откройте вкладку «Схема», «План» или «Щит».	Open het tabblad «Schema», «Plan» of «Bord».	Ouvrez l'onglet « Schéma », « Plan » ou « Tableau ».	Open the tab “Schema”, “Plan” or “Board”.
+Панели {0} kWp	Panelen {0} kWp	Panneaux {0} kWc	Panels {0} kWp
+инвертор {0} kVA	omvormer {0} kVA	onduleur {0} kVA	inverter {0} kVA
+ (по панелям)	 (volgens de panelen)	 (selon les panneaux)	 (from the panels)
+ток линии {0} A, автомат {1} A	stroom van de kring {0} A, automaat {1} A	courant du circuit {0} A, disjoncteur {1} A	circuit current {0} A, breaker {1} A
+{0} пан.	{0} pan.	{0} pann.	{0} pan.

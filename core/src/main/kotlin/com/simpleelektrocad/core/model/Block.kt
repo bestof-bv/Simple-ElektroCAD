@@ -83,7 +83,9 @@ data class Block(
     /** Cores incl. PE: 2P -> 3G, 3P (3×230 V) -> 4G, 4P (3N~400 V) -> 5G. */
     val effectiveCores: Int get() = cableCores ?: (poles.coerceIn(2, 4) + 1)
 
-    val effectivePowerW: Int get() = (powerW ?: type.defaultPowerW) * count
+    /** Power of the block; an inverter without a power of its own is sized for its panels ([Sources.inverterPowerW]). */
+    val effectivePowerW: Int get() =
+        if (type.isSource) powerW ?: Sources.inverterPowerW(this) ?: type.defaultPowerW else (powerW ?: type.defaultPowerW) * count
 
     /** Fire class shown with the cable type: the given one, "Cca" when none is given. */
     val effectiveCableClass: String get() = (cableClass ?: DEFAULT_CABLE_CLASS).trim()

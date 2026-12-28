@@ -27,10 +27,10 @@ object Exports {
     /** Bill of materials as CSV (semicolons, UTF-8 with BOM). */
     fun PlatformUi.bomCsv(p: Project) = save("${safeName(p)}_stuklijst.csv", "text/csv") { it.write(Bom.toCsv(Bom.of(p)).toByteArray()) }
 
-    fun PlatformUi.svg(p: Project, page: Int) {
-        val pages = sheets(p)
-        val i = page.coerceIn(0, pages.lastIndex)
-        save("${safeName(p)}_blad${i + 1}.svg", "image/svg+xml") { it.write(SvgExporter.toSvg(pages[i]).toByteArray()) }
+    /** The sheet on the screen; its title ("Situatieschema · Gelijkvloers") names the file. */
+    fun PlatformUi.svg(p: Project, sheet: Drawing) {
+        val name = sheet.title.replace(Regex("[^\\p{L}\\p{N}]+"), "_").trim('_').ifBlank { "blad" }
+        save("${safeName(p)}_$name.svg", "image/svg+xml") { it.write(SvgExporter.toSvg(sheet).toByteArray()) }
     }
 
     fun PlatformUi.json(name: String, text: String) = save(name, "application/json") { it.write(text.toByteArray()) }

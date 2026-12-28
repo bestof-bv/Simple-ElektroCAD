@@ -2,6 +2,7 @@ package com.simpleelektrocad.core
 
 import com.simpleelektrocad.core.ai.Description
 import com.simpleelektrocad.core.ai.TextParser
+import com.simpleelektrocad.core.calc.Calculations
 import com.simpleelektrocad.core.model.*
 import com.simpleelektrocad.core.render.EplanLayout
 import com.simpleelektrocad.core.render.Shape
@@ -101,4 +102,43 @@ class SourcesTest {
         val t = EplanLayout().layout(Examples.solarHouse())[0].shapes.filterIsInstance<Shape.Text>().map { it.text }
         assertTrue("Draadloze sturing" in t && "Domotica: schakelaar enkelpolig" in t)
     }
+
+    /** More panels: a larger inverter, more current in the circuit, and a warning when the breaker or the string can't take it. */
+    @Test fun loadFollowsTheNumberOfPanels() {
+        val (r, kit) = Project.defaultRoot().let { Macros.insertKit(it, it.id, Macros.Kit.PV) }
+        fun with(n: Int) = r.update(kit.walk().first { it.type == BlockType.ZONNEPANELEN }.id) { Sources.withPanels(it, n) }
+        fun inverter(b: Block) = b.walk().first { it.type == BlockType.OMVORMER }
+        fun ib(b: Block) = Calculations.analyze(Project(root = b)).first { it.circuitId == kit.children.single().id }.ib
+        assertEquals(5000, inverter(with(12)).effectivePowerW)
+        assertEquals(8000, inverter(with(18)).effectivePowerW)
+        assertTrue(ib(with(18)) > ib(with(12)))
+        assertTrue("IB_GT_IN" !in ids(with(12)) && "PV_VOLT" !in ids(with(12)), ids(with(12)).toString())
+        assertTrue("IB_GT_IN" in ids(with(18)) && "PV_VOLT" in ids(with(18)), ids(with(18)).toString())
+        // a power given by the user stays; when the panels are too strong for it the check says so
+        val fixed5 = with(18).let { b -> b.update(inverter(b).id) { it.copy(powerW = 5000) } }
+        assertEquals(5000, inverter(fixed5).effectivePowerW)
+        val repaired = RuleEngine.check(fixed5).first { it.ruleId == "PV_POWER" }.fix!!.apply(fixed5)
+        assertEquals(8000, inverter(repaired).effectivePowerW)
+        // a voltage typed together with the number of panels is kept
+        val s = Block.create(BlockType.ZONNEPANELEN).copy(panels = 10, dcVolt = 400)
+        assertEquals(480, Sources.edited(s, s.copy(panels = 12)).dcVolt)
+        assertEquals(450, Sources.edited(s, s.copy(panels = 12, dcVolt = 450)).dcVolt)
+    }
+
+    /** On the sheets of the schema every device can be picked by itself: lamps behind a switch, panels behind an inverter. */
+    @Test fun everyDeviceOfTheSchemaCanBePicked() {
+        for (p in Examples.all.map { it.build() }) {
+            val sheets = EplanLayout().layout(p, extras = false)
+            for (b in p.roots.flatMap { it.walk() }) {
+                val own = sheets.any { d -> d.hitBoxes.any { it.blockId == b.id && d.hit(it.x + it.w / 2, it.y + it.h / 2) == b.id } }
+                assertTrue(own || b.type.category in listOf(Category.SUPPLY, Category.PROTECTION, Category.CIRCUIT), "${p.name}: ${b.type} ${b.label}")
+            }
+            // only the schema: the plan and the boards have their own tabs; in print the plan comes before the boards
+            assertTrue(sheets.none { "SITUATIESCHEMA — " in text(it) || "BORDAANZICHT — " in text(it) })
+        }
+        val all = EplanLayout().layout(Examples.all[3].build()).map(::text)
+        assertTrue(all.indexOfFirst { "SITUATIESCHEMA — " in it } in 1 until all.indexOfFirst { "BORDAANZICHT — " in it })
+    }
+
+    private fun text(d: com.simpleelektrocad.core.render.Drawing) = d.shapes.filterIsInstance<Shape.Text>().filter { it.size == 14f }.joinToString { it.text }
 }

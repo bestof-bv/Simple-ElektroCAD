@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -89,6 +90,12 @@ fun BoardScreen(vm: AppViewModel, onShowBlock: (String) -> Unit) {
 
     val (drawing, result) = remember(project, board.id, selected) { BoardViewLayout.sheet(project, root, board, title, selected) }
     val a = result.arrangement
+
+    DisposableEffect(project, board.id) {
+        val sheet = { BoardViewLayout.sheet(project, root, board, title, null).first }
+        vm.currentSheet = sheet
+        onDispose { if (vm.currentSheet === sheet) vm.currentSheet = null }
+    }
     /** Position of the selection on the rails. */
     val pos: Pair<Int, Int>? = BoardViewLayout.parseSlot(selected) ?: selected?.let { id ->
         a.rows.withIndex().firstNotNullOfOrNull { (r, row) -> row.indexOfFirst { it.block?.id == id }.takeIf { it >= 0 }?.let { r to it } }

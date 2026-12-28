@@ -4,6 +4,7 @@ import com.simpleelektrocad.core.model.Block
 import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.CableRoutes
 import com.simpleelektrocad.core.model.Numbering
+import com.simpleelektrocad.core.model.Sources
 import com.simpleelektrocad.core.model.Standards
 import com.simpleelektrocad.core.model.ancestorsOf
 import com.simpleelektrocad.core.model.circuits
@@ -364,6 +365,16 @@ object RuleEngine {
         if (kva > 10) out += Finding("PV_10KVA", Severity.WARNING,
             tr("Инверторы вместе {0} kVA: глава 7.112 AREI действует до 10 kVA. Выше этого предела уточните условия Synergrid C10/11 у сетевого оператора.", fmt(kva)), inverters.first().id)
         for (i in inverters) {
+            val peak = Sources.peakW(i)
+            val fits = Sources.inverterPowerW(i)
+            if (fits != null && peak > i.effectivePowerW * Sources.TOO_STRONG) out += Finding("PV_POWER", Severity.WARNING,
+                tr("Панели дают до {0} kWp, а инвертор рассчитан на {1} kVA: часть мощности пропадёт, и ток линии посчитан по инвертору.", fmt(peak / 1000.0), fmt(i.effectivePowerW / 1000.0)), i.id,
+                Fix(tr("Подобрать инвертор по панелям: {0} kVA", fmt(fits / 1000.0))) { r -> r.update(i.id) { it.copy(powerW = null) } })
+            for (s in i.descendants().filter { it.type == BlockType.ZONNEPANELEN }) {
+                val v = s.dcVolt ?: continue; val max = i.dcVolt ?: continue
+                if (v > max) out += Finding("PV_VOLT", Severity.ERROR,
+                    tr("Цепочка панелей даёт до {0} V, а инвертор выдерживает {1} V и выйдет из строя. Разделите панели на две цепочки.", v, max), s.id)
+            }
             if (i.children.isEmpty()) out += Finding("PV_EMPTY", Severity.WARNING, tr("К инвертору не подключены ни панели, ни батарея."), i.id)
             if (i.descendants().any { it.type == BlockType.ZONNEPANELEN } && i.descendants().none { it.type == BlockType.DC_SCHEIDER })
                 out += Finding("PV_DC_SWITCH", Severity.INFO, tr("Инвертор: не показан выключатель постоянного тока (DC). Если он встроен в инвертор, это нормально."), i.id)

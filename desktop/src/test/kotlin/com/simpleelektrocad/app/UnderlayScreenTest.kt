@@ -30,6 +30,7 @@ import com.simpleelektrocad.core.i18n.tr
 import com.simpleelektrocad.core.model.CircuitLines
 import com.simpleelektrocad.core.model.PlanUnderlay
 import com.simpleelektrocad.core.model.Underlays
+import com.simpleelektrocad.core.model.descendants
 import com.simpleelektrocad.core.render.Shape
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
@@ -176,6 +177,30 @@ class UnderlayScreenTest {
         vm.select(item.blockId); waitForIdle(); shot("split_selected")
         // the plan has its panel for the device open
         assertTrue(onAllNodesWithText(tr("На схеме")).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    /** Every device of the plan opens the sheet of the schema it is on, never the plan again. */
+    @Test
+    fun sideBySideKeepsTheSchemaOnTheLeft() = app(3) { vm ->
+        tab("Рядом")
+        for (item in vm.project.value.plan.levels.first().items) {
+            vm.select(item.blockId); waitForIdle()
+            val sheet = vm.currentSheet!!()
+            assertTrue(sheet.hitBoxes.any { it.blockId == item.blockId }, "${vm.project.value.findBlock(item.blockId)?.type} is not on ${sheet.title}")
+            assertTrue(sheet.shapes.none { it is Shape.Text && it.text.startsWith("SITUATIESCHEMA — ") })
+        }
+        val lamp = vm.project.value.plan.levels.first().items.first { vm.project.value.findBlock(it.blockId)?.type == com.simpleelektrocad.core.model.BlockType.LICHTPUNT }
+        vm.select(lamp.blockId); waitForIdle(); shot("split_lamp")
+    }
+
+    @Test
+    fun panelsChangeTheLoad() = app(4) { vm ->
+        fun block(t: com.simpleelektrocad.core.model.BlockType) = vm.project.value.root.descendants().first { it.type == t }
+        val panels = block(com.simpleelektrocad.core.model.BlockType.ZONNEPANELEN)
+        val before = block(com.simpleelektrocad.core.model.BlockType.OMVORMER).effectivePowerW
+        vm.select(panels.id); waitForIdle(); shot("split_panels")
+        repeat(6) { vm.stepPanels(panels.id, 1) }; waitForIdle(); shot("split_panels_more")
+        assertTrue(block(com.simpleelektrocad.core.model.BlockType.OMVORMER).effectivePowerW > before)
     }
 
     /** Turned upright there is no room for two halves: the plan stays. */

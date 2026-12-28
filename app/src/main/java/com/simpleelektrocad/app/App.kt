@@ -137,7 +137,7 @@ private fun AppContent(vm: AppViewModel) {
                     menu = false; safely { ui.bomCsv(project) }
                 })
                 DropdownMenuItem(text = { Text(tr("Экспорт SVG (текущий лист)")) }, onClick = {
-                    menu = false; safely { ui.svg(project, page) }
+                    menu = false; safely { vm.currentSheet?.let { ui.svg(project, it()) } ?: ui.toast(tr("Откройте вкладку «Схема», «План» или «Щит».")) }
                 })
                 DropdownMenuItem(text = { Text(tr("Экспорт проекта (JSON)")) }, onClick = {
                     menu = false; safely { ui.json("${Exports.safeName(project)}.json", vm.exportJson()) }

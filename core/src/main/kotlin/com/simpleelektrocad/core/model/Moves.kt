@@ -84,7 +84,7 @@ object Macros {
             Block.create(BlockType.THUISBATTERIJ).copy(capacityKwh = 10.0, cableSection = 16.0, dcVolt = 200),
         ))
         val inverter = Block.create(BlockType.OMVORMER).copy(
-            label = if (kit == Kit.PV_BATTERY) "Hybride omvormer" else "", poles = p, powerW = if (three) 8000 else 5000, dcVolt = 600,
+            label = if (kit == Kit.PV_BATTERY) "Hybride omvormer" else "", poles = p, dcVolt = 600, // its power follows from the panels
             children = if (kit == Kit.PV_BATTERY) listOf(string, battery) else listOf(string),
         )
         return rcd("Differentieel zonnepanelen", 300, "A",

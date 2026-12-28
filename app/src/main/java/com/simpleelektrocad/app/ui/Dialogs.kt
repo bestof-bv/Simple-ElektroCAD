@@ -26,6 +26,7 @@ import com.simpleelektrocad.core.model.BlockType
 import com.simpleelektrocad.core.model.Boards
 import com.simpleelektrocad.core.model.Category
 import com.simpleelektrocad.core.model.Project
+import com.simpleelektrocad.core.model.Sources
 import com.simpleelektrocad.core.model.Standards
 import com.simpleelektrocad.core.model.CheckProfile
 import com.simpleelektrocad.core.model.PlanRoom
@@ -100,7 +101,7 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
                 if (t.category == Category.CONSUMER && !t.isDcSource) {
                     OutlinedTextField(
                         powerText, { powerText = it; b = b.copy(powerW = it.toIntOrNull()) },
-                        label = { Text(tr("Мощность, Вт (пусто = {0})", t.defaultPowerW)) }, singleLine = true,
+                        label = { Text(tr("Мощность, Вт (пусто = {0})", Sources.inverterPowerW(b) ?: t.defaultPowerW)) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                     )
                 }

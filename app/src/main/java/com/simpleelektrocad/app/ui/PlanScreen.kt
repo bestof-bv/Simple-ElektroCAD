@@ -46,6 +46,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -262,6 +263,14 @@ fun PlanScreen(vm: AppViewModel, linked: Boolean = false, onShowBlock: (String) 
             selected = on?.items?.first { it.blockId == id }?.let { PlanLayout.ITEM_PREFIX + it.id }
         }
         LaunchedEffect(selItem?.id) { selItem?.let { vm.select(it.blockId) } }
+    }
+    // beside the schema it is the schema that counts as the open sheet
+    if (!linked) DisposableEffect(project, level.id, mode == Mode.CABLE, layer) {
+        val sheet = {
+            PlanLayout().sheet(project, if (level.underlay?.print == true) level else level.copy(underlay = null), null, cables = if (mode == Mode.CABLE) PlanLayout.CableView() else null, layer = layer).first
+        }
+        vm.currentSheet = sheet
+        onDispose { if (vm.currentSheet === sheet) vm.currentSheet = null }
     }
     val unplaced = remember(project, circuit, layer) {
         when {
