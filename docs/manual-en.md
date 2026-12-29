@@ -1,6 +1,6 @@
 # Simple ElektroCAD — beginner's manual
 
-*Version 1.1.1 and later · Android and Windows 10/11 · [Nederlands](manual-nl.md) · [Français](manual-fr.md) · [Русский](manual-ru.md)*
+*Version 1.2.0 and later · Android and Windows 10/11 · [Nederlands](manual-nl.md) · [Français](manual-fr.md) · [Русский](manual-ru.md)*
 
 With Simple ElektroCAD you draw the electrical installation of a house or apartment. You get:
 
@@ -99,7 +99,7 @@ You never need to press «Save». The app saves everything by itself.
 </td></tr></table>
 
 **On a tablet or computer** the screen is wide. Everything then stands beside the drawing: the tools on the left,
-the properties of what you tap on the right. The five tabs are at the top. Need more room? Tap **‹** or **›** above a
+the properties of what you tap on the right. The tabs are at the top. There is one extra: **Side by side** shows the schema and the plan together. Need more room? Tap **‹** or **›** above a
 panel: it folds away. Zoom with the mouse wheel, or with **−** and **+** below the drawing.
 
 <img src="img/en/13_windows.png" width="720" alt="Program window on Windows">
@@ -177,7 +177,7 @@ breaker. The number on the **AI** tab goes up. Tap **↶** to put it back.
 Under every breaker is the **name of the circuit**, e.g. «Stopcontacten keuken» (kitchen sockets). The app makes it
 from the points and the room. Prefer your own name? Fill in **Label** on the breaker.
 
-With **‹ 1/7 ›** you page through the sheets. **Overview** shows the schema more compactly.
+Does the schema not fit on one sheet? **‹** and **›** show the others. **Overview** shows the schema more compactly.
 
 </td></tr></table>
 
@@ -235,6 +235,8 @@ Tap **Plan**. On a tablet or computer you see this screen:
 - **Room** — add a room. Give a name, width and depth. Doors and windows you add afterwards from the
   room's menu.
 - **Lock all** — rooms and furniture stay where they are, even when your finger slides over them.
+- **Background plan** — put the architect's plan under your drawing. See further on in this step.
+- **Trace a room** — draw a room by tapping two corners.
 - **Components** — everything you can put on the plan. Tap a symbol, then tap the plan. Every tap places a
   new point. At the end of the list are **Supply and earthing** and **Furniture**.
 - **Circuits** — all circuits with the length of their cable. Tap a circuit to see its cable.
@@ -313,6 +315,54 @@ Is the arc in the way? **Drag it.** The switches are on both sheets, every metre
 <img src="img/d_kracht.jpg" width="420" alt="Sheet sockets and switches">
 <img src="img/d_licht.jpg" width="420" alt="Sheet lighting">
 
+<!-- page -->
+
+**Tracing the architect's plan.** This gives the rooms the right size straight away.
+
+1. Tap **Background plan** and then **Load plan**. Choose a photo or scan (JPG, PNG) or a DXF drawing.
+2. Tap **Scale with two points**. Tap two points whose distance you know, e.g. the corners of the front wall.
+   Fill in the distance and tap **Apply**. With a DXF the scale is usually right already.
+3. Tap **Trace a room** and type the name. Tap a corner of the room, and then the opposite corner.
+   Do this for every room. The walls stick to the rooms beside it.
+
+Doors and windows you add afterwards from the room's menu.
+
+<img src="img/en/26_underlay.png" width="720" alt="The architect's plan under the rooms">
+
+<!-- page -->
+
+**Putting the background plan in place.** Tap **Background plan**. Drag the plan into place with your finger or the mouse. You also see these settings:
+
+- **Opacity** — make the plan paler or darker.
+- **Rotation** — straighten a crooked scan, in steps of half a degree.
+- **Show** — hide the plan for a moment, without removing it.
+- **Print with the plan** — tick this if the plan must be in the PDF. Otherwise it is left out.
+- **Layers of the drawing** — only for a DXF, on a wide screen. Switch off what you do not need, e.g. the furniture.
+
+Do you have a **DWG**? Save it as DXF in your CAD program. Do you have a **PDF**? Save the page as JPG or PNG.
+
+<img src="img/en/29_underlay_settings.png" width="300" alt="Settings of the background plan">
+
+<!-- page -->
+
+**Circuit lines: which points belong together?** An arc joins the points of one circuit. From a switch it goes to the lamps
+it works. The route of the cable is under **Cable**.
+
+- On the phone, tap **Circuit lines**. On a tablet or computer the buttons are on the right, under **On the sheet**.
+- **All** shows all circuits. With **Active circuit** you pick one circuit; the other points turn grey.
+- In print all circuits always show, unless you choose **None**.
+
+<img src="img/en/28_lines.png" width="720" alt="Circuit lines on the plan">
+
+<!-- page -->
+
+**Schema and plan side by side.** On a tablet or computer you see both at the same time.
+
+- Tap **Side by side** at the top. The schema is on the left, the plan on the right.
+- Tap a point in the schema. The plan shows where it is. It also works the other way round.
+- Change something on the left and you see it on the right straight away.
+
+<img src="img/en/27_split.png" width="720" alt="Schema and plan side by side">
 
 ### Step 6. The board view
 
@@ -418,7 +468,7 @@ inspector sign there, with the date, when the installation is in order.
 The symbols are those of the AREI (table 2.23). A light is a cross **×**, a switch a small open circle with a
 stroke, a socket an arc with earth and child protection.
 
-From the menu you can also export to **DXF** (for AutoCAD), **SVG** (one sheet as an image),
+From the menu you can also export to **DXF** (for AutoCAD), **SVG** (the open sheet, as an image),
 **Bill of materials (CSV)** (for Excel) and **Export project (JSON)** (a backup copy).
 
 ---
@@ -432,6 +482,7 @@ Now that you know everything, make your own project. Follow this order:
 3. Go to **AI → Schema description**. Type the rooms and appliances and tap **Apply (offline)**.
    That is the quickest way to a first schema.
 4. Go to **Plan**. Add every room with **+ Room**, with its sizes. Put in doors and windows.
+   Do you have an architect's plan? Trace the rooms over it with **Background plan** (see step 5).
 5. Tap **From the schema**. The app puts the points from the schema on the plan. Move them to the right place.
 6. Check the breakers, cables and cable lengths in **Schema** or **Blocks**.
 7. Go to **AI → AREI check** and fix the errors, until it says «Errors: 0».
@@ -458,8 +509,10 @@ Choose **Separate supply (own meter)** if it has its own meter.
    - **Charging point**: an RCD of 30 mA type B, a breaker and the charger;
    - **Solar panels**: an RCD, a breaker, the inverter and one string of panels;
    - **Solar panels with battery**: the same, with a hybrid inverter and a home battery.
-4. Open the panels, the inverter and the battery and fill in your data: number of panels, power, voltage and
-   capacity. They appear on the diagram.
+4. Tap the panels in **Schema**. Set their number with **−** and **+**. The app chooses an inverter to match and
+   works out the current of the circuit again.
+5. Tap **All properties** to fill in the rest: the power of one panel, the voltage, and the capacity of
+   the battery.
 
 </td></tr></table>
 
@@ -471,6 +524,9 @@ That blinds an ordinary RCD (type A). Figure 3.1 of the AREI draws it this way t
 Have a look at the example **House with solar panels, battery and charging point** (⋮ → Example schemas):
 
 <img src="img/s7_zonnepanelen.jpg" width="720" alt="Diagram with charger, inverter, panels and battery">
+
+**Too many panels?** The app warns when the inverter or the breaker is too small, and when the voltage gets too high
+for the inverter. A *string* is a row of panels connected one after the other. Then divide the panels over two strings.
 
 For solar panels the AREI also asks for earthed frames, marked cables and two warning signs. The app reminds you
 on the **AI** tab. Ask the maker of the inverter which type of RCD it needs.
@@ -645,7 +701,8 @@ link on the **AI** tab to fix it.
 No. A point on the plan is the same point as in the schema. Change one, and the other changes too.
 
 **Why do I see fewer sheets than in the PDF?**
-The title sheets are only in the PDF and the DXF.
+Each tab shows its own sheets: the diagram under **Schema**, the situation plan under **Plan**, the board under **Board**.
+The PDF and the DXF hold everything, together with the title sheets, the bill of materials and the calculations.
 
 **On Windows the app doesn't start.**
 Java is probably missing. Click **Java downloaden** in the Start menu, or open

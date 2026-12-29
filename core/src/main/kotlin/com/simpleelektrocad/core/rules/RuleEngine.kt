@@ -368,7 +368,7 @@ object RuleEngine {
             val peak = Sources.peakW(i)
             val fits = Sources.inverterPowerW(i)
             if (fits != null && peak > i.effectivePowerW * Sources.TOO_STRONG) out += Finding("PV_POWER", Severity.WARNING,
-                tr("Панели дают до {0} kWp, а инвертор рассчитан на {1} kVA: часть мощности пропадёт, и ток линии посчитан по инвертору.", fmt(peak / 1000.0), fmt(i.effectivePowerW / 1000.0)), i.id,
+                tr("Панели дают до {0} kWp, а инвертор рассчитан на {1} kVA. Часть мощности пропадёт. Ток линии посчитан по инвертору.", fmt(peak / 1000.0), fmt(i.effectivePowerW / 1000.0)), i.id,
                 Fix(tr("Подобрать инвертор по панелям: {0} kVA", fmt(fits / 1000.0))) { r -> r.update(i.id) { it.copy(powerW = null) } })
             for (s in i.descendants().filter { it.type == BlockType.ZONNEPANELEN }) {
                 val v = s.dcVolt ?: continue; val max = i.dcVolt ?: continue

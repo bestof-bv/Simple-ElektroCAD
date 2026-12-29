@@ -55,7 +55,7 @@ fun UnderlayPanel(vm: AppViewModel, level: PlanLevel, loading: Boolean, onOpen: 
         OutlinedButton(onClick = onOpen) { Text(tr("Заменить")) }
         IconButton(onClick = { vm.removeUnderlay(level.id) }) { Icon(Icons.Default.Delete, tr("Удалить подложку")) }
     }
-    PanelLabel(tr("Насыщенность: {0} %", u.opacity))
+    PanelLabel(tr("Непрозрачность: {0} %", u.opacity))
     Slider(u.opacity.toFloat(), { v -> vm.previewUnderlay(level.id) { it.copy(opacity = v.toInt()) } }, Modifier.fillMaxWidth().testTag("opacity"), valueRange = 5f..100f, onValueChangeFinished = vm::endDrag)
     PanelLabel(tr("Поворот: {0}°", metres(u.rotation)))
     Actions {

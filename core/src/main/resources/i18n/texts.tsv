@@ -664,7 +664,7 @@ PDF программа пока не читает. Сохраните стран
 План архитектора: JPG, PNG или DXF	Grondplan: JPG, PNG of DXF	Plan de l'architecte : JPG, PNG ou DXF	Architect's plan: JPG, PNG or DXF
 Линии групп	Kringlijnen	Lignes de circuit	Circuit lines
 Активная линия	Actieve kring	Circuit actif	Active circuit
-Дуги показывают, какие точки на одной линии. На печати видны все линии. Путь кабеля смотрите в режиме «Кабель».	De bogen tonen welke punten op dezelfde kring zitten. Op de afdruk staan alle kringen. De weg van de kabel ziet u onder «Kabel».	Les arcs montrent quels points sont sur le même circuit. À l'impression, tous les circuits sont visibles. Le trajet du câble se trouve sous « Câble ».	The arcs show which points are on the same circuit. In print all circuits show. The way of the cable is under “Cable”.
+Дуги показывают, какие точки на одной линии. На печати видны все линии. Путь кабеля смотрите в режиме «Кабель».	De bogen tonen welke punten op dezelfde kring zitten. Op de afdruk staan alle kringen. De weg van de kabel ziet u onder «Kabel».	Les arcs montrent quels points sont sur le même circuit. À l'impression, tous les circuits sont visibles. Le trajet du câble se trouve sous « Câble ».	The arcs show which points are on the same circuit. In print all circuits show. The route of the cable is under “Cable”.
 Коснитесь первой точки, например угла дома.	Tik het eerste punt aan, bijvoorbeeld een hoek van het huis.	Touchez le premier point, par exemple un coin de la maison.	Tap the first point, for example a corner of the house.
 Коснитесь второй точки. Чем дальше она от первой, тем точнее.	Tik het tweede punt aan. Hoe verder van het eerste, hoe nauwkeuriger.	Touchez le deuxième point. Plus il est loin du premier, plus c'est précis.	Tap the second point. The farther from the first, the more accurate.
 Возьмите две точки, расстояние между которыми вы знаете: по размеру на плане или по замеру. Чтобы попасть точнее, увеличьте лист.	Neem twee punten waarvan u de afstand kent: van een maat op het plan of van een meting. Zoom in om preciezer te tikken.	Prenez deux points dont vous connaissez la distance : une cote du plan ou une mesure. Agrandissez pour toucher plus précisément.	Take two points whose distance you know: from a size on the plan or a measurement. Zoom in to tap more precisely.
@@ -674,7 +674,7 @@ PDF программа пока не читает. Сохраните стран
 Стены прилипают к соседним комнатам. Двери и окна добавьте потом в меню комнаты.	De muren kleven aan de kamers ernaast. Deuren en ramen voegt u later toe in het menu van de kamer.	Les murs se collent aux pièces voisines. Ajoutez ensuite les portes et fenêtres dans le menu de la pièce.	The walls stick to the rooms beside it. Add doors and windows later in the menu of the room.
 Подложка	Grondplan	Plan de fond	Background plan
 Обвести комнату	Kamer overtrekken	Tracer une pièce	Trace a room
-Коснитесь линии, чтобы выделить её на плане.	Tik op een kring om ze op het plan te laten uitkomen.	Touchez un circuit pour le mettre en évidence sur le plan.	Tap a circuit to make it stand out on the plan.
+Коснитесь линии, чтобы выделить её на плане.	Tik op een kring om hem op het plan te laten uitkomen.	Touchez un circuit pour le mettre en évidence sur le plan.	Tap a circuit to make it stand out on the plan.
 Линии групп: {0}	Kringlijnen: {0}	Lignes de circuit : {0}	Circuit lines: {0}
 Загружаю план…	Het plan wordt geladen…	Chargement du plan…	Loading the plan…
 Загрузите план архитектора и обведите по нему комнаты.	Laad het grondplan en teken de kamers eroverheen.	Chargez le plan de l'architecte et dessinez les pièces par-dessus.	Load the architect's plan and draw the rooms over it.
@@ -685,7 +685,7 @@ PDF программа пока не читает. Сохраните стран
 Показывать	Tonen	Afficher	Show
 Заменить	Vervangen	Remplacer	Replace
 Удалить подложку	Grondplan verwijderen	Supprimer le plan de fond	Remove background plan
-Насыщенность: {0} %	Dekking: {0} %	Opacité : {0} %	Opacity: {0} %
+Непрозрачность: {0} %	Dekking: {0} %	Opacité : {0} %	Opacity: {0} %
 Поворот: {0}°	Draaiing: {0}°	Rotation : {0}°	Rotation: {0}°
 Печатать вместе с планом	Mee afdrukken	Imprimer avec le plan	Print with the plan
 Слои чертежа	Lagen van de tekening	Calques du dessin	Layers of the drawing
@@ -693,7 +693,7 @@ PDF программа пока не читает. Сохраните стран
 Расстояние, м	Afstand, m	Distance, m	Distance, m
 Сейчас на плане: {0} м	Nu op het plan: {0} m	Actuellement sur le plan : {0} m	Now on the plan: {0} m
 Применить	Toepassen	Appliquer	Apply
-Панели дают до {0} kWp, а инвертор рассчитан на {1} kVA: часть мощности пропадёт, и ток линии посчитан по инвертору.	De panelen geven tot {0} kWp, maar de omvormer is berekend op {1} kVA: een deel van het vermogen gaat verloren en de stroom van de kring is berekend met de omvormer.	Les panneaux donnent jusqu'à {0} kWc, mais l'onduleur est prévu pour {1} kVA : une partie de la puissance est perdue et le courant du circuit est calculé avec l'onduleur.	The panels give up to {0} kWp, but the inverter is rated {1} kVA: part of the power is lost, and the current of the circuit is calculated from the inverter.
+Панели дают до {0} kWp, а инвертор рассчитан на {1} kVA. Часть мощности пропадёт. Ток линии посчитан по инвертору.	De panelen geven tot {0} kWp, de omvormer is berekend op {1} kVA. Een deel van het vermogen gaat verloren. De app berekent de stroom van de kring volgens de omvormer.	Les panneaux donnent jusqu'à {0} kWc, l'onduleur est prévu pour {1} kVA. Une partie de la puissance est perdue. Le courant du circuit est calculé d'après l'onduleur.	The panels give up to {0} kWp, but the inverter is rated {1} kVA. Part of the power is lost. The current of the circuit is based on the inverter.
 Подобрать инвертор по панелям: {0} kVA	Omvormer kiezen volgens de panelen: {0} kVA	Choisir l'onduleur selon les panneaux : {0} kVA	Choose the inverter for the panels: {0} kVA
 Цепочка панелей даёт до {0} V, а инвертор выдерживает {1} V и выйдет из строя. Разделите панели на две цепочки.	De string geeft tot {0} V, maar de omvormer verdraagt {1} V en gaat stuk. Verdeel de panelen over twee strings.	La chaîne donne jusqu'à {0} V, mais l'onduleur supporte {1} V et sera détruit. Répartissez les panneaux sur deux chaînes.	The string gives up to {0} V, but the inverter withstands {1} V and will be damaged. Divide the panels over two strings.
 Откройте вкладку «Схема», «План» или «Щит».	Open het tabblad «Schema», «Plan» of «Bord».	Ouvrez l'onglet « Schéma », « Plan » ou « Tableau ».	Open the tab “Schema”, “Plan” or “Board”.

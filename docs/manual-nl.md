@@ -1,6 +1,6 @@
 # Simple ElektroCAD — handleiding voor beginners
 
-*Versie 1.1.1 en hoger · Android en Windows 10/11 · [Français](manual-fr.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
+*Versie 1.2.0 en hoger · Android en Windows 10/11 · [Français](manual-fr.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
 
 Met Simple ElektroCAD tekent u de elektrische installatie van een woning of appartement. U krijgt:
 
@@ -97,8 +97,8 @@ U hoeft nooit op «Opslaan» te drukken. De app bewaart alles zelf.
 
 </td></tr></table>
 
-**Op een tablet of computer** is het scherm breed. Dan staat alles naast de tekening. Links vindt u de
-hulpmiddelen, rechts de eigenschappen van wat u aantikt. De vijf tabbladen staan bovenaan. Meer plaats nodig?
+**Op een tablet of computer** is het scherm breed. Links staan de hulpmiddelen, rechts
+de eigenschappen van wat u aantikt. De tabbladen staan bovenaan, met één extra: **Naast elkaar** (schema en plan tegelijk). Meer plaats nodig?
 Tik op **‹** of **›** boven een paneel: het klapt dicht. Zoom met het muiswiel of met **−** en **+** onder de tekening.
 
 <img src="img/nl/13_windows.png" width="720" alt="Programmavenster op Windows">
@@ -176,7 +176,7 @@ deze automaat. Het getal op het tabblad **AI** gaat omhoog. Tik op **↶** om he
 Onder elke automaat staat de **naam van de kring**, bv. «Stopcontacten keuken». De app maakt die naam zelf uit de
 punten en de kamer. Liever een eigen naam? Vul **Label** in bij de automaat.
 
-Met **‹ 1/7 ›** bladert u door de bladen. **Overzicht** toont het schema compacter.
+Past het schema niet op één blad? Met **‹** en **›** bladert u verder. **Overzicht** toont het schema compacter.
 
 </td></tr></table>
 
@@ -234,9 +234,11 @@ Tik op **Plan**. Op een tablet of computer ziet u dit scherm:
 - **Kamer** — een kamer toevoegen. Geef een naam, breedte en diepte. Deuren en ramen voegt u daarna toe
   via het menu van de kamer.
 - **Alles vastzetten** — kamers en meubels blijven staan, ook als u er met de vinger over schuift.
+- **Grondplan** — het plan van de architect onder uw tekening leggen. Zie verder in deze stap.
+- **Kamer overtrekken** — een kamer tekenen door twee hoeken aan te tikken.
 - **Componenten** — alles wat u op het plan kunt zetten. Tik op een symbool en daarna op het plan. Elke tik
   zet een nieuw punt. Onderaan de lijst staan **Aansluiting en aarding** en **Meubels**.
-- **Kringen** — alle kringen met hun kabellengte. Tik op een kring om haar kabel te zien.
+- **Kringen** — alle kringen met hun kabellengte. Tik op een kring om zijn kabel te zien.
 - **Eigenschappen** — wat u aantikt, past u hier aan.
 
 <img src="img/nl/14_windows_plan.png" width="720" alt="Plan op een tablet of computer">
@@ -311,6 +313,55 @@ Ligt de boog in de weg? **Sleep eraan.** De schakelaars staan op beide bladen, e
 
 <img src="img/d_kracht.jpg" width="420" alt="Blad stopcontacten en schakelaars">
 <img src="img/d_licht.jpg" width="420" alt="Blad verlichting">
+
+<!-- page -->
+
+**Het plan van de architect overtrekken.** Zo krijgen de kamers meteen de juiste maat.
+
+1. Tik op **Grondplan** en dan op **Plan laden**. Kies een foto of scan (JPG, PNG) of een DXF-tekening.
+2. Tik op **Schaal met twee punten**. Tik twee punten aan waarvan u de afstand kent, bv. de hoeken van de gevel.
+   Vul de afstand in en tik op **Toepassen**. Bij een DXF klopt de schaal meestal al.
+3. Tik op **Kamer overtrekken** en typ de naam. Tik een hoek van de kamer aan, en dan de hoek schuin ertegenover.
+   Doe dit voor elke kamer. De muren kleven aan de kamers ernaast.
+
+Deuren en ramen voegt u daarna toe via het menu van de kamer.
+
+<img src="img/nl/26_underlay.png" width="720" alt="Grondplan van de architect onder de kamers">
+
+<!-- page -->
+
+**Het grondplan goed leggen.** Tik op **Grondplan**. Versleep het plan met de vinger of de muis op zijn plaats. U ziet ook deze instellingen:
+
+- **Dekking** — maak het plan bleker of donkerder.
+- **Draaiing** — draai een scheve scan recht, in stappen van een halve graad.
+- **Tonen** — verberg het plan even, zonder het te verwijderen.
+- **Mee afdrukken** — vink dit aan als het plan op de PDF moet. Anders staat het er niet op.
+- **Lagen van de tekening** — alleen bij een DXF, op een breed scherm. Zet uit wat u niet nodig hebt, bv. de meubels.
+
+Hebt u een **DWG**? Bewaar hem in uw CAD-programma als DXF. Hebt u een **PDF**? Bewaar de pagina als JPG of PNG.
+
+<img src="img/nl/29_underlay_settings.png" width="300" alt="Instellingen van het grondplan">
+
+<!-- page -->
+
+**Kringlijnen: welke punten horen samen?** Een boog verbindt de punten van één kring. Van een schakelaar loopt hij naar de lampen
+die hij bedient. De weg van de kabel ziet u onder **Kabel**.
+
+- Tik op de telefoon op **Kringlijnen**. Op een tablet of computer staan de knoppen rechts, bij **Op het blad**.
+- **Alle** toont alle kringen. Bij **Actieve kring** kiest u één kring; de andere punten worden grijs.
+- Op de afdruk staan altijd alle kringen, behalve als u **Geen** kiest.
+
+<img src="img/nl/28_lines.png" width="720" alt="Kringlijnen op het plan">
+
+<!-- page -->
+
+**Schema en plan naast elkaar.** Op een tablet of computer ziet u beide tegelijk.
+
+- Tik bovenaan op **Naast elkaar**. Links staat het schema, rechts het plan.
+- Tik in het schema op een punt. Het plan toont waar het zit. Andersom werkt het ook.
+- Verandert u links iets, dan ziet u het rechts meteen.
+
+<img src="img/nl/27_split.png" width="720" alt="Schema en plan naast elkaar">
 
 ### Stap 6. Het bordaanzicht
 
@@ -417,7 +468,7 @@ de keurder, met de datum, als de installatie in orde is.
 De symbolen zijn die van het AREI (tabel 2.23). Een lichtpunt is een kruis **×**, een schakelaar een open
 cirkeltje met een streepje, een stopcontact een boogje met aarding en kinderbescherming.
 
-Via het menu kunt u ook nog exporteren naar **DXF** (voor AutoCAD), **SVG** (één blad als afbeelding),
+Via het menu kunt u ook nog exporteren naar **DXF** (voor AutoCAD), **SVG** (het blad dat openstaat, als afbeelding),
 **Materiaallijst (CSV)** (voor Excel) en **Project exporteren (JSON)** (een reservekopie).
 
 ---
@@ -431,6 +482,7 @@ Nu u alles kent, maakt u uw eigen project. Volg deze volgorde:
 3. Ga naar **AI → Beschrijving van het schema**. Typ de kamers en toestellen en tik op
    **Toepassen (offline)**. Dat is de snelste weg naar een eerste schema.
 4. Ga naar **Plan**. Voeg met **+ Kamer** elke kamer toe, met haar maten. Zet er deuren en ramen in.
+   Hebt u een plan van de architect? Trek de kamers dan over met **Grondplan** (zie stap 5).
 5. Tik op **Uit het schema**. De app zet de punten uit het schema op het plan. Schuif ze naar de juiste plaats.
 6. Kijk in **Schema** of **Blokken** de automaten, kabels en kabellengtes na.
 7. Ga naar **AI → Keuring volgens AREI** en herstel de fouten, tot er «Fouten: 0» staat.
@@ -457,8 +509,10 @@ Kies **Aparte aansluiting (eigen meter)** als het een eigen meter heeft.
    - **Laadpaal**: een differentieel van 30 mA type B, een automaat en de laadpaal;
    - **Zonnepanelen**: een differentieel, een automaat, de omvormer en één string panelen;
    - **Zonnepanelen met batterij**: hetzelfde, met een hybride omvormer en een thuisbatterij.
-4. Open de panelen, de omvormer en de batterij en vul uw gegevens in: het aantal panelen, het vermogen, de
-   spanning en de capaciteit. Ze komen op het schema.
+4. Tik in **Schema** op de panelen. Zet met **−** en **+** het aantal juist. De app kiest er een omvormer bij en
+   rekent de stroom van de kring opnieuw uit.
+5. Tik op **Alle eigenschappen** om de rest in te vullen: het vermogen van een paneel, de spanning, en de
+   capaciteit van de batterij.
 
 </td></tr></table>
 
@@ -470,6 +524,9 @@ lekken. Die maakt een gewoon differentieel (type A) blind. Figuur 3.1 van het AR
 Kijk naar het voorbeeld **Woning met zonnepanelen, batterij en laadpaal** (⋮ → Voorbeeldschema's):
 
 <img src="img/s7_zonnepanelen.jpg" width="720" alt="Schema met laadpaal, omvormer, panelen en batterij">
+
+**Te veel panelen?** De app waarschuwt als de omvormer of de automaat te klein is, en als de spanning te hoog wordt
+voor de omvormer. Een *string* is een rij panelen na elkaar. Verdeel de panelen dan over twee strings.
 
 Voor zonnepanelen vraagt het AREI ook: geaarde frames, gemerkte kabels en twee waarschuwingsborden. De app
 herinnert u eraan op het tabblad **AI**. Vraag de fabrikant van de omvormer welk type differentieel nodig is.
@@ -642,7 +699,8 @@ op het plan, of tik op **AI** op de blauwe link om het te herstellen.
 Nee. Een punt op het plan is hetzelfde punt als in het schema. Verandert u het ene, dan verandert het andere mee.
 
 **Waarom zie ik minder bladen dan in de PDF?**
-De titelbladen staan alleen in de PDF en de DXF.
+Elk tabblad toont zijn eigen bladen: het schema onder **Schema**, het situatieschema onder **Plan**, het bord onder **Bord**.
+De PDF en de DXF bevatten alles samen, met de titelbladen, de stuklijst en de berekeningen erbij.
 
 **Op Windows start de app niet.**
 Waarschijnlijk ontbreekt Java. Klik in het Startmenu op **Java downloaden**, of open

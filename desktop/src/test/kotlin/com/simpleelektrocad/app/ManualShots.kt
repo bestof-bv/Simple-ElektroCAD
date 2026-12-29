@@ -50,7 +50,7 @@ class ManualShots {
     private val lang = System.getProperty("manualLang").orEmpty().ifBlank { "ru" }
 
     private val ui = object : PlatformUi {
-        override val version = "1.1.1"
+        override val version = "1.2.0"
         override val installKind = com.simpleelektrocad.core.update.Updates.Kind.SETUP_EXE
         override fun openUrl(url: String) {}
         override fun toast(text: String, long: Boolean) {}
@@ -279,14 +279,67 @@ class ManualShots {
     fun desktopWindow() = shots(3, density = 1f, w = 1280, h = 860) { vm, shot ->
         shot("13_windows")
         tab("План").performClick(); waitForIdle()
-        listOf("Gelijkvloers", tr("Выбор"), tr("Кабель"), tr("Комната"), tr("Закрепить всё"), tr("Компоненты"), tr("Линии"))
+        listOf("Gelijkvloers", tr("Выбор"), tr("Кабель"), tr("Комната"), tr("Закрепить всё"), tr("Подложка"), tr("Обвести комнату"), tr("Компоненты"), tr("Линии"))
             .forEachIndexed { i, t -> mark(i + 1, onNode(hasText(t) and hasClickAction())) }
-        mark(8, onNodeWithText(tr("Параметры")))
+        mark(10, onNodeWithText(tr("Параметры")))
         shot("14_windows_plan")
         tab("Щит").performClick(); waitForIdle()
         mark(1, onNode(hasText("Gamma", substring = true))); markAt(2, .3f, .3f); mark(3, onNodeWithText(tr("Авто")))
         shot("15_windows_board")
         val breaker = vm.project.value.root.walk().first { it.type == BlockType.AUTOMAAT && it.children.isNotEmpty() }
         vm.select(breaker.id); tab("Блоки").performClick(); shot("16_windows_blocks")
+    }
+
+    /** What an architect sends of the ground floor of the example: walls with their thickness and furniture. */
+    private fun architectDxf(level: com.simpleelektrocad.core.model.PlanLevel) = buildString {
+        fun g(vararg v: Any) = v.toList().chunked(2).forEach { append(it[0]).append('\n').append(it[1]).append('\n') }
+        fun line(layer: String, x1: Double, y1: Double, x2: Double, y2: Double) = g(0, "LINE", 8, layer, 10, x1, 20, -y1, 11, x2, 21, -y2)
+        fun rect(layer: String, x: Double, y: Double, w: Double, h: Double) { line(layer, x, y, x + w, y); line(layer, x + w, y, x + w, y + h); line(layer, x + w, y + h, x, y + h); line(layer, x, y + h, x, y) }
+        g(0, "SECTION", 2, "HEADER", 9, "\$INSUNITS", 70, 6, 0, "ENDSEC", 0, "SECTION", 2, "ENTITIES")
+        for (r in level.rooms) rect("MUREN", r.x + .07, r.y + .07, r.w - .14, r.h - .14)
+        for (o in level.objects.filter { it.kind == com.simpleelektrocad.core.model.ObjectKind.FURNITURE }) { rect("MEUBELS", o.x, o.y, o.w, o.h); line("MEUBELS", o.x, o.y, o.x + o.w, o.y + o.h) }
+        g(0, "ENDSEC", 0, "EOF")
+    }.toByteArray()
+
+    /** The architect's plan with the first rooms drawn over it. */
+    @Test
+    fun underlay() = underlay(1) { shot ->
+        mark(1, onNode(hasText(tr("Подложка")) and hasClickAction()))
+        mark(2, onNode(hasText(tr("Масштаб по двум точкам")) and hasClickAction()))
+        mark(3, onAllNodes(hasText(tr("Обвести комнату")) and hasClickAction()).onFirst())
+        shot("26_underlay")
+    }
+
+    /** Only its settings, large enough to read: the right panel, cut out of a picture with twice the pixels. */
+    @Test
+    fun underlaySettings() = underlay(2) { shot ->
+        shot("29_underlay_settings")
+        val file = File(File(out).let { if (it.isAbsolute) it else File("../$out") }, "29_underlay_settings.png")
+        val image = javax.imageio.ImageIO.read(file)
+        javax.imageio.ImageIO.write(image.getSubimage(1984, 200, 576, 1240), "png", file)
+    }
+
+    private fun underlay(k: Int, take: androidx.compose.ui.test.ComposeUiTest.((String) -> Unit) -> Unit) = shots(null, density = k.toFloat(), w = 1280 * k, h = 860 * k) { vm, shot ->
+        val house = com.simpleelektrocad.core.model.Examples.all[3].build().plan.levels.first()
+        val level = vm.addLevel("Gelijkvloers")
+        tab("План").performClick(); waitForIdle()
+        vm.loadUnderlay(level, "woning.dxf", { architectDxf(house) }, { "" }, {})
+        waitUntil(timeoutMillis = 10_000) { vm.project.value.plan.levels.first().underlay != null }
+        // the drawing is centred on itself: the rooms go where they are on it
+        val u = vm.project.value.plan.levels.first().underlay!!
+        val dx = u.x - (house.rooms.minOf { it.x } + house.rooms.maxOf { it.x + it.w }) / 2; val dy = u.y - (house.rooms.minOf { it.y } + house.rooms.maxOf { it.y + it.h }) / 2
+        for (r in house.rooms.take(2)) vm.addRoomAt(level, r.name, r.x + dx, r.y + dy, r.x + r.w + dx, r.y + r.h + dy)
+        waitForIdle()
+        onNode(hasText(tr("Подложка")) and hasClickAction()).performClick(); waitForIdle(); zoom(3, .28f, .5f)
+        take(shot)
+    }
+
+    /** The schema and the plan side by side with one point chosen in both, and the circuit lines on the plan. */
+    @Test
+    fun sideBySideAndLines() = shots(3, density = 1f, w = 1280, h = 860) { vm, shot ->
+        vm.select(vm.project.value.root.walk().first { it.type == BlockType.STOPCONTACT }.id)
+        tab("Рядом").performClick(); waitForIdle(); shot("27_split")
+        vm.select(null); tab("План").performClick(); waitForIdle()
+        vm.setCircuitLines(com.simpleelektrocad.core.model.CircuitLines.ALL); waitForIdle(); shot("28_lines")
     }
 }

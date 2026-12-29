@@ -149,8 +149,22 @@ class AppViewModel(
 
     private fun load(): Project = runCatching { ProjectJson.decode(file.readText()) }.getOrElse { Project() }
 
+    /** One write at a time: a project with a plan under it is megabytes, and two writes at once would spoil the file. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val writer = Dispatchers.IO.limitedParallelism(1)
+    private val next = java.util.concurrent.atomic.AtomicReference<Project?>(null)
+
     private fun save(p: Project) {
-        viewModelScope.launch(Dispatchers.IO) { runCatching { file.writeText(ProjectJson.encode(p)) } }
+        next.set(p)
+        viewModelScope.launch(writer) {
+            // only the newest version; it replaces the file when it is complete, so a stopped app leaves the old one whole
+            val newest = next.getAndSet(null) ?: return@launch
+            runCatching {
+                val part = File(file.parentFile, "${file.name}.part")
+                part.writeText(ProjectJson.encode(newest))
+                java.nio.file.Files.move(part.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }
+        }
     }
 
     /** Project before the current run of schema edits: their changes are gathered in one description entry. */

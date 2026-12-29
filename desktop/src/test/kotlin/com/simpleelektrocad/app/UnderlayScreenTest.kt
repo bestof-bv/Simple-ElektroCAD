@@ -209,4 +209,19 @@ class UnderlayScreenTest {
         assertEquals(0, onAllNodesWithText(tr("Рядом")).fetchSemanticsNodes().size)
         tab("План"); press("Подложка"); shot("phone_underlay")
     }
+
+    /** Many changes in a row with a large plan in the project: the file on disk is whole and is the last version. */
+    @Test
+    fun projectFileIsWholeAfterManyChanges() {
+        val dir = kotlin.io.path.createTempDirectory("save").toFile()
+        val vm = AppViewModel(dir, MemorySettings()) { ClaudeEngine(it) }
+        val level = vm.addLevel("Gelijkvloers")
+        vm.importJson(com.simpleelektrocad.core.io.ProjectJson.encode(Underlays.set(vm.project.value, level, PlanUnderlay("plan.jpg", 0.0, 0.0, 10.0, 8.0, image = "A".repeat(4_000_000)))))
+        for (i in 1..40) vm.renameLevel(level, "Verdieping $i")
+        fun saved() = runCatching { com.simpleelektrocad.core.io.ProjectJson.decode(File(dir, "project.json").readText()) }.getOrNull()
+        val until = System.currentTimeMillis() + 20_000
+        while (saved() != vm.project.value && System.currentTimeMillis() < until) Thread.sleep(50)
+        assertEquals("Verdieping 40", saved()?.plan?.levels?.single()?.name)
+        assertEquals(listOf("project.json"), dir.list()!!.toList())
+    }
 }

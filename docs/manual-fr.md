@@ -1,6 +1,6 @@
 # Simple ElektroCAD — manuel pour débutants
 
-*Version 1.1.1 et ultérieure · Android et Windows 10/11 · [Nederlands](manual-nl.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
+*Version 1.2.0 et ultérieure · Android et Windows 10/11 · [Nederlands](manual-nl.md) · [English](manual-en.md) · [Русский](manual-ru.md)*
 
 Avec Simple ElektroCAD, vous dessinez l'installation électrique d'une maison ou d'un appartement.
 Vous obtenez :
@@ -103,7 +103,7 @@ Vous n'avez jamais besoin d'« Enregistrer ». L'application enregistre tout ell
 </td></tr></table>
 
 **Sur une tablette ou un ordinateur**, l'écran est large. Tout se trouve alors à côté du dessin : à gauche les
-outils, à droite les propriétés de ce que vous touchez. Les cinq onglets sont en haut. Besoin de place ? Touchez **‹**
+outils, à droite les propriétés de ce que vous touchez. Les onglets sont en haut. Il y en a un de plus : **Côte à côte** montre le schéma et le plan ensemble. Besoin de place ? Touchez **‹**
 ou **›** au-dessus d'un panneau : il se replie. Zoomez avec la molette ou avec **−** et **+** sous le dessin.
 
 <img src="img/fr/13_windows.png" width="720" alt="Fenêtre du programme sous Windows">
@@ -183,7 +183,7 @@ pour ce disjoncteur. Le nombre sur l'onglet **IA** augmente. Touchez **↶** pou
 Sous chaque disjoncteur se trouve le **nom du circuit**, p. ex. « Stopcontacten keuken » (prises cuisine). L'application
 le compose à partir des points et de la pièce. Vous préférez le vôtre ? Remplissez **Libellé** du disjoncteur.
 
-Avec **‹ 1/7 ›**, vous feuilletez les feuilles. **Vue d'ensemble** montre le schéma de façon plus compacte.
+Le schéma ne tient pas sur une feuille ? **‹** et **›** affichent les autres. **Vue d'ensemble** montre le schéma de façon plus compacte.
 
 </td></tr></table>
 
@@ -237,12 +237,13 @@ Touchez **Plan**. Sur une tablette ou un ordinateur, vous voyez cet écran :
 
 - **Gelijkvloers** — l'étage. Touchez-le pour ajouter ou renommer un étage.
 - **Sélection** — choisir un élément et le faire glisser. Tirez sur un bord ou un coin pour agrandir ou réduire une pièce.
-- **Câble** — dessiner le parcours du câble et mesurer sa longueur. Voir plus loin dans cette étape.
+- **Câble** — dessiner le parcours du câble et mesurer sa longueur. Voir plus loin.
 - **Pièce** — ajouter une pièce. Donnez un nom, une largeur et une profondeur. Les portes et les fenêtres
   s'ajoutent ensuite dans le menu de la pièce.
 - **Tout verrouiller** — les pièces et le mobilier restent en place, même si votre doigt passe dessus.
-- **Composants** — tout ce que vous pouvez poser sur le plan. Touchez un symbole, puis le plan. Chaque toucher
-  pose un nouveau point. En bas de la liste : **Raccordement et terre** et **Mobilier**.
+- **Plan de fond** — placer le plan de l'architecte sous votre dessin. Voir plus loin.
+- **Tracer une pièce** — dessiner une pièce en touchant deux coins.
+- **Composants** — tout ce que vous pouvez poser sur le plan. Touchez un symbole, puis le plan. En bas de la liste : **Raccordement et terre** et **Mobilier**.
 - **Circuits** — tous les circuits avec la longueur de leur câble. Touchez un circuit pour voir son câble.
 - **Propriétés** — modifiez ici ce que vous touchez.
 
@@ -320,6 +321,54 @@ L'arc gêne ? **Tirez dessus.** Les interrupteurs sont sur les deux feuilles, ch
 <img src="img/d_kracht.jpg" width="420" alt="Feuille prises et interrupteurs">
 <img src="img/d_licht.jpg" width="420" alt="Feuille éclairage">
 
+<!-- page -->
+
+**Dessiner sur le plan de l'architecte.** Ainsi, les pièces ont tout de suite les bonnes dimensions.
+
+1. Touchez **Plan de fond**, puis **Charger le plan**. Choisissez une photo ou un scan (JPG, PNG) ou un dessin DXF.
+2. Touchez **Échelle avec deux points**. Touchez deux points dont vous connaissez la distance, p. ex. les coins de la façade.
+   Remplissez la distance et touchez **Appliquer**. Pour un DXF, l'échelle est le plus souvent déjà juste.
+3. Touchez **Tracer une pièce** et tapez le nom. Touchez un coin de la pièce, puis le coin opposé.
+   Faites-le pour chaque pièce. Les murs se collent aux pièces voisines.
+
+Ajoutez ensuite les portes et les fenêtres dans le menu de la pièce.
+
+<img src="img/fr/26_underlay.png" width="720" alt="Plan de l'architecte sous les pièces">
+
+<!-- page -->
+
+**Bien placer le plan de fond.** Touchez **Plan de fond**. Faites glisser le plan à sa place avec le doigt ou la souris. Vous voyez aussi ces réglages :
+
+- **Opacité** — rendez le plan plus pâle ou plus foncé.
+- **Rotation** — redressez un scan de travers, par pas d'un demi-degré.
+- **Afficher** — cachez le plan un moment, sans le supprimer.
+- **Imprimer avec le plan** — cochez ceci si le plan doit figurer sur le PDF. Sinon, il n'y est pas.
+- **Calques du dessin** — seulement pour un DXF, sur un écran large. Masquez ce qui ne sert pas, p. ex. le mobilier.
+
+Vous avez un **DWG** ? Enregistrez-le en DXF dans votre logiciel CAO. Vous avez un **PDF** ? Enregistrez la page en JPG ou PNG.
+
+<img src="img/fr/29_underlay_settings.png" width="300" alt="Réglages du plan de fond">
+
+<!-- page -->
+
+**Lignes de circuit : quels points vont ensemble ?** Un arc relie les points d'un même circuit. D'un interrupteur, il va vers les lampes
+qu'il commande. Le trajet du câble se trouve sous **Câble**.
+
+- Sur le téléphone, touchez **Lignes de circuit**. Sur une tablette ou un ordinateur, les boutons sont à droite, sous **Sur la feuille**.
+- **Toutes** montre tous les circuits. Avec **Circuit actif**, vous choisissez un circuit ; les autres points deviennent gris.
+- À l'impression, tous les circuits sont toujours visibles, sauf si vous choisissez **Aucune**.
+
+<img src="img/fr/28_lines.png" width="720" alt="Lignes de circuit sur le plan">
+
+<!-- page -->
+
+**Le schéma et le plan côte à côte.** Sur une tablette ou un ordinateur, vous voyez les deux en même temps.
+
+- Touchez **Côte à côte** en haut. Le schéma est à gauche, le plan à droite.
+- Touchez un point dans le schéma. Le plan montre où il se trouve. L'inverse fonctionne aussi.
+- Si vous changez quelque chose à gauche, vous le voyez tout de suite à droite.
+
+<img src="img/fr/27_split.png" width="720" alt="Schéma et plan côte à côte">
 
 ### Étape 6. La vue du tableau
 
@@ -427,7 +476,7 @@ et le contrôleur y signez, avec la date, quand l'installation est conforme.
 Les symboles sont ceux du RGIE (tableau 2.23). Un point lumineux est une croix **×**, un interrupteur un petit
 cercle ouvert avec un trait, une prise un arc avec terre et sécurité enfants.
 
-Via le menu, vous pouvez aussi exporter en **DXF** (pour AutoCAD), en **SVG** (une feuille en image),
+Via le menu, vous pouvez aussi exporter en **DXF** (pour AutoCAD), en **SVG** (la feuille ouverte, en image),
 la **Liste de matériel (CSV)** (pour Excel) et **Exporter le projet (JSON)** (une copie de sécurité).
 
 ---
@@ -441,7 +490,7 @@ Maintenant que vous connaissez tout, faites votre propre projet. Suivez cet ordr
 3. Allez dans **IA → Description du schéma**. Tapez les pièces et les appareils et touchez
    **Appliquer (hors ligne)**. C'est le chemin le plus rapide vers un premier schéma.
 4. Allez dans **Plan**. Ajoutez chaque pièce avec **+ Pièce**, avec ses dimensions. Ajoutez les portes et
-   les fenêtres.
+   les fenêtres. Vous avez un plan de l'architecte ? Tracez les pièces par-dessus avec **Plan de fond** (voir l'étape 5).
 5. Touchez **Depuis le schéma**. L'application pose les points du schéma sur le plan. Déplacez-les au bon endroit.
 6. Vérifiez les disjoncteurs, câbles et longueurs de câble dans **Schéma** ou **Blocs**.
 7. Allez dans **IA → Contrôle selon le RGIE** et corrigez les erreurs, jusqu'à « Erreurs : 0 ».
@@ -469,8 +518,10 @@ Ajouter un tableau…**. Choisissez
    - **Borne de recharge** : un différentiel de 30 mA type B, un disjoncteur et la borne ;
    - **Panneaux solaires** : un différentiel, un disjoncteur, l'onduleur et une chaîne de panneaux ;
    - **Panneaux solaires avec batterie** : la même chose, avec un onduleur hybride et une batterie.
-4. Ouvrez les panneaux, l'onduleur et la batterie et remplissez vos données : nombre de panneaux, puissance,
-   tension et capacité. Elles figurent sur le schéma.
+4. Touchez les panneaux dans **Schéma**. Réglez leur nombre avec **−** et **+**. L'application choisit un onduleur
+   adapté et recalcule le courant du circuit.
+5. Touchez **Toutes les propriétés** pour remplir le reste : la puissance d'un panneau, la tension, et la
+   capacité de la batterie.
 
 </td></tr></table>
 
@@ -483,6 +534,9 @@ aussi ainsi.
 Regardez l'exemple **Maison avec panneaux solaires, batterie et borne** (⋮ → Exemples de schémas) :
 
 <img src="img/s7_zonnepanelen.jpg" width="720" alt="Schéma avec borne, onduleur, panneaux et batterie">
+
+**Trop de panneaux ?** L'application avertit si l'onduleur ou le disjoncteur est trop petit, et si la tension devient
+trop haute pour l'onduleur. Une *chaîne* est une rangée de panneaux branchés l'un après l'autre. Répartissez alors les panneaux sur deux chaînes.
 
 Pour les panneaux solaires, le RGIE demande aussi des cadres mis à la terre, des câbles marqués et deux panneaux
 d'avertissement. L'application vous le rappelle sur l'onglet **IA**. Demandez au fabricant de l'onduleur quel type
@@ -664,7 +718,8 @@ le plan, ou touchez le lien bleu sur l'onglet **IA** pour la corriger.
 Non. Un point sur le plan est le même point que dans le schéma. Si vous changez l'un, l'autre change aussi.
 
 **Pourquoi je vois moins de feuilles que dans le PDF ?**
-Les pages de titre ne sont que dans le PDF et le DXF.
+Chaque onglet montre ses propres feuilles : le schéma sous **Schéma**, le plan sous **Plan**, le tableau sous **Tableau**.
+Le PDF et le DXF contiennent tout, avec en plus les pages de titre, la liste de matériel et les calculs.
 
 **Sous Windows, l'application ne démarre pas.**
 Java manque sans doute. Cliquez sur **Java downloaden** dans le menu Démarrer, ou ouvrez
