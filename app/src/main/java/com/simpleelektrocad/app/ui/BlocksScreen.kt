@@ -230,7 +230,7 @@ fun BlocksScreen(vm: AppViewModel) {
     renaming?.let { r ->
         RenameDialog(project.titleOf(r), onSave = { vm.renameBoard(r.id, it) }) { renaming = null }
     }
-    editing?.let { b -> BlockEditDialog(b, onSave = vm::updateBlock) { editing = null } }
+    editing?.let { b -> BlockEditDialog(b, com.simpleelektrocad.core.model.Switching.choices(project, b), onSave = vm::updateBlock) { editing = null } }
     movingTo?.let { b ->
         val targets = remember(project, b.id) { Moves.targets(project, b.id) }
         AlertDialog(

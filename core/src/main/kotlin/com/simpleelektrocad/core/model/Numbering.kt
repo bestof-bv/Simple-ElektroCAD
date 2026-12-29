@@ -45,6 +45,8 @@ object Numbering {
                     for (c in b.children) visit(c)?.let { r -> lo = minOf(lo ?: r.first, r.first); hi = maxOf(hi ?: r.last, r.last) }
                     val all = if (lo != null && hi != null) lo!!..hi!! else null
                     result[b.id] = l to (if (isCarrier(b.type)) all else own)
+                    // every switch of a two-way circuit works the same lights, also one that comes after them in the tree
+                    if (b.type.isMultiWay && all != null) for (s in b.descendants()) if (s.type.isMultiWay && result[s.id]?.second == null) result[s.id] = l to all
                     return all
                 }
                 k.children.forEach { visit(it) }

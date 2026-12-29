@@ -270,6 +270,8 @@ fun BlockPanel(vm: AppViewModel, block: Block) {
         }
         IconButton(onClick = { vm.select(null) }) { Icon(Icons.Default.Close, tr("Закрыть")) }
     }
+    val types = remember(project, block) { com.simpleelektrocad.core.model.Switching.choices(project, block) }
+    if (types.size > 1) ChoiceField(tr("Тип аппарата"), types, block.type, { it.label }, { it }) { vm.setType(block.id, it) }
     QuickEdit(vm, block)
     calcs.firstOrNull { it.circuitId == block.id }?.let { CalcLine(it) }
     if (block.type.isSource) SourceLine(project, block, calcs)
@@ -282,7 +284,7 @@ fun BlockPanel(vm: AppViewModel, block: Block) {
         }
         if (block.id != project.root.id) IconButton(onClick = { vm.delete(block.id) }) { Icon(Icons.Default.Delete, tr("Удалить")) }
     }
-    if (editing) BlockEditDialog(block, onSave = vm::updateBlock) { editing = false }
+    if (editing) BlockEditDialog(block, types, onSave = vm::updateBlock) { editing = false }
 }
 
 @Composable

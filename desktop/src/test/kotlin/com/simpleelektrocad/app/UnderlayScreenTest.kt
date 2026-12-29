@@ -26,6 +26,7 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.simpleelektrocad.app.ai.ClaudeEngine
+import com.simpleelektrocad.core.i18n.label
 import com.simpleelektrocad.core.i18n.tr
 import com.simpleelektrocad.core.model.CircuitLines
 import com.simpleelektrocad.core.model.PlanUnderlay
@@ -191,6 +192,26 @@ class UnderlayScreenTest {
         }
         val lamp = vm.project.value.plan.levels.first().items.first { vm.project.value.findBlock(it.blockId)?.type == com.simpleelektrocad.core.model.BlockType.LICHTPUNT }
         vm.select(lamp.blockId); waitForIdle(); shot("split_lamp")
+    }
+
+    /** An ordinary switch becomes a two-way one in its panel; the second one, put on the plan, gets the same lights and numbers. */
+    @Test
+    fun ordinarySwitchBecomesTwoWay() = app(3) { vm ->
+        val two = com.simpleelektrocad.core.model.BlockType.WISSELSCHAKELAAR
+        val sw = vm.project.value.root.descendants().first { it.type == com.simpleelektrocad.core.model.BlockType.SCHAKELAAR && it.room == "Living" }
+        fun name(id: String) = com.simpleelektrocad.core.model.Numbering.compute(vm.project.value.root)[id]
+        val before = name(sw.id)
+        tab("Рядом"); vm.select(sw.id); waitForIdle(); shot("switch_before")
+        // the field is in the panel of the schema and in the one of the plan
+        assertEquals(2, onAllNodesWithText(tr("Тип аппарата")).fetchSemanticsNodes().size)
+        onAllNodes(hasText(com.simpleelektrocad.core.model.BlockType.SCHAKELAAR.label) and hasClickAction()).onFirst().performClick(); waitForIdle()
+        onAllNodes(hasText(two.label) and hasClickAction()).onLast().performClick(); waitForIdle()
+        assertEquals(two, vm.project.value.findBlock(sw.id)?.type); assertEquals(before, name(sw.id))
+        val level = vm.project.value.plan.levels.first(); val circuit = vm.project.value.root.descendants().last { k -> k.children.any { it.id == sw.id } }
+        assertTrue(vm.placeItem(level.id, circuit.id, two, 9.9, 2.3))
+        val second = vm.project.value.plan.levels.first().items.last().blockId
+        vm.select(second); waitForIdle(); shot("switch_after")
+        assertEquals(before, name(second)); assertEquals(before, name(sw.id)); assertTrue('.' in before!!)
     }
 
     @Test

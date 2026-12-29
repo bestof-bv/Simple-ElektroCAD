@@ -38,10 +38,11 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.foundation.layout.Row
 import com.simpleelektrocad.core.i18n.tr
 import com.simpleelektrocad.core.i18n.label
+import com.simpleelektrocad.core.model.Switching
 
 /** Edits the properties of one block; fields depend on the block type. */
 @Composable
-fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit) {
+fun BlockEditDialog(block: Block, types: List<BlockType>, onSave: (Block) -> Unit, onDismiss: () -> Unit) {
     var b by remember(block.id) { mutableStateOf(block) }
     var countText by remember(block.id) { mutableStateOf(block.count.toString()) }
     var powerText by remember(block.id) { mutableStateOf(block.powerW?.toString() ?: "") }
@@ -53,6 +54,7 @@ fun BlockEditDialog(block: Block, onSave: (Block) -> Unit, onDismiss: () -> Unit
         title = { Text(if (t.label == t.nl) t.nl else "${t.label} · ${t.nl}") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (types.size > 1) ChoiceField(tr("Тип аппарата"), types, t, { it.label }, { it }) { b = Switching.retyped(b, it); powerText = "" }
                 OutlinedTextField(b.label, { b = b.copy(label = it) }, label = { Text(tr("Подпись")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (t.category == Category.PROTECTION || t == BlockType.AUTOMAAT || t == BlockType.TRANSFORMATOR) {
                     OutlinedTextField(b.tag, { b = b.copy(tag = it.trim()) }, label = { Text(tr("Обозначение EPLAN (пусто = авто, напр. -F3)")) },

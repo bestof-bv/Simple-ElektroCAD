@@ -653,7 +653,9 @@ Done. On the **AI** tab the buttons with Claude now work straight away.
 - **Free placement:** a point need not be on the wall, e.g. a light in the middle of the room.
 - **Outdoors:** you can also place points in the garden or on the terrace. Those circuits must be on 30 mA.
 - **Another circuit:** select the point on the plan and choose another circuit in the menu.
+- **Choose another type:** tap a switch, light or appliance and choose under **Device type**. It stays in its place.
 - **Two-way and intermediate switches** (one light switched from two or three places) are in the list of devices.
+  Put the second two-way switch on the same circuit. The app links it to the first one and to the lights.
 - **Other devices in the board** (e.g. a contactor or surge protection): enter the width yourself.
 
 ---

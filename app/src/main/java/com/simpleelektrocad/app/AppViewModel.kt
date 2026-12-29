@@ -57,6 +57,7 @@ import java.io.File
 import com.simpleelektrocad.core.i18n.tr
 import com.simpleelektrocad.core.i18n.I18n
 import com.simpleelektrocad.core.i18n.Lang
+import com.simpleelektrocad.core.model.Switching
 import com.simpleelektrocad.core.update.Updates
 import com.simpleelektrocad.core.pro.ProClient
 import com.simpleelektrocad.core.pro.ProConfig
@@ -147,7 +148,7 @@ class AppViewModel(
 
     // ------------------------------------------------------------------ persistence
 
-    private fun load(): Project = runCatching { ProjectJson.decode(file.readText()) }.getOrElse { Project() }
+    private fun load(): Project = runCatching { Switching.tidy(ProjectJson.decode(file.readText())) }.getOrElse { Project() }
 
     /** One write at a time: a project with a plan under it is megabytes, and two writes at once would spoil the file. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -177,7 +178,7 @@ class AppViewModel(
      */
     private fun commit(p0: Project, record: Boolean = true) {
         // plan items of blocks deleted in the tree disappear with them
-        var p = Plans.prune(p0)
+        var p = Switching.tidy(Plans.prune(p0))
         if (record) p = withSchemaChanges(_project.value, p)
         undoStack.addLast(_project.value)
         while (undoStack.size > 50) undoStack.removeFirst()
@@ -250,17 +251,26 @@ class AppViewModel(
             return
         }
         val b = variant.create()
-        editRoot { it.insert(parentId, b) }
+        editRoot { if (it.find(parentId) == null) it else Switching.add(it, parentId, b) }
         _selected.value = b.id
     }
 
-    fun updateBlock(b: Block) = editRoot { root -> root.update(b.id) { old -> Sources.edited(old, b).copy(children = old.children) } }
+    /** Another type for a device: an ordinary switch becomes a two-way one and finds its partner, a light becomes a wall light, … */
+    fun setType(id: String, type: BlockType) = editRoot { if (it.find(id) == null) it else Switching.setType(it, id, type) }
+
+    /** The same for one point on the plan. */
+    fun setItemType(levelId: String, itemId: String, type: BlockType) {
+        val n = Switching.setItemType(_project.value, levelId, itemId, type)
+        if (n != _project.value) commit(n)
+    }
+
+    fun updateBlock(b: Block) = editRoot { root0 -> (if (root0.find(b.id) == null) root0 else Switching.setType(root0, b.id, b.type)).update(b.id) { old -> Sources.edited(old, b).copy(children = old.children) } }
 
     fun delete(id: String) {
         val p = _project.value
         if (id == p.root.id) return
         if (p.extraBoards.any { it.root.id == id }) commit(p.copy(extraBoards = p.extraBoards.filter { it.root.id != id }))
-        else editRoot { it.remove(id) }
+        else editRoot { if (it.find(id) == null) it else Switching.delete(it, id) }
         if (_selected.value == id) _selected.value = null
     }
 

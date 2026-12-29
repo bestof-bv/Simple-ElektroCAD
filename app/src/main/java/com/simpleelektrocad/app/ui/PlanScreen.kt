@@ -527,6 +527,8 @@ fun PlanScreen(vm: AppViewModel, linked: Boolean = false, onShowBlock: (String) 
                     }
                     IconButton(onClick = { selected = null }) { Icon(Icons.Default.Close, tr("Закрыть")) }
                 }
+                val types = remember(project, b) { b?.let { com.simpleelektrocad.core.model.Switching.choices(project, it) }.orEmpty() }
+                if (b != null && types.size > 1) ChoiceField(tr("Тип аппарата"), types, b.type, { it.label }, { it }) { vm.setItemType(level.id, selItem.id, it) }
                 // the circuit of the point: pick another one to move it there
                 val own = b?.let { project.rootOf(it.id)?.ancestorsOf(it.id)?.lastOrNull { a -> a.type == BlockType.AUTOMAAT } }
                 val ownChoice = circuits.firstOrNull { it.id == own?.id }

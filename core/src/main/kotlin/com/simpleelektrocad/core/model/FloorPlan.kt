@@ -333,6 +333,7 @@ object Plans {
             } else {
                 newRoot = newRoot.insert(circuit.id, sw)
             }
+            newRoot = Switching.adopt(newRoot, sw.id)
             blockId = sw.id
         } else {
             run {
@@ -487,7 +488,8 @@ object Plans {
         val item = PlanItem(blockId = blockId, x = x, y = y, free = free)
         var n = p.withLevel(lvl.id) { it.copy(items = it.items + item) }
         val room = roomName(lvl, x, y)
-        if (room != null && block.count == 1 && block.room.isBlank()) n = n.mapRoots { it.update(blockId) { b -> b.copy(room = room) } }
+        // the room it stands in now; a switch takes the lights of that room that have none yet
+        if (room != null && block.count == 1) n = n.mapRoots { r -> if (r.find(blockId) == null) r else Switching.adopt(r.update(blockId) { b -> b.copy(room = room) }, blockId) }
         return n to item
     }
 

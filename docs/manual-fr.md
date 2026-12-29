@@ -670,7 +670,10 @@ C'est fait. Sur l'onglet **IA**, les boutons avec Claude fonctionnent maintenant
 - **À l'extérieur :** vous pouvez aussi poser des points dans le jardin ou sur la terrasse. Ces circuits
   doivent être sur 30 mA.
 - **Autre circuit :** sélectionnez le point sur le plan et choisissez un autre circuit dans le menu.
+- **Choisir un autre type :** touchez un interrupteur, une lampe ou un appareil et choisissez sous **Type d'appareil**.
+  Il reste à sa place.
 - **Va-et-vient et permutateur** (commander une lampe de deux ou trois endroits) sont dans la liste des appareils.
+  Placez le second va-et-vient sur le même circuit. L'application le relie au premier et aux lampes.
 - **Autres appareils dans le tableau** (p. ex. un contacteur ou un parafoudre) : saisissez vous-même la largeur.
 
 ---

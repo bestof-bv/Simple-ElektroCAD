@@ -653,7 +653,9 @@ Klaar. Op het tabblad **AI** werken de knoppen met Claude nu meteen.
 - **Vrij plaatsen:** een punt hoeft niet tegen de muur, bv. een lichtpunt midden in de kamer.
 - **Buiten:** u kunt ook punten in de tuin of op het terras zetten. Die kringen moeten op 30 mA.
 - **Andere kring kiezen:** selecteer het punt op het plan en kies in het menu een andere kring.
-- **Wissel- en kruisschakelaar** (een lamp op twee of drie plaatsen bedienen) staan in de lijst van toestellen.
+- **Ander type kiezen:** tik op een schakelaar, lamp of toestel en kies het bij **Soort toestel**. Het blijft op zijn plaats.
+- **Wissel- en kruisschakelaar** (een lamp op twee of drie plaatsen bedienen) staan in de lijst van toestellen. Zet
+  de tweede wisselschakelaar op dezelfde kring. De app koppelt hem aan de eerste en aan de lampen.
 - **Andere toestellen in het bord** (bv. een contactor of overspanningsbeveiliging): vul zelf de breedte in.
 
 ---

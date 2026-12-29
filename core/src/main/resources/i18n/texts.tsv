@@ -248,6 +248,7 @@ Hager: Volta — 12, Gamma — 13, Vega — 18, Vega D — 24 модуля в р
 стандартная ({0} мод.)	standaard ({0} mod.)	standard ({0} mod.)	standard ({0} mod.)
 Контактор, реле времени, УЗИП, счётчик и т. п.: укажите название и ширину в модулях.	Contactor, tijdrelais, overspanningsbeveiliging, meter enz.: geef naam en breedte in modules op.	Contacteur, relais temporisé, parafoudre, compteur, etc. : indiquez le nom et la largeur en modules.	Contactor, timer relay, surge protector, meter, etc.: enter the name and width in modules.
 Чувствительность	Gevoeligheid	Sensibilité	Sensitivity
+Тип аппарата	Soort toestel	Type d'appareil	Device type
 Тип УЗО	Type differentieel	Type de différentiel	RCD type
 Тип {0}	Type {0}	Type {0}	Type {0}
 Сечение кабеля ввода	Doorsnede aansluitkabel	Section du câble de raccordement	Supply cable cross-section
