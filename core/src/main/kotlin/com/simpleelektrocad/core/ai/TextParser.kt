@@ -74,7 +74,7 @@ object TextParser {
         BlockType.BOILER to listOf("boiler", "бойлер", "водонагрев", "chauffe-eau", "chauffe eau"),
         BlockType.VENTILATIE to listOf("ventilat", "dampkap", "afzuig", "hood", "fan", "вентиля", "вытяжк", "hotte", "vmc"),
         BlockType.ACCUVERWARMING to listOf("accumulatie", "accukachel", "storage heater", "аккумуляц", "accumulation"),
-        BlockType.VERWARMING to listOf("verwarming", "convector", "radiator", "heater", "vloerverwarming", "обогрев", "отоплен", "радиатор", "конвектор", "тёплый пол", "теплый пол", "chauffage", "convecteur", "radiateur"),
+        BlockType.VERWARMING to listOf("kachel", "verwarming", "convector", "radiator", "heater", "vloerverwarming", "обогрев", "отоплен", "радиатор", "конвектор", "тёплый пол", "теплый пол", "chauffage", "convecteur", "radiateur"),
         BlockType.THERMOSTAAT to listOf("thermostaat", "thermostat", "термостат"),
         BlockType.TIJDSCHAKELAAR to listOf("minuterie", "tijdschakelaar", "trappenhuisautomaat", "staircase timer", "минутер", "таймер освещ"),
         BlockType.SCHAKELKLOK to listOf("schakelklok", "time switch", "timer", "таймер", "programmateur", "horloge programm"),
@@ -88,7 +88,7 @@ object TextParser {
         BlockType.PROJECTOR to listOf("projector", "schijnwerper", "floodlight", "прожектор", "projecteur"),
         BlockType.WISSELSCHAKELAAR to listOf("wisselschakelaar", "wissel", "two-way", "two way", "2-way", "проходн", "va-et-vient", "va et vient"),
         BlockType.KRUISSCHAKELAAR to listOf("kruisschakelaar", "intermediate", "перекрёстн", "перекрестн", "permutateur"),
-        BlockType.SCHAKELAAR to listOf("schakelaar", "switch", "выключател", "interrupteur"),
+        BlockType.SCHAKELAAR to listOf("drukschakelaar", "schakelaar", "switch", "выключател", "interrupteur"),
         BlockType.STOPCONTACT to listOf("stopcontact", "contactdoos", "socket", "outlet", "розет", "prise"),
         BlockType.LICHTPUNT to listOf("lichtpunt", "verlichting", "licht", "lamp", "spot", "light", "свет", "ламп", "люстр", "освещ", "lumin", "éclairage", "eclairage", "lumière", "lumiere"),
     )
@@ -121,11 +121,19 @@ object TextParser {
         "dubbel" to 2, "dubbele" to 2, "double" to 2, "двойн" to 2,
     )
 
+    /**
+     * Short words that are also a part of other words ("volledig", "kWp"): only whole, and only when nothing else in the
+     * text says what it is ("zonnepanelen 440 Wp" are panels, "led-strip" is a linear light).
+     */
+    private val shortWords: List<Pair<BlockType, Regex>> = listOf(BlockType.WARMTEPOMP to "wp", BlockType.VERWARMING to "cv", BlockType.LICHTPUNT to "leds?")
+        .map { (type, word) -> type to Regex("(^|[^\\p{L}])$word([^\\p{L}]|$)") }
+
     fun detectItem(text: String): BlockType? {
         val t = " ${text.lowercase()} "
         return itemKeywords.firstOrNull { (_, kws) -> kws.any { t.contains(it) } }?.first
             // French "four" (oven) is also the English number: only as a whole word and only when nothing else matched
-            ?: if (Regex("(^|[^\\p{L}])fours?([^\\p{L}]|$)").containsMatchIn(t)) BlockType.OVEN else null
+            ?: if (Regex("(^|[^\\p{L}])fours?([^\\p{L}]|$)").containsMatchIn(t)) BlockType.OVEN
+            else shortWords.firstOrNull { (_, word) -> word.containsMatchIn(t) }?.first
     }
 
     fun detectRoom(text: String): String? {

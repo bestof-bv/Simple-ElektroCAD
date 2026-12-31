@@ -104,4 +104,15 @@ class DescriptionTest {
         val withLog = q.copy(descriptionLog = listOf(com.simpleelektrocad.core.ai.DescriptionEntry(com.simpleelektrocad.core.ai.DescSource.SCHEMA, lines = lines)))
         assertEquals(withLog.descriptionLog, ProjectJson.decode(ProjectJson.encode(withLog)).descriptionLog)
     }
+
+    @Test
+    fun shortDutchWords() {
+        fun item(t: String) = com.simpleelektrocad.core.ai.TextParser.detectItem(t)
+        kotlin.test.assertEquals(
+            listOf(com.simpleelektrocad.core.model.BlockType.WARMTEPOMP, com.simpleelektrocad.core.model.BlockType.VERWARMING, com.simpleelektrocad.core.model.BlockType.VERWARMING, com.simpleelektrocad.core.model.BlockType.LICHTPUNT, com.simpleelektrocad.core.model.BlockType.LICHTPUNT, com.simpleelektrocad.core.model.BlockType.SCHAKELAAR, com.simpleelektrocad.core.model.BlockType.KRUISSCHAKELAAR),
+            listOf("1 WP", "cv", "kachel", "3 led", "4 leds", "drukschakelaar", "kruisschakelaar").map(::item),
+        )
+        // a part of another word, or a unit, does not count
+        kotlin.test.assertEquals(listOf(com.simpleelektrocad.core.model.BlockType.ZONNEPANELEN, com.simpleelektrocad.core.model.BlockType.TL_ARMATUUR, com.simpleelektrocad.core.model.BlockType.ACCUVERWARMING, null), listOf("12 zonnepanelen 440 Wp", "ledstrip", "accukachel", "volledig").map(::item))
+    }
 }
