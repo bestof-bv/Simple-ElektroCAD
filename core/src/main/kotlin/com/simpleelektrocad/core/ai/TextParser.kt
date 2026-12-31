@@ -17,7 +17,7 @@ object TextParser {
 
     private val itemKeywords: List<Pair<BlockType, List<String>>> = listOf(
         // order matters: more specific first
-        BlockType.WARMTEPOMP to listOf("warmtepomp", "heat pump", "heatpump", "тепловой насос", "теплонасос", "тепловых насос"),
+        BlockType.WARMTEPOMP to listOf("wp","warmtepomp", "heat pump", "heatpump", "тепловой насос", "теплонасос", "тепловых насос"),
         BlockType.LAADPAAL to listOf("laadpaal", "laadstation", "wallbox", "charger", "ev ", "зарядк", "зарядн", "электромобил"),
         BlockType.VAATWASSER to listOf("vaatwas", "dishwasher", "посудомо"),
         BlockType.WASMACHINE to listOf("wasmachine", "washing", "washer", "стиральн", "стиралк"),
@@ -26,10 +26,10 @@ object TextParser {
         BlockType.OVEN to listOf("oven", "духов", "печь", "печк"),
         BlockType.BOILER to listOf("boiler", "бойлер", "водонагрев"),
         BlockType.VENTILATIE to listOf("ventilat", "dampkap", "afzuig", "hood", "fan", "вентиля", "вытяжк"),
-        BlockType.VERWARMING to listOf("verwarming", "convector", "radiator", "heater", "vloerverwarming", "обогрев", "отоплен", "радиатор", "конвектор", "тёплый пол", "теплый пол"),
-        BlockType.SCHAKELAAR to listOf("schakelaar", "switch", "выключател"),
+        BlockType.VERWARMING to listOf("kachel","cv","verwarming", "convector", "radiator", "heater", "vloerverwarming", "обогрев", "отоплен", "радиатор", "конвектор", "тёплый пол", "теплый пол"),
+        BlockType.SCHAKELAAR to listOf("drukschakelaar","kruisschakelaar","schakelaar", "switch", "выключател"),
         BlockType.STOPCONTACT to listOf("stopcontact", "contactdoos", "socket", "outlet", "розет"),
-        BlockType.LICHTPUNT to listOf("lichtpunt", "verlichting", "licht", "lamp", "spot", "light", "свет", "ламп", "люстр", "освещ"),
+        BlockType.LICHTPUNT to listOf("led","lichtpunt", "verlichting", "licht", "lamp", "spot", "light", "свет", "ламп", "люстр", "освещ"),
     )
 
     private val roomKeywords: List<Pair<String, List<String>>> = listOf(
