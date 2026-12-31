@@ -92,7 +92,7 @@ fun Block.localDescendants(): Sequence<Block> = children.asSequence().flatMap { 
 /** Number of socket outlets on this circuit (sub-boards excluded). */
 fun Block.socketCount(): Int = localDescendants().filter { it.type == BlockType.STOPCONTACT }.sumOf { it.count }
 
-fun Block.lightCount(): Int = localDescendants().filter { it.type == BlockType.LICHTPUNT }.sumOf { it.count }
+fun Block.lightCount(): Int = localDescendants().filter { it.type.isLight }.sumOf { it.count }
 
 /** Consumers on this circuit (sub-boards excluded). */
 fun Block.consumers(): List<Block> = localDescendants().filter { it.type.isConsumer }.toList()
@@ -105,3 +105,7 @@ fun Block.rooms(): List<String> = (listOf(room) + localDescendants().map { it.ro
 
 /** True if this circuit feeds a sub-board. */
 fun Block.feedsBoard(): Boolean = children.any { it.type == BlockType.VERDEELBORD }
+
+/** An RCD that serves only a charging point or a source: nothing else belongs behind it, and it is not the main RCD. */
+fun Block.isKitRcd(): Boolean = type == BlockType.DIFFERENTIEEL &&
+    allConsumers().let { l -> l.isNotEmpty() && l.all { it.type == BlockType.LAADPAAL || it.type.isSource } }

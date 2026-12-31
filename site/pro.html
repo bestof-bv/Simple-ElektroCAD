@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simple ElektroCAD PRO</title>
+<link rel="icon" type="image/png" href="img/icon-512.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/tokens.css">
+<style>
+body{margin:0;background:var(--table);color:var(--ink);font:var(--fs-body)/1.55 var(--font-sans);display:grid;place-items:center;min-height:100vh;padding:var(--s4)}
+.sheet{background:var(--paper);border:2px solid light-dark(var(--frame),var(--rule-strong));max-width:560px;width:100%}
+.head{background:var(--frame);color:var(--on-frame);padding:var(--s3) var(--s5);font:500 var(--fs-label) var(--font-mono)}
+.body{padding:var(--s5)}
+h1{font-size:var(--fs-h3);margin:0 0 var(--s3)}
+p{margin:0 0 var(--s3);color:var(--muted)}
+a{color:var(--primary)}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="head">Simple ElektroCAD · PRO</div>
+  <div class="body">
+    <h1 id="t">Bedankt! Ga terug naar de app.</h1>
+    <p id="p">Tik in de app op «Status vernieuwen» (menu → PRO). Zodra Mollie de betaling bevestigt, werkt de AI. Dat duurt meestal minder dan een minuut.</p>
+    <p><a href="./">simple-elektrocad</a></p>
+  </div>
+</div>
+<script>
+const T={fr:["Merci ! Revenez dans l'application.","Dans l'application, touchez « Actualiser le statut » (menu → PRO). Dès que Mollie confirme le paiement, l'IA fonctionne. Cela prend en général moins d'une minute."],
+en:["Thank you! Go back to the app.","In the app, tap \u201cRefresh status\u201d (menu \u2192 PRO). As soon as Mollie confirms the payment, AI works. This usually takes less than a minute."]};
+const l=localStorage.getItem("lang")||(navigator.language||"nl").slice(0,2);
+if(T[l]){document.documentElement.lang=l;t.textContent=T[l][0];p.textContent=T[l][1];}
+</script>
+</body>
+</html>

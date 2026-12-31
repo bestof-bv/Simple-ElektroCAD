@@ -28,6 +28,22 @@ android {
         }
     }
 
+    // Two products from one code base:
+    //  - claude: the main app, AI through the Anthropic API with the user's key;
+    //  - nano:   "ElektroCAD Nano", AI with Gemini Nano on the phone (ML Kit GenAI, Android AICore), no key.
+    // They have different application ids, so both can be installed side by side.
+    flavorDimensions += "ai"
+    productFlavors {
+        create("claude") {
+            dimension = "ai"
+        }
+        create("nano") {
+            dimension = "ai"
+            applicationIdSuffix = ".nano"
+            versionNameSuffix = "-nano"
+        }
+    }
+
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("shared")
@@ -81,6 +97,9 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    // Gemini Nano on the device (Nano app only)
+    "nanoImplementation"("com.google.mlkit:genai-prompt:1.0.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
